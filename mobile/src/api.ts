@@ -52,6 +52,8 @@ export interface ShoppingItem {
   cost: number;
   promo_text: string | null;
   exact_quantity: boolean;
+  health_score: number;
+  alternatives: number;
 }
 
 export interface ChainShoppingList {
@@ -59,11 +61,14 @@ export interface ChainShoppingList {
   items: ShoppingItem[];
   missing: string[];
   total: number;
+  avg_health: number | null;
 }
+
+export type Mode = 'cheapest' | 'balanced' | 'healthiest';
 
 export interface ShoppingResponse {
   price_date: string;
-  lists: ChainShoppingList[];
+  modes: Record<Mode, ChainShoppingList[]>;
 }
 
 export interface Coords {

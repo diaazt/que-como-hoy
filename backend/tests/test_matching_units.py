@@ -1,8 +1,8 @@
 import pytest
 
-from app.matching.quantity import plan_purchase
+from app.matching.quantity import Purchase, plan_purchase
 from app.matching.retrieve import Candidate, rrf
-from app.matching.select import choose_products
+from app.matching.select import Mode, RatedCandidate, pick, rate_candidates
 from app.matching.text import is_sold_by_weight, normalize_description
 from app.schemas import Ingredient, Unit
 
@@ -55,20 +55,46 @@ class InventingLLM:
     def generate_structured(self, *, system, user, schema):
         return schema.model_validate(
             {
-                "choices": [
-                    {"ingredient_index": 0, "product_id": "inventado", "reason": ""},
-                    {"ingredient_index": 1, "product_id": "b", "reason": ""},
-                    {"ingredient_index": 7, "product_id": "a", "reason": ""},
+                "ratings": [
+                    {
+                        "ingredient_index": 0,
+                        "options": [{"product_id": "inventado", "health_score": 5}],
+                    },
+                    {"ingredient_index": 1, "options": [{"product_id": "b", "health_score": 4}]},
+                    {"ingredient_index": 7, "options": [{"product_id": "a", "health_score": 4}]},
                 ]
             }
         )
 
 
-def test_choose_products_ignores_invented_ids():
+def test_rate_candidates_ignores_invented_ids():
     ings = [
         Ingredient(name=n, quantity=1, unit=Unit.unidad, search_query=n, pantry_staple=False)
         for n in ("pollo", "tapas")
     ]
-    result = choose_products(InventingLLM(), ings, [[cand("a")], [cand("b")]])
-    assert result[0] is None
-    assert result[1].product_id == "b"
+    result = rate_candidates(InventingLLM(), ings, [[cand("a")], [cand("b")]])
+    assert result[0] == []
+    assert [(r.candidate.product_id, r.health_score) for r in result[1]] == [("b", 4)]
+
+
+def rated(pid, cost, health):
+    return RatedCandidate(cand(pid, price=cost), health, Purchase(1, "u.", cost, True))
+
+
+OPTIONS = [
+    rated("comun", 1000, 2),  # el más barato, poco sano
+    rated("medio", 1100, 4),  # 10 % más caro, bastante más sano
+    rated("premium", 2500, 5),  # el más sano, carísimo
+]
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [(Mode.cheapest, "comun"), (Mode.balanced, "medio"), (Mode.healthiest, "premium")],
+)
+def test_pick_by_mode(mode, expected):
+    assert pick(OPTIONS, mode).candidate.product_id == expected
+
+
+def test_pick_empty():
+    assert pick([], Mode.balanced) is None

@@ -27,17 +27,18 @@ def test_load_is_idempotent(conn, sepa_zip):
 
     day = date(2026, 12, 9)
     counts = load_sepa_zip(conn, sepa_zip, day)
-    assert counts == {"vea": 1, "disco": 1}
+    assert counts == {"vea": 1, "disco": 2}
     # Cargar el mismo día dos veces no duplica precios.
     load_sepa_zip(conn, sepa_zip, day)
     conn.commit()
     rows = conn.execute(
         "SELECT s.chain, p.description, pr.list_price, pr.promo_price FROM prices pr"
         " JOIN stores s USING (store_id) JOIN products p USING (product_id)"
-        " ORDER BY s.chain"
+        " ORDER BY s.chain, p.description"
     ).fetchall()
     assert [(r[0], r[1], float(r[2])) for r in rows] == [
         ("disco", "TAPAS PARA TARTA HOJALDRE X 400 GRS", 2150.5),
+        ("disco", "TAPAS PARA TARTA INTEGRALES X 400 GRS", 2900.0),
         ("vea", "PECHUGA DE POLLO S/PIEL X KG", 8990.0),
     ]
-    assert float(rows[1][3]) == 7990.0
+    assert float(rows[2][3]) == 7990.0

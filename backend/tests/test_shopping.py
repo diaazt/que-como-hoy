@@ -49,15 +49,21 @@ RECIPE = Recipe(
 )
 
 
+HEALTH = {"integral": 5, "hojaldre": 2, "pechuga": 5}
+
+
+def lists(resp, mode):
+    return {sl.store.chain: sl for sl in resp.modes[mode]}
+
+
 def test_shopping_lists_per_chain(conn):
-    llm = KeywordChooserLLM()
+    llm = KeywordChooserLLM(HEALTH)
     resp = build_shopping_lists(conn, llm, HashEmbedder(), ShoppingRequest(recipe=RECIPE))
     assert resp.price_date == "2026-12-09"
-    by_chain = {sl.store.chain: sl for sl in resp.lists}
-    assert set(by_chain) == {"vea", "disco"}
-    assert llm.calls == 2  # una consulta por cadena
+    assert set(resp.modes) == {"cheapest", "balanced", "healthiest"}
+    assert llm.calls == 2  # una consulta por cadena, sirve para los tres modos
 
-    vea = by_chain["vea"]
+    vea = lists(resp, "balanced")["vea"]
     assert vea.store.name == "Vea Caballito"
     assert [(i.ingredient, i.quantity, i.unit_label, i.cost) for i in vea.items] == [
         ("pechuga de pollo", 0.45, "kg", 4045.5)
@@ -65,14 +71,27 @@ def test_shopping_lists_per_chain(conn):
     assert vea.items[0].promo_text == "2x1 jueves"
     assert vea.missing == ["tapas para tarta"]  # la sal se asume que está en casa
 
-    disco = by_chain["disco"]
-    assert [(i.ingredient, i.quantity, i.cost) for i in disco.items] == [
-        ("tapas para tarta", 1, 2150.5)
-    ]
-    assert disco.missing == ["pechuga de pollo"]
+
+def test_modes_trade_price_for_health(conn):
+    resp = build_shopping_lists(
+        conn, KeywordChooserLLM(HEALTH), HashEmbedder(), ShoppingRequest(recipe=RECIPE)
+    )
+    picks = {
+        mode: [(i.product, i.cost, i.health_score) for i in lists(resp, mode)["disco"].items]
+        for mode in resp.modes
+    }
+    hojaldre = ("TAPAS PARA TARTA HOJALDRE X 400 GRS", 2150.5, 2)
+    integral = ("TAPAS PARA TARTA INTEGRALES X 400 GRS", 2900.0, 5)
+    assert picks["cheapest"] == [hojaldre]
+    # 35 % más caras pero 3 puntos más sanas: en equilibrado conviene la integral.
+    assert picks["balanced"] == [integral]
+    assert picks["healthiest"] == [integral]
+    disco = lists(resp, "cheapest")["disco"]
+    assert disco.items[0].alternatives == 1
+    assert disco.avg_health == 2.0
 
 
 def test_filter_chains(conn):
     req = ShoppingRequest(recipe=RECIPE, chains=["disco"])
     resp = build_shopping_lists(conn, KeywordChooserLLM(), HashEmbedder(), req)
-    assert [sl.store.chain for sl in resp.lists] == ["disco"]
+    assert [sl.store.chain for sl in resp.modes["balanced"]] == ["disco"]

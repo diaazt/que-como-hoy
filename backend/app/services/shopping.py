@@ -1,7 +1,8 @@
 """Arma la lista de compras de una receta en cada cadena.
 
 Flujo: sucursal más cercana por cadena -> candidatos por búsqueda híbrida ->
-el LLM elige uno por ingrediente -> se calcula cuánto comprar y el total.
+el LLM marca los que sirven y qué tan sanos son -> se elige según la preferencia
+(más barato, equilibrado o más sano) y se calcula cuánto comprar y el total.
 """
 
 from __future__ import annotations
@@ -13,9 +14,8 @@ import psycopg
 
 from app.ingest.chains import CHAINS
 from app.llm.base import Embedder, LLMProvider
-from app.matching.quantity import plan_purchase
 from app.matching.retrieve import find_candidates
-from app.matching.select import choose_products
+from app.matching.select import HEALTH_POINT_VALUE, Mode, pick, rate_candidates
 from app.schemas import (
     ChainShoppingList,
     ShoppingItem,
@@ -97,16 +97,22 @@ def build_shopping_lists(
     ]
     # Las consultas al LLM, una por cadena, van en paralelo.
     with ThreadPoolExecutor(max_workers=max(1, len(stores))) as pool:
-        choices = list(pool.map(lambda c: choose_products(llm, ingredients, c), per_store))
+        rated = list(pool.map(lambda c: rate_candidates(llm, ingredients, c), per_store))
 
+    modes = {mode.value: _lists_for_mode(mode, stores, ingredients, rated) for mode in Mode}
+    return ShoppingResponse(price_date=price_date.isoformat(), modes=modes)
+
+
+def _lists_for_mode(mode, stores, ingredients, rated) -> list[ChainShoppingList]:
     lists = []
-    for store, chosen in zip(stores, choices, strict=True):
+    for store, per_ingredient in zip(stores, rated, strict=True):
         items, missing = [], []
-        for ingredient, product in zip(ingredients, chosen, strict=True):
-            if product is None:
+        for ingredient, options in zip(ingredients, per_ingredient, strict=True):
+            choice = pick(options, mode)
+            if choice is None:
                 missing.append(ingredient.name)
                 continue
-            purchase = plan_purchase(ingredient.quantity, ingredient.unit.value, product)
+            product, purchase = choice.candidate, choice.purchase
             items.append(
                 ShoppingItem(
                     ingredient=ingredient.name,
@@ -118,6 +124,8 @@ def build_shopping_lists(
                     cost=purchase.cost,
                     promo_text=product.promo_text,
                     exact_quantity=purchase.covers_recipe,
+                    health_score=choice.health_score,
+                    alternatives=len(options) - 1,
                 )
             )
         lists.append(
@@ -126,8 +134,20 @@ def build_shopping_lists(
                 items=items,
                 missing=missing,
                 total=round(sum(i.cost for i in items), 2),
+                avg_health=(
+                    round(sum(i.health_score for i in items) / len(items), 1) if items else None
+                ),
             )
         )
-    # Primero las que tienen todo, y entre esas la más barata.
-    lists.sort(key=lambda sl: (len(sl.missing), sl.total))
-    return ShoppingResponse(price_date=price_date.isoformat(), lists=lists)
+    return sorted(lists, key=lambda sl: _list_rank(sl, mode, lists))
+
+
+def _list_rank(sl: ChainShoppingList, mode: Mode, all_lists: list[ChainShoppingList]):
+    """Primero las cadenas que tienen todo; después según la preferencia."""
+    health = sl.avg_health or 0.0
+    if mode is Mode.cheapest:
+        return (len(sl.missing), sl.total)
+    if mode is Mode.healthiest:
+        return (len(sl.missing), -health, sl.total)
+    cheapest = min((x.total for x in all_lists if x.total), default=1.0)
+    return (len(sl.missing), sl.total / cheapest - HEALTH_POINT_VALUE * (health - 1), sl.total)

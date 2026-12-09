@@ -1,35 +1,72 @@
-"""Elección del producto con un LLM a partir de los candidatos de la búsqueda.
+"""Evaluación de candidatos con un LLM y elección según la preferencia del usuario.
+
+El LLM no elige un único producto: marca cuáles candidatos sirven para el ingrediente y
+les pone un puntaje de qué tan sanos son (1 a 5). Con eso el código elige, sin más
+consultas, la opción más barata, la más sana o un equilibrio entre ambas. Así la app puede
+cambiar de modo al instante.
 
 Se manda una sola consulta por cadena con todos los ingredientes, para gastar menos.
-El modelo solo puede elegir ids de la lista; lo que invente se descarta.
+Los ids que el modelo invente se descartan.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from enum import StrEnum
+
 from pydantic import BaseModel, Field
 
 from app.llm.base import LLMProvider
+from app.matching.quantity import Purchase, plan_purchase
 from app.matching.retrieve import Candidate
 from app.schemas import Ingredient
 
 SYSTEM_PROMPT = """\
 Ayudás a armar una lista de compras en un supermercado argentino. Para cada ingrediente
-de una receta sana te paso productos candidatos del súper. Elegí el que mejor sirve:
-- que sea el ingrediente en sí y no un derivado (pechuga de pollo, no nuggets de pollo);
-- si hay varios equivalentes, el más básico y saludable (sin rebozar, sin azúcar agregada);
-- entre equivalentes, el de mejor precio para la cantidad que hace falta.
-Si ninguno sirve, devolvé product_id null. Usá solo ids de la lista.
+de una receta te paso productos candidatos del súper.
+
+Para cada ingrediente devolvé SOLO los candidatos que sirven, es decir que son el
+ingrediente en sí y no un derivado (pechuga de pollo sí, nuggets de pollo no; tomate sí,
+ketchup no). Si ninguno sirve, devolvé la lista vacía. Usá solo ids de la lista.
+
+A cada candidato que sirve ponele health_score de 1 a 5:
+5 = alimento sin procesar o mínimamente procesado (verdura fresca, carne magra, legumbre seca);
+4 = procesado simple sin agregados problemáticos (yogur natural, integral, al natural);
+3 = intermedio (versión común: harina refinada, queso entero);
+2 = con agregados (azúcar, mucho sodio, grasas), o versión más grasa del mismo corte;
+1 = ultraprocesado o muy alto en azúcar, sodio o grasas.
 """
 
 
-class IngredientChoice(BaseModel):
+class Mode(StrEnum):
+    cheapest = "cheapest"
+    balanced = "balanced"
+    healthiest = "healthiest"
+
+
+# En modo equilibrado, cada punto de salud vale como pagar un 25 % más.
+HEALTH_POINT_VALUE = 0.25
+
+
+class RatedOption(BaseModel):
+    product_id: str
+    health_score: int = Field(ge=1, le=5)
+
+
+class IngredientRating(BaseModel):
     ingredient_index: int
-    product_id: str | None
-    reason: str = Field(description="Una frase corta")
+    options: list[RatedOption]
 
 
-class Choices(BaseModel):
-    choices: list[IngredientChoice]
+class Ratings(BaseModel):
+    ratings: list[IngredientRating]
+
+
+@dataclass(frozen=True)
+class RatedCandidate:
+    candidate: Candidate
+    health_score: int
+    purchase: Purchase
 
 
 def _format(ingredients: list[Ingredient], candidates: list[list[Candidate]]) -> str:
@@ -46,18 +83,45 @@ def _format(ingredients: list[Ingredient], candidates: list[list[Candidate]]) ->
     return "\n".join(lines)
 
 
-def choose_products(
+def rate_candidates(
     llm: LLMProvider, ingredients: list[Ingredient], candidates: list[list[Candidate]]
-) -> list[Candidate | None]:
+) -> list[list[RatedCandidate]]:
+    """Por ingrediente, los candidatos que sirven con su puntaje de salud y su costo."""
+    rated: list[list[RatedCandidate]] = [[] for _ in ingredients]
     if not any(candidates):
-        return [None] * len(ingredients)
+        return rated
     result = llm.generate_structured(
-        system=SYSTEM_PROMPT, user=_format(ingredients, candidates), schema=Choices
+        system=SYSTEM_PROMPT, user=_format(ingredients, candidates), schema=Ratings
     )
-    chosen: list[Candidate | None] = [None] * len(ingredients)
-    for choice in result.choices:
-        if not 0 <= choice.ingredient_index < len(ingredients) or choice.product_id is None:
+    for rating in result.ratings:
+        idx = rating.ingredient_index
+        if not 0 <= idx < len(ingredients):
             continue
-        valid = {c.product_id: c for c in candidates[choice.ingredient_index]}
-        chosen[choice.ingredient_index] = valid.get(choice.product_id)
-    return chosen
+        valid = {c.product_id: c for c in candidates[idx]}
+        seen = {r.candidate.product_id for r in rated[idx]}
+        ing = ingredients[idx]
+        for option in rating.options:
+            cand = valid.get(option.product_id)
+            if cand is None or cand.product_id in seen:
+                continue
+            seen.add(cand.product_id)
+            purchase = plan_purchase(ing.quantity, ing.unit.value, cand)
+            rated[idx].append(RatedCandidate(cand, option.health_score, purchase))
+    return rated
+
+
+def pick(options: list[RatedCandidate], mode: Mode) -> RatedCandidate | None:
+    if not options:
+        return None
+    if mode is Mode.cheapest:
+        return min(options, key=lambda o: (o.purchase.cost, -o.health_score))
+    if mode is Mode.healthiest:
+        return min(options, key=lambda o: (-o.health_score, o.purchase.cost))
+    cheapest = min(o.purchase.cost for o in options) or 1.0
+    return min(
+        options,
+        key=lambda o: (
+            o.purchase.cost / cheapest - HEALTH_POINT_VALUE * (o.health_score - 1),
+            o.purchase.cost,
+        ),
+    )

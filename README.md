@@ -69,9 +69,16 @@ TEST_DATABASE_URL=postgresql://qch:qch@localhost:5432/quecomohoy pytest   # + ca
 1. **Sucursal**: la más cercana de cada cadena a tu ubicación (o al Obelisco si no hay permiso).
 2. **Candidatos**: dos rankings dentro de lo que vende esa sucursal ese día, uno semántico
    (embeddings + pgvector) y otro por texto (trigramas), fusionados con Reciprocal Rank Fusion.
-3. **Elección**: un LLM recibe todos los ingredientes con sus candidatos en una sola consulta
-   por cadena y elige el más adecuado y saludable. Solo puede elegir ids de la lista.
+3. **Evaluación**: un LLM recibe todos los ingredientes con sus candidatos en una sola consulta
+   por cadena, descarta los que no sirven (nuggets no son pechuga) y a los válidos les pone un
+   puntaje de salud de 1 (ultraprocesado) a 5 (sin procesar). Solo puede usar ids de la lista.
 4. **Cantidad**: paquetes necesarios según el tamaño, o kilos si se vende al peso.
+5. **Preferencia**: con esos puntajes el código arma tres listas sin consultar de nuevo al
+   modelo, y la app cambia entre ellas al instante:
+   - *Más barato*: el de menor costo para la cantidad de la receta.
+   - *Más sano*: el de mayor puntaje; si empatan, el más barato.
+   - *Equilibrado*: cada punto de salud vale como pagar un 25 % más
+     (`HEALTH_POINT_VALUE` en `backend/app/matching/select.py`).
 
 ## Evals
 
@@ -81,7 +88,8 @@ python -m app.evals.matching   # necesita precios, embeddings y OPENAI_API_KEY
 ```
 
 Usa los casos de `evals/matching_cases.json` y mide por cadena el recall@k de la búsqueda,
-la precisión de la elección y la cobertura. Así se separan errores de búsqueda de errores
+la precisión de los productos aceptados, y para cada modo la precisión, el costo total y la
+salud promedio, para ver cuánto cuesta comer más sano. Así se separan errores de búsqueda de errores
 del modelo.
 
 ## Próximos pasos

@@ -78,6 +78,8 @@ class ShoppingItem(BaseModel):
     exact_quantity: bool = Field(
         description="False si no se pudo calcular cuánto comprar y se asumió 1"
     )
+    health_score: int = Field(ge=1, le=5, description="5 = sin procesar, 1 = ultraprocesado")
+    alternatives: int = Field(description="Cuántos otros productos válidos había")
 
 
 class ChainShoppingList(BaseModel):
@@ -85,8 +87,11 @@ class ChainShoppingList(BaseModel):
     items: list[ShoppingItem]
     missing: list[str]
     total: float
+    avg_health: float | None
 
 
 class ShoppingResponse(BaseModel):
     price_date: str
-    lists: list[ChainShoppingList]
+    modes: dict[str, list[ChainShoppingList]] = Field(
+        description="Listas por cadena para cada preferencia: cheapest, balanced, healthiest"
+    )

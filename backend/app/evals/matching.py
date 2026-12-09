@@ -5,8 +5,10 @@
 Necesita la base con precios y embeddings cargados y OPENAI_API_KEY.
 Mide, por cadena:
 - recall@k de la búsqueda: si algún candidato era correcto (error de búsqueda vs. de elección);
-- precisión de la elección del LLM;
+- precisión de los productos que el LLM marcó como válidos;
+- precisión de lo elegido en cada modo (barato, equilibrado, sano);
 - cobertura: en cuántos casos se eligió algo;
+- costo y salud promedio de cada modo, para ver el intercambio entre precio y salud;
 - latencia de la consulta al LLM.
 """
 
@@ -23,7 +25,7 @@ from app.db import connect
 from app.ingest.chains import CHAINS
 from app.llm.openai_provider import OpenAIEmbedder, OpenAIProvider
 from app.matching.retrieve import Candidate, find_candidates
-from app.matching.select import choose_products
+from app.matching.select import Mode, pick, rate_candidates
 from app.matching.text import normalize_description
 from app.schemas import DEFAULT_LAT, DEFAULT_LON, Ingredient, Unit
 from app.services.shopping import nearest_stores
@@ -76,34 +78,67 @@ def run(chains: list[str], out_dir: Path | None) -> dict:
                 for c, e in zip(cases, embeddings, strict=True)
             ]
             started = time.perf_counter()
-            chosen = choose_products(llm, ingredients, candidates)
+            rated = rate_candidates(llm, ingredients, candidates)
             latency = time.perf_counter() - started
             rows = []
-            for case, cands, pick in zip(cases, candidates, chosen, strict=True):
+            for case, cands, options in zip(cases, candidates, rated, strict=True):
+                picks = {m.value: pick(options, m) for m in Mode}
                 rows.append(
                     {
                         "ingredient": case["name"],
                         "retrieval_hit": any(is_correct(c, case) for c in cands),
-                        "chosen": pick.description if pick else None,
-                        "correct": is_correct(pick, case),
+                        "accepted": [
+                            (o.candidate.description, o.health_score, is_correct(o.candidate, case))
+                            for o in options
+                        ],
+                        "picks": {
+                            m: {
+                                "product": p.candidate.description,
+                                "cost": p.purchase.cost,
+                                "health": p.health_score,
+                                "correct": is_correct(p.candidate, case),
+                            }
+                            if p
+                            else None
+                            for m, p in picks.items()
+                        },
                     }
                 )
             n = len(rows)
-            report["chains"][store.chain] = {
+            accepted = [a for r in rows for a in r["accepted"]]
+            summary = {
                 "store": f"{store.name} ({store.address})",
                 "recall_at_k": round(sum(r["retrieval_hit"] for r in rows) / n, 3),
-                "precision": round(sum(r["correct"] for r in rows) / n, 3),
-                "coverage": round(sum(r["chosen"] is not None for r in rows) / n, 3),
+                "accepted_precision": round(sum(a[2] for a in accepted) / len(accepted), 3)
+                if accepted
+                else None,
+                "coverage": round(sum(bool(r["accepted"]) for r in rows) / n, 3),
                 "llm_seconds": round(latency, 2),
-                "rows": rows,
             }
+            for m in Mode:
+                chosen = [r["picks"][m.value] for r in rows if r["picks"][m.value]]
+                summary[m.value] = {
+                    "precision": round(sum(c["correct"] for c in chosen) / n, 3),
+                    "total_cost": round(sum(c["cost"] for c in chosen), 2),
+                    "avg_health": round(sum(c["health"] for c in chosen) / len(chosen), 2)
+                    if chosen
+                    else None,
+                }
+            summary["rows"] = rows
+            report["chains"][store.chain] = summary
 
-    print(f"{'cadena':<12}{'recall@k':>10}{'precisión':>11}{'cobertura':>11}{'LLM s':>8}")
+    header = f"{'cadena':<11}{'recall@k':>9}{'válidos ok':>11}{'cobertura':>10}"
+    header += "".join(f"{m.value:>24}" for m in Mode)
+    print(header)
     for chain, r in report["chains"].items():
-        print(
-            f"{chain:<12}{r['recall_at_k']:>10.0%}{r['precision']:>11.0%}"
-            f"{r['coverage']:>11.0%}{r['llm_seconds']:>8.1f}"
-        )
+        line = f"{chain:<11}{r['recall_at_k']:>9.0%}"
+        line += f"{(r['accepted_precision'] or 0):>11.0%}{r['coverage']:>10.0%}"
+        for m in Mode:
+            x = r[m.value]
+            line += (
+                f"{x['precision']:>6.0%} ${x['total_cost']:>9,.0f} ♥{x['avg_health'] or 0:>4.1f}"
+            )
+        print(line)
     if out_dir:
         out_dir.mkdir(parents=True, exist_ok=True)
         path = out_dir / f"matching_{datetime.now():%Y%m%d_%H%M}.json"
