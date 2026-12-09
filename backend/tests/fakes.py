@@ -54,6 +54,10 @@ class KeywordChooserLLM:
                 desc = normalize_description(line.split(" | ")[1])
                 if words & set(desc.split()):
                     current["options"].append(
-                        {"product_id": pid, "health_score": self._score(desc)}
+                        {
+                            "product_id": pid,
+                            "health_score": self._score(desc),
+                            "sold_by_weight": False,
+                        }
                     )
         return schema.model_validate({"ratings": ratings})

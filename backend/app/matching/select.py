@@ -27,7 +27,12 @@ de una receta te paso productos candidatos del súper.
 
 Para cada ingrediente devolvé SOLO los candidatos que sirven, es decir que son el
 ingrediente en sí y no un derivado (pechuga de pollo sí, nuggets de pollo no; tomate sí,
-ketchup no). Si ninguno sirve, devolvé la lista vacía. Usá solo ids de la lista.
+ketchup no). También tiene que ser la misma presentación: si el ingrediente es fresco
+(verdura, fruta, carne) no aceptes deshidratado, en polvo, en sopa o rebozado; si dice
+"triturado", "en lata" o "congelado", aceptá solo esa presentación. Los nombres de góndola
+argentinos cuentan como equivalentes (tapa para pascualina = tapas para tarta,
+suprema = pechuga deshuesada). Si ninguno sirve, devolvé la lista vacía. Usá solo ids de
+la lista.
 
 A cada candidato que sirve ponele health_score de 1 a 5:
 5 = alimento sin procesar o mínimamente procesado (verdura fresca, carne magra, legumbre seca);
@@ -35,6 +40,9 @@ A cada candidato que sirve ponele health_score de 1 a 5:
 3 = intermedio (versión común: harina refinada, queso entero);
 2 = con agregados (azúcar, mucho sodio, grasas), o versión más grasa del mismo corte;
 1 = ultraprocesado o muy alto en azúcar, sodio o grasas.
+
+Marcá sold_by_weight si el producto se vende al peso y el precio es por kilo, aunque la
+descripción no lo diga (ej. "CEBOLLA COMERCIAL" de 1 kg en verdulería).
 """
 
 
@@ -51,6 +59,9 @@ HEALTH_POINT_VALUE = 0.25
 class RatedOption(BaseModel):
     product_id: str
     health_score: int = Field(ge=1, le=5)
+    sold_by_weight: bool = Field(
+        description="True si el precio es por kilo (verdulería, carnicería, fiambres al corte)"
+    )
 
 
 class IngredientRating(BaseModel):
@@ -105,7 +116,13 @@ def rate_candidates(
             if cand is None or cand.product_id in seen:
                 continue
             seen.add(cand.product_id)
-            purchase = plan_purchase(ing.quantity, ing.unit.value, cand)
+            purchase = plan_purchase(
+                ing.quantity,
+                ing.unit.value,
+                cand,
+                sold_by_weight=option.sold_by_weight,
+                grams=ing.grams,
+            )
             rated[idx].append(RatedCandidate(cand, option.health_score, purchase))
     return rated
 

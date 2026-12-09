@@ -106,7 +106,8 @@ def load_sepa_zip(
                 ) as product_copy:
                     for row in new_products:
                         product_copy.write_row(row)
-            log.info("Cargadas %d sucursales de %s", len(stores), stores[0].chain)
+            chains = sorted({s.chain for s in stores})
+            log.info("Cargadas %d sucursales de %s", len(stores), ", ".join(chains))
 
         conn.execute(
             """
@@ -133,5 +134,14 @@ def load_sepa_zip(
             FROM tmp_prices
             ORDER BY price_date, store_id, product_id, list_price
             """
+        )
+        conn.execute(
+            """
+            UPDATE stores s SET catalog_size = c.n
+            FROM (SELECT store_id, count(*) AS n FROM prices WHERE price_date = %s
+                  GROUP BY store_id) c
+            WHERE s.store_id = c.store_id
+            """,
+            (price_date,),
         )
     return counts

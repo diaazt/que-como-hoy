@@ -25,9 +25,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.ingest.chains import DEFAULT_PROVINCES, ChainRule, match_chain, normalize_province
+from app.matching.text import size_from_description
 
 # Hay filas de prueba con precios simbólicos (0.01, 1.19). Debajo de esto se descartan.
 MIN_VALID_PRICE = 50.0
+# Un envase de menos de 5 g o 5 ml casi seguro está informado en kilos o litros.
+MIN_PACKAGE_SIZE = 5.0
 
 _UNIT_ALIASES: dict[str, tuple[str, float]] = {
     # unidad cruda -> (unidad base, factor)
@@ -178,6 +181,15 @@ def parse_company_zip(
             qty = parse_number(row.get("productos_cantidad_presentacion", ""))
             unit = normalize_unit(row.get("productos_unidad_medida_presentacion", ""))
             size, size_unit = (qty * unit[1], unit[0]) if qty and unit else (None, None)
+            if size_unit == "unidad" and size == 1:
+                # "1 unidad" con el tamaño real en la descripción ("... X 290 GRS").
+                size, size_unit = size_from_description(row.get("productos_descripcion", "")) or (
+                    size,
+                    size_unit,
+                )
+            if size is not None and size_unit in ("g", "ml") and size < MIN_PACKAGE_SIZE:
+                # Algunas cadenas informan "0.75" con unidad ml para una botella de 750 ml.
+                size *= 1000
             promo = parse_number(row.get("productos_precio_unitario_promo1", ""))
             promo_text = row.get("productos_leyenda_promo1", "").strip() or None
             yield PriceRow(

@@ -11,8 +11,15 @@ class LLMError(RuntimeError):
 
 
 class OpenAIProvider:
-    def __init__(self, api_key: str, model: str, client: OpenAI | None = None):
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        client: OpenAI | None = None,
+        reasoning_effort: str | None = None,
+    ):
         self.model = model
+        self.reasoning_effort = reasoning_effort
         self.client = client or OpenAI(api_key=api_key)
 
     def generate_structured(self, *, system: str, user: str, schema: type[T]) -> T:
@@ -23,6 +30,7 @@ class OpenAIProvider:
                 {"role": "user", "content": user},
             ],
             text_format=schema,
+            **({"reasoning": {"effort": self.reasoning_effort}} if self.reasoning_effort else {}),
         )
         if getattr(response, "status", None) == "incomplete":
             raise LLMError("La respuesta del modelo quedó incompleta")

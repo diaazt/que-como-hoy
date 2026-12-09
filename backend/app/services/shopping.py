@@ -16,6 +16,7 @@ from app.ingest.chains import CHAINS
 from app.llm.base import Embedder, LLMProvider
 from app.matching.retrieve import find_candidates
 from app.matching.select import HEALTH_POINT_VALUE, Mode, pick, rate_candidates
+from app.matching.text import expand_query
 from app.schemas import (
     ChainShoppingList,
     ShoppingItem,
@@ -39,34 +40,51 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * r * math.asin(math.sqrt(a))
 
 
+# Entre las sucursales de una cadena a hasta esta distancia extra de la más cercana,
+# se elige la de catálogo más grande (las chicas suelen no tener verdulería ni carnicería).
+NEARBY_SLACK_KM = 2.0
+MIN_CATALOG_RATIO = 0.6
+
+
 def nearest_stores(
     conn: psycopg.Connection, chains: list[str], lat: float, lon: float, price_date
 ) -> list[StoreInfo]:
     rows = conn.execute(
         """
-        SELECT DISTINCT ON (s.chain) s.store_id, s.chain, s.name, s.address, s.locality,
-               s.lat, s.lon
+        SELECT s.store_id, s.chain, s.name, s.address, s.locality, s.lat, s.lon,
+               s.catalog_size
         FROM stores s
         WHERE s.chain = ANY(%s) AND s.lat IS NOT NULL AND s.lon IS NOT NULL
+          AND s.catalog_size > 0
           AND EXISTS (SELECT 1 FROM prices p
                       WHERE p.store_id = s.store_id AND p.price_date = %s)
-        ORDER BY s.chain,
-                 power(s.lat - %s, 2) + power((s.lon - %s) * cos(radians(%s)), 2)
         """,
-        (chains, price_date, lat, lon, lat),
+        (chains, price_date),
     ).fetchall()
-    return [
-        StoreInfo(
-            store_id=r[0],
-            chain=r[1],
-            chain_name=CHAIN_NAMES.get(r[1], r[1]),
-            name=r[2],
-            address=r[3],
-            locality=r[4],
-            distance_km=round(haversine_km(lat, lon, r[5], r[6]), 1),
+    by_chain: dict[str, list[tuple[float, tuple]]] = {}
+    for r in rows:
+        by_chain.setdefault(r[1], []).append((haversine_km(lat, lon, r[5], r[6]), r))
+
+    result = []
+    for stores in by_chain.values():
+        stores.sort(key=lambda x: x[0])
+        closest = stores[0][0]
+        nearby = [x for x in stores if x[0] <= closest + NEARBY_SLACK_KM][:10]
+        biggest = max(x[1][7] for x in nearby)
+        # La más cercana entre las que tienen un catálogo cercano al más grande de la zona.
+        dist, r = next(x for x in nearby if x[1][7] >= MIN_CATALOG_RATIO * biggest)
+        result.append(
+            StoreInfo(
+                store_id=r[0],
+                chain=r[1],
+                chain_name=CHAIN_NAMES.get(r[1], r[1]),
+                name=r[2],
+                address=r[3],
+                locality=r[4],
+                distance_km=round(dist, 1),
+            )
         )
-        for r in rows
-    ]
+    return sorted(result, key=lambda st: st.chain)
 
 
 def build_shopping_lists(
@@ -82,7 +100,7 @@ def build_shopping_lists(
     chains = request.chains or [c.slug for c in CHAINS]
     stores = nearest_stores(conn, chains, request.lat, request.lon, price_date)
     ingredients = [i for i in request.recipe.ingredients if not i.pantry_staple]
-    queries = [i.search_query or i.name for i in ingredients]
+    queries = [expand_query(i.search_query or i.name) for i in ingredients]
     embeddings = embedder.embed(queries) if embedder and queries else [None] * len(queries)
 
     # La búsqueda usa la conexión (no es thread-safe), así que va primero y en serie.

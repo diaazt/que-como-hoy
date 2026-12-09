@@ -19,7 +19,9 @@ SOURCE = "USDA FoodData Central (SR Legacy)"
 SYSTEM_PROMPT = """\
 Para cada ingrediente de una receta te paso alimentos candidatos de la tabla del USDA.
 Elegí el que mejor representa el ingrediente tal como se compra (crudo si se cocina en la
-receta). Si ninguno corresponde, devolvé fdc_id null. Usá solo ids de la lista.
+receta). Si no hay uno idéntico pero sí uno equivalente en nutrientes (misma comida,
+otra variedad o corte parecido), elegilo. Devolvé fdc_id null solo si ninguno se parece.
+Usá solo ids de la lista.
 """
 
 FIELDS = ("kcal", "protein_g", "carbs_g", "fat_g", "fiber_g")
@@ -35,22 +37,32 @@ class FoodChoices(BaseModel):
 
 
 def find_foods(
-    conn: psycopg.Connection, query: str, embedding: list[float] | None, limit: int = 6
+    conn: psycopg.Connection, query: str, embedding: list[float] | None, limit: int = 12
 ) -> list[tuple]:
     rankings = []
     if embedding is not None:
         rows = conn.execute(
             "SELECT fdc_id FROM foods WHERE embedding IS NOT NULL"
-            " ORDER BY embedding <=> %s::vector LIMIT 20",
+            " ORDER BY embedding <=> %s::vector LIMIT 30",
             (embedding,),
         ).fetchall()
         rankings.append([r[0] for r in rows])
     rows = conn.execute(
         "SELECT fdc_id FROM foods WHERE word_similarity(%s, lower(description)) > 0.3"
-        " ORDER BY word_similarity(%s, lower(description)) DESC, length(description) LIMIT 20",
+        " ORDER BY word_similarity(%s, lower(description)) DESC, length(description) LIMIT 30",
         (query.lower(), query.lower()),
     ).fetchall()
     rankings.append([r[0] for r in rows])
+    # La tabla del USDA nombra de lo general a lo particular ("Lentils, raw"): priorizamos
+    # los alimentos que empiezan con la primera palabra de la búsqueda.
+    head = query.split(",")[0].strip().lower()
+    if head:
+        rows = conn.execute(
+            "SELECT fdc_id FROM foods WHERE lower(description) LIKE %s"
+            " ORDER BY similarity(lower(description), %s) DESC LIMIT 30",
+            (head + "%", query.lower()),
+        ).fetchall()
+        rankings.append([r[0] for r in rows])
     ids = rrf(rankings)[:limit]
     if not ids:
         return []

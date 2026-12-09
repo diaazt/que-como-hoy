@@ -26,7 +26,7 @@ from app.ingest.chains import CHAINS
 from app.llm.openai_provider import OpenAIEmbedder, OpenAIProvider
 from app.matching.retrieve import Candidate, find_candidates
 from app.matching.select import Mode, pick, rate_candidates
-from app.matching.text import normalize_description
+from app.matching.text import expand_query, normalize_description
 from app.schemas import DEFAULT_LAT, DEFAULT_LON, Ingredient, Unit
 from app.services.shopping import nearest_stores
 
@@ -44,7 +44,11 @@ def is_correct(product: Candidate | None, case: dict) -> bool:
 
 def run(chains: list[str], out_dir: Path | None) -> dict:
     settings = get_settings()
-    llm = OpenAIProvider(settings.openai_api_key, settings.openai_model)
+    llm = OpenAIProvider(
+        settings.openai_api_key,
+        settings.openai_model,
+        reasoning_effort=settings.openai_reasoning_effort or None,
+    )
     embedder = OpenAIEmbedder(settings.openai_api_key, settings.openai_embedding_model)
     cases = json.loads(CASES_PATH.read_text())["cases"]
     ingredients = [
@@ -59,7 +63,7 @@ def run(chains: list[str], out_dir: Path | None) -> dict:
         )
         for c in cases
     ]
-    embeddings = embedder.embed([c["name"] for c in cases])
+    embeddings = embedder.embed([expand_query(c["name"]) for c in cases])
 
     report: dict = {
         "model": settings.openai_model,
@@ -72,7 +76,7 @@ def run(chains: list[str], out_dir: Path | None) -> dict:
             candidates = [
                 find_candidates(
                     conn,
-                    query=c["name"],
+                    query=expand_query(c["name"]),
                     query_embedding=e,
                     store_id=store.store_id,
                     price_date=price_date,

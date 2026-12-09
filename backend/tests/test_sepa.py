@@ -65,3 +65,9 @@ def test_chain_matching():
 def test_normalize_province():
     assert normalize_province("Buenos Aires") == "AR-B"
     assert normalize_province(" ar-c ") == "AR-C"
+
+
+def test_package_size_reported_in_liters_is_fixed(sepa_zip):
+    _, prices = load(sepa_zip)
+    vino = next(p for p in prices if p.product_id == "7790000000042")
+    assert (vino.size, vino.size_unit) == (750, "ml")

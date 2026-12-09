@@ -30,7 +30,11 @@ def _require_key() -> str:
 
 
 def get_llm() -> LLMProvider:
-    return OpenAIProvider(api_key=_require_key(), model=get_settings().openai_model)
+    return OpenAIProvider(
+        api_key=_require_key(),
+        model=get_settings().openai_model,
+        reasoning_effort=get_settings().openai_reasoning_effort or None,
+    )
 
 
 def get_embedder() -> Embedder:

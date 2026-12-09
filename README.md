@@ -96,6 +96,9 @@ cd backend
 python -m app.evals.matching   # necesita precios, embeddings y OPENAI_API_KEY
 ```
 
+Resultados con datos reales en [`evals/RESULTADOS.md`](evals/RESULTADOS.md): de los productos
+que elige el modelo, entre 97 % y 100 % son correctos.
+
 Usa los casos de `evals/matching_cases.json` y mide por cadena el recall@k de la búsqueda,
 la precisión de los productos aceptados, y para cada modo la precisión, el costo total y la
 salud promedio, para ver cuánto cuesta comer más sano. Así se separan errores de búsqueda de errores
@@ -104,5 +107,5 @@ del modelo.
 ## Próximos pasos
 
 1. Sumar la tabla argentina ARGENFOOD y Open Food Facts por código de barras para envasados.
-2. Correr los evals con datos reales y ajustar búsqueda y prompt con esos números.
+2. Disco y Vea: buscar otra fuente para frescos (sus sucursales no los informan en SEPA).
 3. Elegir sucursal a mano y guardar favoritas.
