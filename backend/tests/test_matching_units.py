@@ -3,7 +3,12 @@ import pytest
 from app.matching.quantity import Purchase, plan_purchase
 from app.matching.retrieve import Candidate, rrf
 from app.matching.select import Mode, RatedCandidate, pick, rate_candidates
-from app.matching.text import is_sold_by_weight, normalize_description
+from app.matching.text import (
+    expand_query,
+    is_sold_by_weight,
+    normalize_description,
+    size_from_description,
+)
 from app.schemas import Ingredient, Unit
 
 
@@ -58,10 +63,22 @@ class InventingLLM:
                 "ratings": [
                     {
                         "ingredient_index": 0,
-                        "options": [{"product_id": "inventado", "health_score": 5}],
+                        "options": [
+                            {"product_id": "inventado", "health_score": 5, "sold_by_weight": False}
+                        ],
                     },
-                    {"ingredient_index": 1, "options": [{"product_id": "b", "health_score": 4}]},
-                    {"ingredient_index": 7, "options": [{"product_id": "a", "health_score": 4}]},
+                    {
+                        "ingredient_index": 1,
+                        "options": [
+                            {"product_id": "b", "health_score": 4, "sold_by_weight": False}
+                        ],
+                    },
+                    {
+                        "ingredient_index": 7,
+                        "options": [
+                            {"product_id": "a", "health_score": 4, "sold_by_weight": False}
+                        ],
+                    },
                 ]
             }
         )
@@ -106,3 +123,46 @@ def test_pick_by_mode(mode, expected):
 
 def test_pick_empty():
     assert pick([], Mode.balanced) is None
+
+
+def test_expand_query_adds_argentine_names():
+    assert expand_query("tapas para tarta") == "tapas para tarta pascualina"
+    assert expand_query("Pechuga de pollo") == "Pechuga de pollo suprema"
+    assert expand_query("arroz") == "arroz"
+
+
+@pytest.mark.parametrize(
+    ("desc", "expected"),
+    [
+        ("QUESO CREMA LIGHT CARREFOUR CLASSIC X 290 GRS", (290, "g")),
+        ("ESPINACA CONGELADA X 400 GRM", (400, "g")),
+        ("Leche entera 1 LT", (1000, "ml")),
+        ("Aceite de oliva x 0,5 l", (500, "ml")),
+        ("HUEVOS BLANCOS X 12", None),
+    ],
+)
+def test_size_from_description(desc, expected):
+    assert size_from_description(desc) == expected
+
+
+def test_plan_purchase_uses_size_in_description():
+    product = cand(desc="QUESO CREMA LIGHT X 290 GRS", size=1, unit="unidad", price=3250)
+    p = plan_purchase(400, "g", product)
+    assert (p.quantity, p.cost, p.covers_recipe) == (2, 6500.0, True)
+
+
+def test_llm_sold_by_weight_flag_only_for_1kg_packages():
+    cebolla = cand(desc="CEBOLLA COMERCIAL", size=1000, unit="g", price=2190)
+    assert plan_purchase(100, "g", cebolla).cost == 2190  # sin la marca, compra 1 kg
+    p = plan_purchase(100, "g", cebolla, sold_by_weight=True)
+    assert (p.quantity, p.unit_label, p.cost) == (0.1, "kg", 219.0)
+    harina = cand(desc="HARINA 000", size=500, unit="g", price=900)
+    assert plan_purchase(100, "g", harina, sold_by_weight=True).unit_label == "u."
+
+
+def test_units_in_recipe_converted_with_estimated_grams():
+    cebolla = cand(desc="CEBOLLA X KG", size=1000, unit="g", price=2000)
+    p = plan_purchase(2, "unidad", cebolla, grams=300)
+    assert (p.quantity, p.unit_label, p.cost, p.covers_recipe) == (0.3, "kg", 600.0, True)
+    huevos = cand(desc="HUEVOS X 12", size=12, unit="unidad", price=4000)
+    assert plan_purchase(2, "unidad", huevos, grams=100).quantity == 1

@@ -63,3 +63,59 @@ def is_sold_by_weight(description: str, size: float | None, size_unit: str | Non
     if size_unit != "g" or size != 1000:
         return False
     return bool(_SOLD_BY_WEIGHT.search(strip_accents(description).lower()))
+
+
+# Cómo se llaman algunas cosas en las góndolas argentinas. Se agregan a la búsqueda
+# para que "tapas para tarta" encuentre "TAPA P/PASCUALINA".
+QUERY_SYNONYMS = {
+    "tarta": "pascualina",
+    "pechuga": "suprema",
+    "carne picada": "picada",
+    "ricota": "ricotta",
+    "yogur": "yoghurt",
+    "choclo": "maiz",
+    "porotos": "alubias",
+    "manteca": "mantequilla",
+    "zapallito": "zucchini",
+}
+
+
+def expand_query(query: str) -> str:
+    text = strip_accents(query).lower()
+    extra = [syn for word, syn in QUERY_SYNONYMS.items() if word in text and syn not in text]
+    return f"{query} {' '.join(extra)}".strip() if extra else query
+
+
+_SIZE_IN_TEXT = re.compile(
+    r"(?:\bx\s*|\b)(\d+(?:[.,]\d+)?)\s*(grs?|grm|g|gramos|kgs?|kgm|kilos?|ml|cc|lts?|ltr|l)\b",
+    re.IGNORECASE,
+)
+_TEXT_UNITS = {
+    "g": ("g", 1),
+    "gr": ("g", 1),
+    "grs": ("g", 1),
+    "grm": ("g", 1),
+    "gramos": ("g", 1),
+    "kg": ("g", 1000),
+    "kgs": ("g", 1000),
+    "kgm": ("g", 1000),
+    "kilo": ("g", 1000),
+    "kilos": ("g", 1000),
+    "ml": ("ml", 1),
+    "cc": ("ml", 1),
+    "l": ("ml", 1000),
+    "lt": ("ml", 1000),
+    "lts": ("ml", 1000),
+    "ltr": ("ml", 1000),
+}
+
+
+def size_from_description(description: str) -> tuple[float, str] | None:
+    """'QUESO CREMA LIGHT X 290 GRS' -> (290, 'g'). Toma la última medida del texto."""
+    matches = _SIZE_IN_TEXT.findall(strip_accents(description).lower())
+    if not matches:
+        return None
+    number, unit = matches[-1]
+    base, factor = _TEXT_UNITS[unit.lower()]
+    value = float(number.replace(",", ".")) * factor
+    return (value, base) if value > 0 else None

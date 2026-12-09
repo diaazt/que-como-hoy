@@ -30,7 +30,7 @@ class Ingredient(BaseModel):
     )
     name_en: str = Field(
         description="Nombre en inglés para buscar en la tabla nutricional del USDA, "
-        "indicando si es crudo (ej. 'chicken breast, raw')"
+        "con su estilo (ej. 'chicken, broilers or fryers, breast, meat only, raw')"
     )
 
 

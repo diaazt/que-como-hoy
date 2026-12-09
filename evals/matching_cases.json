@@ -1,30 +1,334 @@
 {
   "description": "Casos para medir el emparejamiento ingrediente -> producto. Un producto es correcto si su descripción normalizada contiene alguna palabra de 'expect_any' y ninguna de 'reject_any'.",
   "cases": [
-    {"name": "pechuga de pollo", "quantity": 500, "unit": "g", "expect_any": ["pechuga"], "reject_any": ["nugget", "rebozad", "empanad", "medallon", "hamburguesa"]},
-    {"name": "tapas para tarta", "quantity": 1, "unit": "unidad", "expect_any": ["tarta"], "reject_any": ["empanada"]},
-    {"name": "cebolla", "quantity": 300, "unit": "g", "expect_any": ["cebolla"], "reject_any": ["sopa", "salsa", "deshidratad", "aros"]},
-    {"name": "huevos", "quantity": 6, "unit": "unidad", "expect_any": ["huevo"], "reject_any": ["pascua", "chocolate", "codorniz"]},
-    {"name": "queso cremoso", "quantity": 200, "unit": "g", "expect_any": ["cremoso"], "reject_any": ["untable"]},
-    {"name": "zapallito", "quantity": 400, "unit": "g", "expect_any": ["zapallito"], "reject_any": []},
-    {"name": "leche descremada", "quantity": 1000, "unit": "ml", "expect_any": ["leche"], "reject_any": ["chocolatada", "polvo", "condensada", "dulce de leche"]},
-    {"name": "arroz integral", "quantity": 500, "unit": "g", "expect_any": ["integral"], "reject_any": ["galleta", "barra"]},
-    {"name": "avena", "quantity": 300, "unit": "g", "expect_any": ["avena"], "reject_any": ["barra", "galletita"]},
-    {"name": "tomate", "quantity": 500, "unit": "g", "expect_any": ["tomate"], "reject_any": ["ketchup", "salsa", "pure", "triturado", "extracto"]},
-    {"name": "tomate triturado", "quantity": 520, "unit": "g", "expect_any": ["triturado"], "reject_any": []},
-    {"name": "carne picada magra", "quantity": 500, "unit": "g", "expect_any": ["picada"], "reject_any": ["hamburguesa", "albondiga"]},
-    {"name": "lentejas", "quantity": 400, "unit": "g", "expect_any": ["lenteja"], "reject_any": ["sopa"]},
-    {"name": "garbanzos", "quantity": 400, "unit": "g", "expect_any": ["garbanzo"], "reject_any": ["harina", "snack"]},
-    {"name": "yogur natural", "quantity": 500, "unit": "g", "expect_any": ["yogur", "yoghurt", "yogurt"], "reject_any": ["frutilla", "vainilla", "durazno", "cereal"]},
-    {"name": "aceite de oliva", "quantity": 500, "unit": "ml", "expect_any": ["oliva"], "reject_any": ["aceituna", "atun"]},
-    {"name": "espinaca", "quantity": 300, "unit": "g", "expect_any": ["espinaca"], "reject_any": ["canelon", "raviol", "tarta", "empanada"]},
-    {"name": "zanahoria", "quantity": 300, "unit": "g", "expect_any": ["zanahoria"], "reject_any": ["jugo"]},
-    {"name": "papa", "quantity": 1000, "unit": "g", "expect_any": ["papa"], "reject_any": ["frita", "pure", "chips", "noisette", "bastones"]},
-    {"name": "batata", "quantity": 500, "unit": "g", "expect_any": ["batata"], "reject_any": ["dulce"]},
-    {"name": "atun al natural", "quantity": 170, "unit": "g", "expect_any": ["atun"], "reject_any": ["aceite"]},
-    {"name": "fideos integrales", "quantity": 500, "unit": "g", "expect_any": ["integral"], "reject_any": ["galleta"]},
-    {"name": "pan integral", "quantity": 1, "unit": "unidad", "expect_any": ["pan"], "reject_any": ["rallado", "dulce", "hamburguesa", "pancho"]},
-    {"name": "ricota", "quantity": 250, "unit": "g", "expect_any": ["ricota"], "reject_any": ["raviol", "sorrentino", "tarta"]},
-    {"name": "choclo en lata", "quantity": 300, "unit": "g", "expect_any": ["choclo", "maiz"], "reject_any": ["harina", "pororo", "aceite", "copos"]}
+    {
+      "name": "pechuga de pollo",
+      "quantity": 500,
+      "unit": "g",
+      "expect_any": [
+        "pechuga",
+        "suprema"
+      ],
+      "reject_any": [
+        "nugget",
+        "rebozad",
+        "empanad",
+        "medallon",
+        "hamburguesa",
+        "pavo",
+        "crispy",
+        "merluza",
+        "pescado"
+      ]
+    },
+    {
+      "name": "tapas para tarta",
+      "quantity": 1,
+      "unit": "unidad",
+      "expect_any": [
+        "tarta",
+        "pascualina"
+      ],
+      "reject_any": [
+        "empanada"
+      ]
+    },
+    {
+      "name": "cebolla",
+      "quantity": 300,
+      "unit": "g",
+      "expect_any": [
+        "cebolla"
+      ],
+      "reject_any": [
+        "sopa",
+        "salsa",
+        "deshidratad",
+        "aros",
+        "deshid",
+        "escamas"
+      ]
+    },
+    {
+      "name": "huevos",
+      "quantity": 6,
+      "unit": "unidad",
+      "expect_any": [
+        "huevo"
+      ],
+      "reject_any": [
+        "pascua",
+        "chocolate",
+        "codorniz"
+      ]
+    },
+    {
+      "name": "queso cremoso",
+      "quantity": 200,
+      "unit": "g",
+      "expect_any": [
+        "cremoso"
+      ],
+      "reject_any": [
+        "untable"
+      ]
+    },
+    {
+      "name": "zapallito",
+      "quantity": 400,
+      "unit": "g",
+      "expect_any": [
+        "zapallito"
+      ],
+      "reject_any": []
+    },
+    {
+      "name": "leche descremada",
+      "quantity": 1000,
+      "unit": "ml",
+      "expect_any": [
+        "leche"
+      ],
+      "reject_any": [
+        "chocolatada",
+        "polvo",
+        "condensada",
+        "dulce de leche"
+      ]
+    },
+    {
+      "name": "arroz integral",
+      "quantity": 500,
+      "unit": "g",
+      "expect_any": [
+        "integral"
+      ],
+      "reject_any": [
+        "galleta",
+        "barra"
+      ]
+    },
+    {
+      "name": "avena",
+      "quantity": 300,
+      "unit": "g",
+      "expect_any": [
+        "avena"
+      ],
+      "reject_any": [
+        "barra",
+        "galletita"
+      ]
+    },
+    {
+      "name": "tomate",
+      "quantity": 500,
+      "unit": "g",
+      "expect_any": [
+        "tomate"
+      ],
+      "reject_any": [
+        "ketchup",
+        "salsa",
+        "pure",
+        "triturado",
+        "extracto"
+      ]
+    },
+    {
+      "name": "tomate triturado",
+      "quantity": 520,
+      "unit": "g",
+      "expect_any": [
+        "triturado"
+      ],
+      "reject_any": [
+        "x kilo",
+        "por kilo"
+      ]
+    },
+    {
+      "name": "carne picada magra",
+      "quantity": 500,
+      "unit": "g",
+      "expect_any": [
+        "picada"
+      ],
+      "reject_any": [
+        "hamburguesa",
+        "albondiga",
+        "picadillo",
+        "picada comun"
+      ]
+    },
+    {
+      "name": "lentejas",
+      "quantity": 400,
+      "unit": "g",
+      "expect_any": [
+        "lenteja"
+      ],
+      "reject_any": [
+        "sopa"
+      ]
+    },
+    {
+      "name": "garbanzos",
+      "quantity": 400,
+      "unit": "g",
+      "expect_any": [
+        "garbanzo"
+      ],
+      "reject_any": [
+        "harina",
+        "snack"
+      ]
+    },
+    {
+      "name": "yogur natural",
+      "quantity": 500,
+      "unit": "g",
+      "expect_any": [
+        "yogur",
+        "yoghurt",
+        "yogurt",
+        "yog."
+      ],
+      "reject_any": [
+        "frutilla",
+        "vainilla",
+        "durazno",
+        "cereal"
+      ]
+    },
+    {
+      "name": "aceite de oliva",
+      "quantity": 500,
+      "unit": "ml",
+      "expect_any": [
+        "oliva"
+      ],
+      "reject_any": [
+        "aceituna",
+        "atun"
+      ]
+    },
+    {
+      "name": "espinaca",
+      "quantity": 300,
+      "unit": "g",
+      "expect_any": [
+        "espinaca"
+      ],
+      "reject_any": [
+        "canelon",
+        "raviol",
+        "tarta",
+        "empanada"
+      ]
+    },
+    {
+      "name": "zanahoria",
+      "quantity": 300,
+      "unit": "g",
+      "expect_any": [
+        "zanahoria"
+      ],
+      "reject_any": [
+        "jugo"
+      ]
+    },
+    {
+      "name": "papa",
+      "quantity": 1000,
+      "unit": "g",
+      "expect_any": [
+        "papa"
+      ],
+      "reject_any": [
+        "frita",
+        "pure",
+        "chips",
+        "noisette",
+        "bastones"
+      ]
+    },
+    {
+      "name": "batata",
+      "quantity": 500,
+      "unit": "g",
+      "expect_any": [
+        "batata"
+      ],
+      "reject_any": [
+        "dulce"
+      ]
+    },
+    {
+      "name": "atun al natural",
+      "quantity": 170,
+      "unit": "g",
+      "expect_any": [
+        "atun"
+      ],
+      "reject_any": [
+        "aceite"
+      ]
+    },
+    {
+      "name": "fideos integrales",
+      "quantity": 500,
+      "unit": "g",
+      "expect_any": [
+        "integral"
+      ],
+      "reject_any": [
+        "galleta"
+      ]
+    },
+    {
+      "name": "pan integral",
+      "quantity": 1,
+      "unit": "unidad",
+      "expect_any": [
+        "pan"
+      ],
+      "reject_any": [
+        "rallado",
+        "dulce",
+        "hamburguesa",
+        "pancho",
+        "tostada"
+      ]
+    },
+    {
+      "name": "ricota",
+      "quantity": 250,
+      "unit": "g",
+      "expect_any": [
+        "ricota",
+        "ricotta"
+      ],
+      "reject_any": [
+        "raviol",
+        "sorrentino",
+        "tarta"
+      ]
+    },
+    {
+      "name": "choclo en lata",
+      "quantity": 300,
+      "unit": "g",
+      "expect_any": [
+        "choclo",
+        "maiz"
+      ],
+      "reject_any": [
+        "harina",
+        "pororo",
+        "aceite",
+        "copos"
+      ]
+    }
   ]
 }

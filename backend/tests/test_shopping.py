@@ -103,3 +103,22 @@ def test_filter_chains(conn):
     req = ShoppingRequest(recipe=RECIPE, chains=["disco"])
     resp = build_shopping_lists(conn, KeywordChooserLLM(), HashEmbedder(), req)
     assert [sl.store.chain for sl in resp.modes["balanced"]] == ["disco"]
+
+
+def test_prefers_bigger_store_nearby(conn):
+    """Una sucursal chica más cerca pierde contra una completa a pocas cuadras."""
+    from app.services.shopping import nearest_stores
+
+    conn.execute(
+        "INSERT INTO stores VALUES ('9-2-999', 'disco', 'Disco', 'Disco Express', 'Corrientes 1',"
+        " 'CABA', 'AR-C', -34.5812, -58.4108, 1)"
+    )
+    conn.execute(
+        "INSERT INTO prices VALUES ('2026-12-09', '9-2-999', '7790000000028', 2000, NULL, NULL)"
+    )
+    stores = nearest_stores(conn, ["disco"], -34.5815, -58.4110, date(2026, 12, 9))
+    assert [s.store_id for s in stores] == ["9-2-200"]
+    # Pero si la completa queda lejos, gana la cercana.
+    conn.execute("UPDATE stores SET lat = -34.9, lon = -57.9 WHERE store_id = '9-2-200'")
+    stores = nearest_stores(conn, ["disco"], -34.5815, -58.4110, date(2026, 12, 9))
+    assert [s.store_id for s in stores] == ["9-2-999"]

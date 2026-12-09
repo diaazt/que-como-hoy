@@ -61,3 +61,7 @@ CREATE TABLE IF NOT EXISTS foods (
 );
 CREATE INDEX IF NOT EXISTS foods_description_trgm_idx
     ON foods USING gin (lower(description) gin_trgm_ops);
+
+-- Cantidad de productos con precio en el último día cargado. Sirve para no elegir
+-- sucursales chicas (sin verdulería ni carnicería) cuando hay otra más completa cerca.
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS catalog_size integer NOT NULL DEFAULT 0;
