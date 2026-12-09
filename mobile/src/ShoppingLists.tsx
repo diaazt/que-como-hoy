@@ -1,61 +1,121 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { ChainShoppingList, Mode, ShoppingResponse } from './api';
+import type { ChainShoppingList, Mode, ShoppingItem, ShoppingResponse } from './api';
+import { colors, decimal, fonts, money } from './theme';
+import { Chip, HealthDots } from './ui';
 
-const MODES: { key: Mode; label: string }[] = [
-  { key: 'cheapest', label: 'Más barato' },
-  { key: 'balanced', label: 'Equilibrado' },
-  { key: 'healthiest', label: 'Más sano' },
+const MODES: { key: Mode; label: string; tag: string }[] = [
+  { key: 'cheapest', label: 'Más barato', tag: 'Más barato' },
+  { key: 'balanced', label: 'Equilibrado', tag: 'Equilibrado' },
+  { key: 'healthiest', label: 'Más sano', tag: 'Más sano' },
 ];
-
-const health = (n: number) => `Salud ${n.toLocaleString('es-AR')}/5`;
-
-const money = (n: number) =>
-  `$${n.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 
 function formatQty(q: number, unit: string) {
   return unit === 'kg' ? `${q.toLocaleString('es-AR')} kg` : `${q} u.`;
 }
 
-function ChainCard({ list, best }: { list: ChainShoppingList; best: boolean }) {
-  const [open, setOpen] = useState(best);
+const usesOtherStore = (l: ChainShoppingList) =>
+  l.items.some((i) => i.other_store && !i.other_store.online);
+const usesOnline = (l: ChainShoppingList) =>
+  l.store.online || l.items.some((i) => i.other_store?.online);
+
+function HealthPill({ value }: { value: number | null }) {
+  if (value == null) return null;
+  return <Chip tone="green">Salud {decimal(value)}/5</Chip>;
+}
+
+function ItemRow({ item }: { item: ShoppingItem }) {
+  const other = item.other_store;
   return (
-    <View style={[styles.card, best && styles.bestCard]}>
-      <Pressable onPress={() => setOpen(!open)}>
-        <View style={styles.cardHeader}>
-          <Text style={styles.chain}>
-            {list.store.chain_name}
-            {best ? '  ★ recomendado' : ''}
+    <View style={styles.item}>
+      <View style={styles.itemTop}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.product}>{item.product}</Text>
+          <Text style={styles.detail}>
+            {item.brand ? `${item.brand} · ` : ''}
+            {formatQty(item.quantity, item.unit_label)} · para {item.ingredient}
+            {item.exact_quantity ? '' : ' (revisar cantidad)'}
           </Text>
-          <Text style={styles.total}>{money(list.total)}</Text>
         </View>
-        <Text style={styles.store}>
-          {list.store.address}, {list.store.locality} · {list.store.distance_km} km
-          {list.avg_health != null ? ` · ${health(list.avg_health)}` : ''}
-        </Text>
+        <Text style={styles.cost}>{money(item.cost)}</Text>
+      </View>
+      <View style={styles.badges}>
+        <HealthDots score={item.health_score} />
+        {other && !other.online && (
+          <Chip tone="orange">
+            Otra sucursal · {other.address}, {decimal(other.distance_km)} km
+          </Chip>
+        )}
+        {other?.online && <Chip tone="online">Precio online</Chip>}
+        {item.promo_text && <Chip tone="promo">{item.promo_text}</Chip>}
+      </View>
+    </View>
+  );
+}
+
+function BestCard({ list, tag }: { list: ChainShoppingList; tag: string }) {
+  return (
+    <View style={styles.best}>
+      <View style={styles.cardHeader}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={styles.tag}>{tag}</Text>
+          <Text style={styles.bestChain}>{list.store.chain_name}</Text>
+          <Text style={styles.store}>
+            {list.store.address} · {decimal(list.store.distance_km)} km
+          </Text>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          <Text style={styles.bestTotal}>{money(list.total)}</Text>
+          <HealthPill value={list.avg_health} />
+        </View>
+      </View>
+      <View>
+        {list.items.map((item) => (
+          <ItemRow key={item.ingredient} item={item} />
+        ))}
+        {list.missing.length > 0 && (
+          <Text style={styles.missing}>No encontramos: {list.missing.join(', ')}</Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function ChainRow({ list }: { list: ChainShoppingList }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={styles.cardHeader}
+      >
+        <View style={{ flex: 1, gap: 5 }}>
+          <Text style={styles.chain}>{list.store.chain_name}</Text>
+          <Text style={styles.store}>
+            {list.store.address} · {decimal(list.store.distance_km)} km
+          </Text>
+          <View style={styles.badges}>
+            {list.missing.length > 0 && (
+              <Chip tone="warn">
+                {list.missing.length === 1 ? 'Falta 1' : `Faltan ${list.missing.length}`}
+              </Chip>
+            )}
+            {usesOtherStore(list) && <Chip tone="orange">Otra sucursal</Chip>}
+            {usesOnline(list) && <Chip tone="online">Precio online</Chip>}
+          </View>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 5 }}>
+          <Text style={styles.rowTotal}>{money(list.total)}</Text>
+          <HealthPill value={list.avg_health} />
+        </View>
       </Pressable>
       {open && (
-        <View style={{ marginTop: 8 }}>
+        <View style={{ marginTop: 6 }}>
           {list.items.map((item) => (
-            <View key={item.ingredient} style={styles.item}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.product}>{item.product}</Text>
-                <Text style={styles.detail}>
-                  para {item.ingredient} · {formatQty(item.quantity, item.unit_label)}
-                  {item.exact_quantity ? '' : ' (revisar cantidad)'} · {health(item.health_score)}
-                </Text>
-                {item.promo_text && <Text style={styles.promo}>{item.promo_text}</Text>}
-                {item.other_store && (
-                  <Text style={styles.otherStore}>
-                    {item.other_store.online
-                      ? 'Precio online (no está en tu sucursal)'
-                      : `En otra sucursal: ${item.other_store.name}, ${item.other_store.address} · ${item.other_store.distance_km} km`}
-                  </Text>
-                )}
-              </View>
-              <Text style={styles.cost}>{money(item.cost)}</Text>
-            </View>
+            <ItemRow key={item.ingredient} item={item} />
           ))}
           {list.missing.length > 0 && (
             <Text style={styles.missing}>No encontramos: {list.missing.join(', ')}</Text>
@@ -68,54 +128,97 @@ function ChainCard({ list, best }: { list: ChainShoppingList; best: boolean }) {
 
 export function ShoppingLists({ data }: { data: ShoppingResponse }) {
   const [mode, setMode] = useState<Mode>('balanced');
+  const current = MODES.find((m) => m.key === mode)!;
+  const [best, ...others] = data.modes[mode];
   return (
-    <View>
-      <View style={styles.modes}>
-        {MODES.map((m) => (
-          <Pressable
-            key={m.key}
-            onPress={() => setMode(m.key)}
-            style={[styles.modeButton, mode === m.key && styles.modeActive]}
-          >
-            <Text style={[styles.modeText, mode === m.key && styles.modeTextActive]}>
-              {m.label}
-            </Text>
-          </Pressable>
-        ))}
+    <View style={{ gap: 18 }}>
+      <View style={styles.segment} accessibilityRole="tablist">
+        {MODES.map((m) => {
+          const active = mode === m.key;
+          return (
+            <Pressable
+              key={m.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              onPress={() => setMode(m.key)}
+              style={[styles.segBtn, active && styles.segActive]}
+            >
+              <Text style={[styles.segText, active && styles.segTextActive]}>{m.label}</Text>
+            </Pressable>
+          );
+        })}
       </View>
-      <Text style={styles.date}>Precios del {data.price_date} (datos de Precios Claros)</Text>
-      {data.modes[mode].map((list, idx) => (
-        <ChainCard key={`${mode}-${list.store.store_id}`} list={list} best={idx === 0} />
-      ))}
+
+      {best ? (
+        <BestCard key={`${mode}-${best.store.store_id}`} list={best} tag={current.tag} />
+      ) : (
+        <Text style={styles.store}>No encontramos productos en las cadenas cercanas.</Text>
+      )}
+
+      {others.length > 0 && (
+        <View style={{ gap: 10 }}>
+          <Text style={styles.h2} accessibilityRole="header">
+            Otras cadenas
+          </Text>
+          {others.map((list) => (
+            <ChainRow key={`${mode}-${list.store.store_id}`} list={list} />
+          ))}
+        </View>
+      )}
+
+      <Text style={styles.foot}>
+        Salud de 1 (ultraprocesado) a 5 (sin procesar). Los precios online son solo para uso
+        personal.
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  modes: { flexDirection: 'row', gap: 6, marginBottom: 10 },
-  modeButton: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#2f7d32',
-    borderRadius: 20,
-    paddingVertical: 8,
-    alignItems: 'center',
+  segment: {
+    flexDirection: 'row',
+    gap: 4,
+    backgroundColor: colors.segment,
+    borderRadius: 14,
+    padding: 4,
   },
-  modeActive: { backgroundColor: '#2f7d32' },
-  modeText: { color: '#2f7d32', fontWeight: '600' },
-  modeTextActive: { color: '#fff' },
-  date: { color: '#666', marginBottom: 8 },
-  card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 12, padding: 12, marginBottom: 10 },
-  bestCard: { borderColor: '#2f7d32', borderWidth: 2 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between' },
-  chain: { fontSize: 17, fontWeight: '700' },
-  total: { fontSize: 17, fontWeight: '700' },
-  store: { color: '#666', marginTop: 2 },
-  item: { flexDirection: 'row', paddingVertical: 6, gap: 8 },
-  product: { fontSize: 15 },
-  detail: { color: '#666', fontSize: 13 },
-  promo: { color: '#2f7d32', fontSize: 13 },
-  otherStore: { color: '#8a5a00', fontSize: 13 },
-  cost: { fontSize: 15, fontWeight: '600' },
-  missing: { color: '#b00020', marginTop: 6 },
+  segBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segActive: { backgroundColor: colors.orange },
+  segText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.muted },
+  segTextActive: { color: colors.ink },
+  best: { backgroundColor: colors.card, borderRadius: 22, padding: 18, gap: 8 },
+  row: { backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  tag: {
+    fontFamily: fonts.semibold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: colors.orangeText,
+  },
+  bestChain: { fontFamily: fonts.serif, fontSize: 28, lineHeight: 30, color: colors.ink },
+  bestTotal: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 32, color: colors.ink },
+  chain: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
+  rowTotal: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 26, color: colors.ink },
+  store: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+  item: {
+    paddingVertical: 11,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    gap: 6,
+  },
+  itemTop: { flexDirection: 'row', gap: 10 },
+  product: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
+  detail: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+  cost: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  missing: { fontFamily: fonts.regular, fontSize: 12, color: colors.warn, marginTop: 6 },
+  h2: { fontFamily: fonts.serif, fontSize: 26, color: colors.ink },
+  foot: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 16, color: colors.muted },
 });
