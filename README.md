@@ -5,7 +5,8 @@ y la lista de compras con productos reales de supermercados argentinos, con prec
 macros por porción.
 
 > Estado: la app genera la receta con IA, busca cada ingrediente entre los productos reales de
-> la sucursal más cercana de cada cadena y arma la lista con el total. Faltan los macros.
+> la sucursal más cercana de cada cadena, arma la lista con el total y calcula los macros por
+> porción.
 
 ## Cómo funciona
 
@@ -44,6 +45,7 @@ pip install -e '.[dev]'
 cp .env.example .env   # poné tu OPENAI_API_KEY
 python -m app.ingest         # descarga el SEPA del día (~330 MB) y lo carga
 python -m app.ingest.embed   # embeddings de productos nuevos (centavos de dólar)
+python -m app.ingest.nutrition  # tabla nutricional del USDA (~6 MB, una sola vez)
 uvicorn app.main:app --reload --host 0.0.0.0
 ```
 
@@ -80,6 +82,13 @@ TEST_DATABASE_URL=postgresql://qch:qch@localhost:5432/quecomohoy pytest   # + ca
    - *Equilibrado*: cada punto de salud vale como pagar un 25 % más
      (`HEALTH_POINT_VALUE` en `backend/app/matching/select.py`).
 
+## Macros
+
+Salen de la tabla del USDA (FoodData Central, SR Legacy, dominio público), con ~7.800
+alimentos genéricos. La receta trae el peso de cada ingrediente en gramos y su nombre en
+inglés. Con eso se hace la misma búsqueda híbrida sobre la tabla, el LLM elige el alimento
+(crudo si se cocina en la receta) y **el código hace las cuentas**, nunca el modelo.
+
 ## Evals
 
 ```bash
@@ -94,6 +103,6 @@ del modelo.
 
 ## Próximos pasos
 
-1. Macros: tabla ARGENFOOD para genéricos, Open Food Facts por código de barras.
+1. Sumar la tabla argentina ARGENFOOD y Open Food Facts por código de barras para envasados.
 2. Correr los evals con datos reales y ajustar búsqueda y prompt con esos números.
 3. Elegir sucursal a mano y guardar favoritas.

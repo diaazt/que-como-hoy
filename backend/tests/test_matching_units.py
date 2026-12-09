@@ -69,7 +69,15 @@ class InventingLLM:
 
 def test_rate_candidates_ignores_invented_ids():
     ings = [
-        Ingredient(name=n, quantity=1, unit=Unit.unidad, search_query=n, pantry_staple=False)
+        Ingredient(
+            name=n,
+            quantity=1,
+            unit=Unit.unidad,
+            search_query=n,
+            pantry_staple=False,
+            grams=100,
+            name_en=n,
+        )
         for n in ("pollo", "tapas")
     ]
     result = rate_candidates(InventingLLM(), ings, [[cand("a")], [cand("b")]])

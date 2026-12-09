@@ -7,7 +7,15 @@ from app.config import get_settings
 from app.db import get_conn
 from app.llm.base import Embedder, LLMProvider
 from app.llm.openai_provider import LLMError, OpenAIEmbedder, OpenAIProvider
-from app.schemas import Recipe, RecipeRequest, ShoppingRequest, ShoppingResponse
+from app.nutrition.service import compute_nutrition
+from app.schemas import (
+    NutritionRequest,
+    NutritionResponse,
+    Recipe,
+    RecipeRequest,
+    ShoppingRequest,
+    ShoppingResponse,
+)
 from app.services.recipes import generate_recipe
 from app.services.shopping import NoPriceData, build_shopping_lists
 
@@ -53,5 +61,18 @@ def create_shopping_list(
         return build_shopping_lists(conn, llm, embedder, request)
     except NoPriceData as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/nutrition", response_model=NutritionResponse)
+def create_nutrition(
+    request: NutritionRequest,
+    llm: Annotated[LLMProvider, Depends(get_llm)],
+    embedder: Annotated[Embedder, Depends(get_embedder)],
+    conn: Annotated[psycopg.Connection, Depends(get_conn)],
+) -> NutritionResponse:
+    try:
+        return compute_nutrition(conn, llm, embedder, request.recipe)
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc

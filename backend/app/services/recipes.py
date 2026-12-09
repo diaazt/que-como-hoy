@@ -13,6 +13,8 @@ Reglas:
   harinas refinadas, porciones razonables. No sacrifiques el sabor.
 - Cantidades para la receta completa, en g, ml o unidad. Nada de "a gusto" salvo en
   sal y especias, que van como pantry_staple.
+- Para cada ingrediente estimá su peso total en gramos (crudo) y dale un nombre en
+  inglés como figura en la tabla del USDA, aclarando el estado (raw, dry, canned).
 - Pasos cortos y claros, en español rioplatense.
 """
 

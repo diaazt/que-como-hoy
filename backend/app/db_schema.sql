@@ -46,3 +46,18 @@ CREATE INDEX IF NOT EXISTS products_search_trgm_idx
 CREATE INDEX IF NOT EXISTS products_embedding_idx
     ON products USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS prices_store_date_idx ON prices (store_id, price_date);
+
+-- Composición de alimentos (USDA FoodData Central, SR Legacy), valores cada 100 g.
+CREATE TABLE IF NOT EXISTS foods (
+    fdc_id      integer PRIMARY KEY,
+    description text NOT NULL,
+    category    text NOT NULL,
+    kcal        double precision NOT NULL,
+    protein_g   double precision NOT NULL,
+    carbs_g     double precision NOT NULL,
+    fat_g       double precision NOT NULL,
+    fiber_g     double precision NOT NULL,
+    embedding   vector(1536)
+);
+CREATE INDEX IF NOT EXISTS foods_description_trgm_idx
+    ON foods USING gin (lower(description) gin_trgm_ops);
