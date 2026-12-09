@@ -11,12 +11,15 @@ import {
 } from 'react-native';
 
 import {
+  fetchNutrition,
   fetchRecipe,
   fetchShoppingLists,
   type Ingredient,
+  type NutritionResponse,
   type Recipe,
   type ShoppingResponse,
 } from './src/api';
+import { MacrosCard } from './src/MacrosCard';
 import { getCoords } from './src/location';
 import { ShoppingLists } from './src/ShoppingLists';
 
@@ -34,6 +37,7 @@ export default function App() {
   const [shopping, setShopping] = useState<ShoppingResponse | null>(null);
   const [shoppingLoading, setShoppingLoading] = useState(false);
   const [shoppingError, setShoppingError] = useState<string | null>(null);
+  const [nutrition, setNutrition] = useState<NutritionResponse | null>(null);
 
   async function loadShopping(r: Recipe) {
     setShoppingLoading(true);
@@ -52,10 +56,15 @@ export default function App() {
     setLoading(true);
     setError(null);
     setShopping(null);
+    setNutrition(null);
     try {
       const r = await fetchRecipe(dish.trim(), 2);
       setRecipe(r);
       void loadShopping(r);
+      // Los macros son un extra: si fallan, la receta y la compra igual se muestran.
+      fetchNutrition(r)
+        .then(setNutrition)
+        .catch(() => setNutrition(null));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Algo salió mal');
     } finally {
@@ -93,6 +102,7 @@ export default function App() {
           <Text style={styles.meta}>
             {recipe.servings} porciones · {recipe.prep_minutes} min
           </Text>
+          {nutrition && <MacrosCard data={nutrition} />}
 
           <Text style={styles.section}>Lista de compras</Text>
           {toBuy.map((i) => (

@@ -15,9 +15,17 @@ FAKE_RECIPE = Recipe(
             unit=Unit.g,
             search_query="pechuga de pollo",
             pantry_staple=False,
+            grams=400,
+            name_en="chicken breast, raw",
         ),
         Ingredient(
-            name="sal", quantity=5, unit=Unit.g, search_query="sal fina", pantry_staple=True
+            name="sal",
+            quantity=5,
+            unit=Unit.g,
+            search_query="sal fina",
+            pantry_staple=True,
+            grams=5,
+            name_en="salt, table",
         ),
     ],
     steps=["Cocinar el pollo", "Armar la tarta"],

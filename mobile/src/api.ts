@@ -6,6 +6,8 @@ export interface Ingredient {
   unit: Unit;
   search_query: string;
   pantry_staple: boolean;
+  grams: number;
+  name_en: string;
 }
 
 export interface Recipe {
@@ -84,6 +86,35 @@ export async function fetchShoppingLists(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ recipe, ...(coords ?? {}) }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => null);
+    throw new Error(body?.detail ?? `Error ${resp.status}`);
+  }
+  return resp.json();
+}
+
+export interface Macros {
+  kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  fiber_g: number;
+}
+
+export interface NutritionResponse {
+  per_serving: Macros;
+  total: Macros;
+  items: { ingredient: string; grams: number; food: string; fdc_id: number; macros: Macros }[];
+  unmatched: string[];
+  source: string;
+}
+
+export async function fetchNutrition(recipe: Recipe): Promise<NutritionResponse> {
+  const resp = await fetch(`${API_URL}/nutrition`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ recipe }),
   });
   if (!resp.ok) {
     const body = await resp.json().catch(() => null);

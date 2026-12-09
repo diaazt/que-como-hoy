@@ -25,6 +25,13 @@ class Ingredient(BaseModel):
     pantry_staple: bool = Field(
         description="True si es algo que casi todos tienen en casa (sal, aceite, especias)"
     )
+    grams: float = Field(
+        description="Peso aproximado en gramos de la cantidad total, crudo (ej. 2 huevos = 100)"
+    )
+    name_en: str = Field(
+        description="Nombre en inglés para buscar en la tabla nutricional del USDA, "
+        "indicando si es crudo (ej. 'chicken breast, raw')"
+    )
 
 
 class Recipe(BaseModel):
@@ -95,3 +102,31 @@ class ShoppingResponse(BaseModel):
     modes: dict[str, list[ChainShoppingList]] = Field(
         description="Listas por cadena para cada preferencia: cheapest, balanced, healthiest"
     )
+
+
+class Macros(BaseModel):
+    kcal: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    fiber_g: float
+
+
+class NutritionItem(BaseModel):
+    ingredient: str
+    grams: float
+    food: str = Field(description="Alimento de la tabla del USDA usado para el cálculo")
+    fdc_id: int
+    macros: Macros
+
+
+class NutritionRequest(BaseModel):
+    recipe: Recipe
+
+
+class NutritionResponse(BaseModel):
+    per_serving: Macros
+    total: Macros
+    items: list[NutritionItem]
+    unmatched: list[str] = Field(description="Ingredientes que no se pudieron calcular")
+    source: str

@@ -54,6 +54,8 @@ def run(chains: list[str], out_dir: Path | None) -> dict:
             unit=Unit(c["unit"]),
             search_query=c["name"],
             pantry_staple=False,
+            grams=c["quantity"] if c["unit"] != "unidad" else c["quantity"] * 100,
+            name_en=c["name"],
         )
         for c in cases
     ]

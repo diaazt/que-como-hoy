@@ -32,7 +32,15 @@ def conn(sepa_zip):
 
 
 def ing(name, qty, unit, pantry=False):
-    return Ingredient(name=name, quantity=qty, unit=unit, search_query=name, pantry_staple=pantry)
+    return Ingredient(
+        name=name,
+        quantity=qty,
+        unit=unit,
+        search_query=name,
+        pantry_staple=pantry,
+        grams=qty,
+        name_en=name,
+    )
 
 
 RECIPE = Recipe(
