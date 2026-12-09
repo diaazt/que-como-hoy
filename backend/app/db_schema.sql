@@ -1,0 +1,39 @@
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE IF NOT EXISTS stores (
+    store_id      text PRIMARY KEY,
+    chain         text NOT NULL,
+    bandera_name  text NOT NULL,
+    name          text NOT NULL,
+    address       text NOT NULL,
+    locality      text NOT NULL,
+    province      text NOT NULL,
+    lat           double precision,
+    lon           double precision
+);
+
+-- Un producto por código. El embedding se completa en un paso aparte
+-- y sirve para emparejar ingredientes con productos.
+CREATE TABLE IF NOT EXISTS products (
+    product_id   text PRIMARY KEY,
+    is_ean       boolean NOT NULL,
+    description  text NOT NULL,
+    brand        text NOT NULL,
+    size         double precision,
+    size_unit    text,
+    embedding    vector(1536)
+);
+
+-- Foto diaria de precios por sucursal.
+CREATE TABLE IF NOT EXISTS prices (
+    price_date   date NOT NULL,
+    store_id     text NOT NULL REFERENCES stores(store_id),
+    product_id   text NOT NULL REFERENCES products(product_id),
+    list_price   numeric(12, 2) NOT NULL,
+    promo_price  numeric(12, 2),
+    promo_text   text,
+    PRIMARY KEY (price_date, store_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS prices_product_idx ON prices (product_id, price_date);
+CREATE INDEX IF NOT EXISTS stores_chain_idx ON stores (chain);
