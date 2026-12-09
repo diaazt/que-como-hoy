@@ -8,6 +8,7 @@ class Settings(BaseSettings):
 
     openai_api_key: str = ""
     openai_model: str = "gpt-6-luna"
+    openai_embedding_model: str = "text-embedding-3-small"
     database_url: str = "postgresql://qch:qch@localhost:5432/quecomohoy"
 
 

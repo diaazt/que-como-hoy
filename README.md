@@ -4,14 +4,15 @@ Le decís un plato ("tarta de pollo") y la app te devuelve una versión sana de 
 y la lista de compras con productos reales de supermercados argentinos, con precio y
 macros por porción.
 
-> Estado: estructura base. Hoy la app genera la receta con IA y el backend ya carga los
-> precios reales de SEPA. Falta emparejar ingredientes con productos y calcular macros.
+> Estado: la app genera la receta con IA, busca cada ingrediente entre los productos reales de
+> la sucursal más cercana de cada cadena y arma la lista con el total. Faltan los macros.
 
 ## Cómo funciona
 
 ```
 App móvil (Expo)  ──►  Backend (FastAPI)
                           ├─ LLM (OpenAI, intercambiable): receta en JSON estructurado
+                          ├─ Matching: búsqueda híbrida (pgvector + pg_trgm) + elección con LLM
                           ├─ Postgres + pgvector: sucursales, productos, precios
                           └─ Carga diaria de SEPA (Precios Claros, datos abiertos)
 ```
@@ -41,7 +42,8 @@ cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -e '.[dev]'
 cp .env.example .env   # poné tu OPENAI_API_KEY
-python -m app.ingest   # descarga el SEPA del día (~330 MB) y lo carga
+python -m app.ingest         # descarga el SEPA del día (~330 MB) y lo carga
+python -m app.ingest.embed   # embeddings de productos nuevos (centavos de dólar)
 uvicorn app.main:app --reload --host 0.0.0.0
 ```
 
@@ -62,9 +64,28 @@ pytest                                     # unitarios
 TEST_DATABASE_URL=postgresql://qch:qch@localhost:5432/quecomohoy pytest   # + carga en Postgres
 ```
 
+## Cómo se elige cada producto
+
+1. **Sucursal**: la más cercana de cada cadena a tu ubicación (o al Obelisco si no hay permiso).
+2. **Candidatos**: dos rankings dentro de lo que vende esa sucursal ese día, uno semántico
+   (embeddings + pgvector) y otro por texto (trigramas), fusionados con Reciprocal Rank Fusion.
+3. **Elección**: un LLM recibe todos los ingredientes con sus candidatos en una sola consulta
+   por cadena y elige el más adecuado y saludable. Solo puede elegir ids de la lista.
+4. **Cantidad**: paquetes necesarios según el tamaño, o kilos si se vende al peso.
+
+## Evals
+
+```bash
+cd backend
+python -m app.evals.matching   # necesita precios, embeddings y OPENAI_API_KEY
+```
+
+Usa los casos de `evals/matching_cases.json` y mide por cadena el recall@k de la búsqueda,
+la precisión de la elección y la cobertura. Así se separan errores de búsqueda de errores
+del modelo.
+
 ## Próximos pasos
 
-1. Emparejar ingrediente → producto (embeddings + reranking con LLM).
-2. Macros: tabla ARGENFOOD para genéricos, Open Food Facts por código de barras.
-3. Total de la compra por cadena y sucursal cercana.
-4. Evals: set de platos con resultados esperados y métricas de precisión y costo.
+1. Macros: tabla ARGENFOOD para genéricos, Open Food Facts por código de barras.
+2. Correr los evals con datos reales y ajustar búsqueda y prompt con esos números.
+3. Elegir sucursal a mano y guardar favoritas.

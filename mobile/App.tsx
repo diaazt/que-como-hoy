@@ -10,7 +10,15 @@ import {
   View,
 } from 'react-native';
 
-import { fetchRecipe, type Ingredient, type Recipe } from './src/api';
+import {
+  fetchRecipe,
+  fetchShoppingLists,
+  type Ingredient,
+  type Recipe,
+  type ShoppingResponse,
+} from './src/api';
+import { getCoords } from './src/location';
+import { ShoppingLists } from './src/ShoppingLists';
 
 function formatQuantity(i: Ingredient): string {
   if (i.unit === 'unidad') return `${i.quantity} u.`;
@@ -23,13 +31,31 @@ export default function App() {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shopping, setShopping] = useState<ShoppingResponse | null>(null);
+  const [shoppingLoading, setShoppingLoading] = useState(false);
+  const [shoppingError, setShoppingError] = useState<string | null>(null);
+
+  async function loadShopping(r: Recipe) {
+    setShoppingLoading(true);
+    setShoppingError(null);
+    try {
+      setShopping(await fetchShoppingLists(r, await getCoords()));
+    } catch (e) {
+      setShoppingError(e instanceof Error ? e.message : 'No pudimos buscar precios');
+    } finally {
+      setShoppingLoading(false);
+    }
+  }
 
   async function search() {
     if (dish.trim().length < 2) return;
     setLoading(true);
     setError(null);
+    setShopping(null);
     try {
-      setRecipe(await fetchRecipe(dish.trim(), 2));
+      const r = await fetchRecipe(dish.trim(), 2);
+      setRecipe(r);
+      void loadShopping(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Algo salió mal');
     } finally {
@@ -79,6 +105,11 @@ export default function App() {
               Ya tendrías en casa: {pantry.map((i) => i.name).join(', ')}
             </Text>
           )}
+
+          <Text style={styles.section}>Dónde comprar</Text>
+          {shoppingLoading && <ActivityIndicator />}
+          {shoppingError && <Text style={styles.error}>{shoppingError}</Text>}
+          {shopping && <ShoppingLists data={shopping} />}
 
           <Text style={styles.section}>Paso a paso</Text>
           {recipe.steps.map((s, idx) => (

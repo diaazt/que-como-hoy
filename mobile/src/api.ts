@@ -31,3 +31,58 @@ export async function fetchRecipe(dish: string, servings: number): Promise<Recip
   }
   return resp.json();
 }
+
+export interface StoreInfo {
+  store_id: string;
+  chain: string;
+  chain_name: string;
+  name: string;
+  address: string;
+  locality: string;
+  distance_km: number;
+}
+
+export interface ShoppingItem {
+  ingredient: string;
+  product_id: string;
+  product: string;
+  brand: string;
+  quantity: number;
+  unit_label: string;
+  cost: number;
+  promo_text: string | null;
+  exact_quantity: boolean;
+}
+
+export interface ChainShoppingList {
+  store: StoreInfo;
+  items: ShoppingItem[];
+  missing: string[];
+  total: number;
+}
+
+export interface ShoppingResponse {
+  price_date: string;
+  lists: ChainShoppingList[];
+}
+
+export interface Coords {
+  lat: number;
+  lon: number;
+}
+
+export async function fetchShoppingLists(
+  recipe: Recipe,
+  coords: Coords | null,
+): Promise<ShoppingResponse> {
+  const resp = await fetch(`${API_URL}/shopping-list`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ recipe, ...(coords ?? {}) }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => null);
+    throw new Error(body?.detail ?? `Error ${resp.status}`);
+  }
+  return resp.json();
+}
