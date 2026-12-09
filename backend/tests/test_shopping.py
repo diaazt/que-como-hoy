@@ -122,3 +122,23 @@ def test_prefers_bigger_store_nearby(conn):
     conn.execute("UPDATE stores SET lat = -34.9, lon = -57.9 WHERE store_id = '9-2-200'")
     stores = nearest_stores(conn, ["disco"], -34.5815, -58.4110, date(2026, 12, 9))
     assert [s.store_id for s in stores] == ["9-2-999"]
+
+
+def test_missing_items_come_from_another_store_of_the_chain(conn):
+    """Vea Caballito no tiene tapas; otra Vea cercana con catálogo grande sí."""
+    conn.execute(
+        "INSERT INTO stores VALUES ('9-1-777', 'vea', 'Vea', 'Vea Almagro', 'Rivadavia 4000',"
+        " 'CABA', 'AR-C', -34.6000, -58.3800, 500)"
+    )
+    conn.execute(
+        "INSERT INTO prices VALUES ('2026-12-09', '9-1-777', '7790000000028', 2300, NULL, NULL)"
+    )
+    req = ShoppingRequest(recipe=RECIPE, chains=["vea"], lat=-34.6100, lon=-58.4300)
+    resp = build_shopping_lists(conn, KeywordChooserLLM(HEALTH), HashEmbedder(), req)
+    vea = resp.modes["balanced"][0]
+    assert vea.store.store_id == "9-1-180"
+    assert vea.missing == []
+    by_ing = {i.ingredient: i for i in vea.items}
+    assert by_ing["pechuga de pollo"].other_store is None
+    assert by_ing["tapas para tarta"].other_store.store_id == "9-1-777"
+    assert by_ing["tapas para tarta"].cost == 2300

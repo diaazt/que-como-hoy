@@ -46,9 +46,13 @@ NEARBY_SLACK_KM = 2.0
 MIN_CATALOG_RATIO = 0.6
 
 
-def nearest_stores(
-    conn: psycopg.Connection, chains: list[str], lat: float, lon: float, price_date
-) -> list[StoreInfo]:
+# Si una sucursal no informa un ingrediente, se busca en otra de la misma cadena con
+# catálogo completo a esta distancia como máximo.
+FALLBACK_MAX_KM = 10.0
+FALLBACK_MIN_CATALOG_RATIO = 0.9
+
+
+def _stores_by_chain(conn, chains, lat, lon, price_date) -> dict[str, list[tuple[float, tuple]]]:
     rows = conn.execute(
         """
         SELECT s.store_id, s.chain, s.name, s.address, s.locality, s.lat, s.lon,
@@ -64,27 +68,48 @@ def nearest_stores(
     by_chain: dict[str, list[tuple[float, tuple]]] = {}
     for r in rows:
         by_chain.setdefault(r[1], []).append((haversine_km(lat, lon, r[5], r[6]), r))
-
-    result = []
     for stores in by_chain.values():
         stores.sort(key=lambda x: x[0])
+    return by_chain
+
+
+def _store_info(dist: float, r: tuple) -> StoreInfo:
+    return StoreInfo(
+        store_id=r[0],
+        chain=r[1],
+        chain_name=CHAIN_NAMES.get(r[1], r[1]),
+        name=r[2],
+        address=r[3],
+        locality=r[4],
+        distance_km=round(dist, 1),
+    )
+
+
+def nearest_stores(
+    conn: psycopg.Connection, chains: list[str], lat: float, lon: float, price_date
+) -> list[StoreInfo]:
+    result = []
+    for stores in _stores_by_chain(conn, chains, lat, lon, price_date).values():
         closest = stores[0][0]
         nearby = [x for x in stores if x[0] <= closest + NEARBY_SLACK_KM][:10]
         biggest = max(x[1][7] for x in nearby)
         # La más cercana entre las que tienen un catálogo cercano al más grande de la zona.
         dist, r = next(x for x in nearby if x[1][7] >= MIN_CATALOG_RATIO * biggest)
-        result.append(
-            StoreInfo(
-                store_id=r[0],
-                chain=r[1],
-                chain_name=CHAIN_NAMES.get(r[1], r[1]),
-                name=r[2],
-                address=r[3],
-                locality=r[4],
-                distance_km=round(dist, 1),
-            )
-        )
+        result.append(_store_info(dist, r))
     return sorted(result, key=lambda st: st.chain)
+
+
+def fallback_store(
+    conn: psycopg.Connection, primary: StoreInfo, lat: float, lon: float, price_date
+) -> StoreInfo | None:
+    """Otra sucursal de la cadena, cerca y con catálogo grande, para lo que falte."""
+    stores = _stores_by_chain(conn, [primary.chain], lat, lon, price_date).get(primary.chain, [])
+    candidates = [x for x in stores if x[0] <= FALLBACK_MAX_KM and x[1][0] != primary.store_id]
+    if not candidates:
+        return None
+    biggest = max(x[1][7] for x in candidates)
+    dist, r = next(x for x in candidates if x[1][7] >= FALLBACK_MIN_CATALOG_RATIO * biggest)
+    return _store_info(dist, r)
 
 
 def build_shopping_lists(
@@ -103,30 +128,65 @@ def build_shopping_lists(
     queries = [expand_query(i.search_query or i.name) for i in ingredients]
     embeddings = embedder.embed(queries) if embedder and queries else [None] * len(queries)
 
-    # La búsqueda usa la conexión (no es thread-safe), así que va primero y en serie.
-    per_store = [
-        [
+    def candidates_at(store: StoreInfo, indices: list[int]):
+        return [
             find_candidates(
-                conn, query=q, query_embedding=e, store_id=store.store_id, price_date=price_date
+                conn,
+                query=queries[i],
+                query_embedding=embeddings[i],
+                store_id=store.store_id,
+                price_date=price_date,
             )
-            for q, e in zip(queries, embeddings, strict=True)
+            for i in indices
         ]
-        for store in stores
-    ]
-    # Las consultas al LLM, una por cadena, van en paralelo.
-    with ThreadPoolExecutor(max_workers=max(1, len(stores))) as pool:
-        rated = list(pool.map(lambda c: rate_candidates(llm, ingredients, c), per_store))
 
-    modes = {mode.value: _lists_for_mode(mode, stores, ingredients, rated) for mode in Mode}
+    def rate_all(jobs):
+        """jobs: lista de (índices de ingredientes, candidatos). Una consulta por job."""
+        with ThreadPoolExecutor(max_workers=max(1, len(jobs))) as pool:
+            return list(
+                pool.map(lambda j: rate_candidates(llm, [ingredients[i] for i in j[0]], j[1]), jobs)
+            )
+
+    # La búsqueda usa la conexión (no es thread-safe), así que va en serie; las consultas
+    # al LLM, una por cadena, van en paralelo.
+    all_idx = list(range(len(ingredients)))
+    rated = rate_all([(all_idx, candidates_at(store, all_idx)) for store in stores])
+
+    # Lo que la sucursal no tiene se busca en otra de la misma cadena (segunda pasada).
+    backups: dict[int, tuple[StoreInfo, dict[int, list]]] = {}
+    jobs, owners = [], []
+    for s_idx, store in enumerate(stores):
+        missing = [i for i in all_idx if not rated[s_idx][i]]
+        if not missing:
+            continue
+        backup = fallback_store(conn, store, request.lat, request.lon, price_date)
+        if backup is None:
+            continue
+        jobs.append((missing, candidates_at(backup, missing)))
+        owners.append((s_idx, backup, missing))
+    for (s_idx, backup, missing), result in zip(
+        owners, rate_all(jobs) if jobs else [], strict=True
+    ):
+        backups[s_idx] = (backup, dict(zip(missing, result, strict=True)))
+
+    modes = {
+        mode.value: _lists_for_mode(mode, stores, ingredients, rated, backups) for mode in Mode
+    }
     return ShoppingResponse(price_date=price_date.isoformat(), modes=modes)
 
 
-def _lists_for_mode(mode, stores, ingredients, rated) -> list[ChainShoppingList]:
+def _lists_for_mode(mode, stores, ingredients, rated, backups) -> list[ChainShoppingList]:
     lists = []
-    for store, per_ingredient in zip(stores, rated, strict=True):
+    for s_idx, (store, per_ingredient) in enumerate(zip(stores, rated, strict=True)):
         items, missing = [], []
-        for ingredient, options in zip(ingredients, per_ingredient, strict=True):
+        backup, backup_options = backups.get(s_idx, (None, {}))
+        for i, (ingredient, options) in enumerate(zip(ingredients, per_ingredient, strict=True)):
             choice = pick(options, mode)
+            other_store = None
+            if choice is None and backup_options.get(i):
+                choice = pick(backup_options[i], mode)
+                options = backup_options[i]
+                other_store = backup
             if choice is None:
                 missing.append(ingredient.name)
                 continue
@@ -144,6 +204,7 @@ def _lists_for_mode(mode, stores, ingredients, rated) -> list[ChainShoppingList]
                     exact_quantity=purchase.covers_recipe,
                     health_score=choice.health_score,
                     alternatives=len(options) - 1,
+                    other_store=other_store,
                 )
             )
         lists.append(

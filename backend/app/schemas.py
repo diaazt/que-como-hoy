@@ -87,6 +87,10 @@ class ShoppingItem(BaseModel):
     )
     health_score: int = Field(ge=1, le=5, description="5 = sin procesar, 1 = ultraprocesado")
     alternatives: int = Field(description="Cuántos otros productos válidos había")
+    other_store: StoreInfo | None = Field(
+        default=None,
+        description="Si la sucursal elegida no lo tiene: otra sucursal de la cadena que sí",
+    )
 
 
 class ChainShoppingList(BaseModel):
