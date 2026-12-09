@@ -1,4 +1,5 @@
 CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 CREATE TABLE IF NOT EXISTS stores (
     store_id      text PRIMARY KEY,
@@ -37,3 +38,11 @@ CREATE TABLE IF NOT EXISTS prices (
 
 CREATE INDEX IF NOT EXISTS prices_product_idx ON prices (product_id, price_date);
 CREATE INDEX IF NOT EXISTS stores_chain_idx ON stores (chain);
+
+-- Texto normalizado para búsqueda (ver app/matching/text.py).
+ALTER TABLE products ADD COLUMN IF NOT EXISTS search_text text;
+CREATE INDEX IF NOT EXISTS products_search_trgm_idx
+    ON products USING gin (search_text gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS products_embedding_idx
+    ON products USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS prices_store_date_idx ON prices (store_id, price_date);

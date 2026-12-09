@@ -10,6 +10,7 @@ import psycopg
 
 from app.ingest.chains import DEFAULT_PROVINCES
 from app.ingest.sepa import iter_company_zips, parse_company_zip
+from app.matching.text import normalize_description
 
 log = logging.getLogger(__name__)
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "db_schema.sql"
@@ -95,10 +96,12 @@ def load_sepa_zip(
                                     p.brand,
                                     p.size,
                                     p.size_unit,
+                                    normalize_description(p.description, p.brand),
                                 )
                             )
                 with cur.copy(
-                    "COPY tmp_products (product_id, is_ean, description, brand, size, size_unit)"
+                    "COPY tmp_products (product_id, is_ean, description, brand, size, size_unit,"
+                    " search_text)"
                     " FROM STDIN"
                 ) as product_copy:
                     for row in new_products:
@@ -107,11 +110,19 @@ def load_sepa_zip(
 
         conn.execute(
             """
-            INSERT INTO products (product_id, is_ean, description, brand, size, size_unit)
-            SELECT product_id, is_ean, description, brand, size, size_unit FROM tmp_products
+            INSERT INTO products (product_id, is_ean, description, brand, size, size_unit,
+                                  search_text)
+            SELECT product_id, is_ean, description, brand, size, size_unit, search_text
+            FROM tmp_products
             ON CONFLICT (product_id) DO UPDATE SET
                 description = EXCLUDED.description, brand = EXCLUDED.brand,
-                size = EXCLUDED.size, size_unit = EXCLUDED.size_unit
+                size = EXCLUDED.size, size_unit = EXCLUDED.size_unit,
+                search_text = EXCLUDED.search_text,
+                -- Si cambió el texto, el embedding viejo ya no sirve.
+                embedding = CASE
+                    WHEN products.search_text IS DISTINCT FROM EXCLUDED.search_text THEN NULL
+                    ELSE products.embedding
+                END
             """
         )
         # Si una sucursal repite un producto en el mismo día, nos quedamos con el más barato.

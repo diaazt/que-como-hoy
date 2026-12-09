@@ -1,0 +1,97 @@
+"""Flujo completo contra Postgres: carga SEPA -> embeddings -> lista de compras."""
+
+import os
+from datetime import date
+
+import pytest
+
+from app.ingest.embed import embed_missing
+from app.ingest.load import load_sepa_zip
+from app.schemas import Ingredient, Recipe, ShoppingRequest, Unit
+from app.services.shopping import build_shopping_lists
+from tests.fakes import HashEmbedder, KeywordChooserLLM
+
+DB_URL = os.environ.get("TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not DB_URL, reason="TEST_DATABASE_URL no definida")
+
+
+@pytest.fixture
+def conn(sepa_zip):
+    from app.db import connect
+
+    with connect(DB_URL) as c:
+        c.execute("DROP TABLE IF EXISTS prices, products, stores CASCADE")
+        c.commit()
+        load_sepa_zip(c, sepa_zip, date(2026, 12, 9))
+        c.commit()
+        from pgvector.psycopg import register_vector
+
+        register_vector(c)
+        embed_missing(c, HashEmbedder())
+        yield c
+
+
+def ing(name, qty, unit, pantry=False):
+    return Ingredient(name=name, quantity=qty, unit=unit, search_query=name, pantry_staple=pantry)
+
+
+RECIPE = Recipe(
+    title="Tarta de pollo",
+    servings=2,
+    prep_minutes=40,
+    ingredients=[
+        ing("pechuga de pollo", 420, Unit.g),
+        ing("tapas para tarta", 400, Unit.g),
+        ing("sal", 5, Unit.g, pantry=True),
+    ],
+    steps=["..."],
+    healthy_changes=["..."],
+)
+
+
+HEALTH = {"integral": 5, "hojaldre": 2, "pechuga": 5}
+
+
+def lists(resp, mode):
+    return {sl.store.chain: sl for sl in resp.modes[mode]}
+
+
+def test_shopping_lists_per_chain(conn):
+    llm = KeywordChooserLLM(HEALTH)
+    resp = build_shopping_lists(conn, llm, HashEmbedder(), ShoppingRequest(recipe=RECIPE))
+    assert resp.price_date == "2026-12-09"
+    assert set(resp.modes) == {"cheapest", "balanced", "healthiest"}
+    assert llm.calls == 2  # una consulta por cadena, sirve para los tres modos
+
+    vea = lists(resp, "balanced")["vea"]
+    assert vea.store.name == "Vea Caballito"
+    assert [(i.ingredient, i.quantity, i.unit_label, i.cost) for i in vea.items] == [
+        ("pechuga de pollo", 0.45, "kg", 4045.5)
+    ]
+    assert vea.items[0].promo_text == "2x1 jueves"
+    assert vea.missing == ["tapas para tarta"]  # la sal se asume que está en casa
+
+
+def test_modes_trade_price_for_health(conn):
+    resp = build_shopping_lists(
+        conn, KeywordChooserLLM(HEALTH), HashEmbedder(), ShoppingRequest(recipe=RECIPE)
+    )
+    picks = {
+        mode: [(i.product, i.cost, i.health_score) for i in lists(resp, mode)["disco"].items]
+        for mode in resp.modes
+    }
+    hojaldre = ("TAPAS PARA TARTA HOJALDRE X 400 GRS", 2150.5, 2)
+    integral = ("TAPAS PARA TARTA INTEGRALES X 400 GRS", 2900.0, 5)
+    assert picks["cheapest"] == [hojaldre]
+    # 35 % más caras pero 3 puntos más sanas: en equilibrado conviene la integral.
+    assert picks["balanced"] == [integral]
+    assert picks["healthiest"] == [integral]
+    disco = lists(resp, "cheapest")["disco"]
+    assert disco.items[0].alternatives == 1
+    assert disco.avg_health == 2.0
+
+
+def test_filter_chains(conn):
+    req = ShoppingRequest(recipe=RECIPE, chains=["disco"])
+    resp = build_shopping_lists(conn, KeywordChooserLLM(), HashEmbedder(), req)
+    assert [sl.store.chain for sl in resp.modes["balanced"]] == ["disco"]

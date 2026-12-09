@@ -30,3 +30,30 @@ class OpenAIProvider:
         if parsed is None:
             raise LLMError("El modelo no devolvió una respuesta válida (posible rechazo)")
         return parsed
+
+
+class OpenAIEmbedder:
+    """Embeddings de OpenAI. 1536 dimensiones, igual que la columna products.embedding."""
+
+    dimensions = 1536
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str = "text-embedding-3-small",
+        client: OpenAI | None = None,
+        batch_size: int = 512,
+    ):
+        self.model = model
+        self.batch_size = batch_size
+        self.client = client or OpenAI(api_key=api_key)
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), self.batch_size):
+            batch = texts[start : start + self.batch_size]
+            resp = self.client.embeddings.create(
+                model=self.model, input=batch, dimensions=self.dimensions
+            )
+            vectors.extend(item.embedding for item in sorted(resp.data, key=lambda d: d.index))
+        return vectors

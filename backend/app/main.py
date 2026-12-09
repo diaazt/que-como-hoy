@@ -1,21 +1,32 @@
 from typing import Annotated
 
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException
 
 from app.config import get_settings
-from app.llm.base import LLMProvider
-from app.llm.openai_provider import LLMError, OpenAIProvider
-from app.schemas import Recipe, RecipeRequest
+from app.db import get_conn
+from app.llm.base import Embedder, LLMProvider
+from app.llm.openai_provider import LLMError, OpenAIEmbedder, OpenAIProvider
+from app.schemas import Recipe, RecipeRequest, ShoppingRequest, ShoppingResponse
 from app.services.recipes import generate_recipe
+from app.services.shopping import NoPriceData, build_shopping_lists
 
-app = FastAPI(title="¿Qué como hoy?", version="0.1.0")
+app = FastAPI(title="¿Qué como hoy?", version="0.2.0")
 
 
-def get_llm() -> LLMProvider:
+def _require_key() -> str:
     settings = get_settings()
     if not settings.openai_api_key:
         raise HTTPException(status_code=503, detail="Falta configurar OPENAI_API_KEY")
-    return OpenAIProvider(api_key=settings.openai_api_key, model=settings.openai_model)
+    return settings.openai_api_key
+
+
+def get_llm() -> LLMProvider:
+    return OpenAIProvider(api_key=_require_key(), model=get_settings().openai_model)
+
+
+def get_embedder() -> Embedder:
+    return OpenAIEmbedder(api_key=_require_key(), model=get_settings().openai_embedding_model)
 
 
 @app.get("/health")
@@ -27,5 +38,20 @@ def health() -> dict[str, str]:
 def create_recipe(request: RecipeRequest, llm: Annotated[LLMProvider, Depends(get_llm)]) -> Recipe:
     try:
         return generate_recipe(llm, request)
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/shopping-list", response_model=ShoppingResponse)
+def create_shopping_list(
+    request: ShoppingRequest,
+    llm: Annotated[LLMProvider, Depends(get_llm)],
+    embedder: Annotated[Embedder, Depends(get_embedder)],
+    conn: Annotated[psycopg.Connection, Depends(get_conn)],
+) -> ShoppingResponse:
+    try:
+        return build_shopping_lists(conn, llm, embedder, request)
+    except NoPriceData as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc

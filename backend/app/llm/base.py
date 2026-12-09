@@ -15,3 +15,11 @@ class LLMProvider(Protocol):
     def generate_structured(self, *, system: str, user: str, schema: type[T]) -> T:
         """Devuelve la respuesta del modelo validada contra `schema`."""
         ...
+
+
+class Embedder(Protocol):
+    dimensions: int
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        """Un vector por texto, en el mismo orden."""
+        ...
