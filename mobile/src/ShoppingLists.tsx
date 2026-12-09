@@ -46,6 +46,13 @@ function ChainCard({ list, best }: { list: ChainShoppingList; best: boolean }) {
                   {item.exact_quantity ? '' : ' (revisar cantidad)'} · {health(item.health_score)}
                 </Text>
                 {item.promo_text && <Text style={styles.promo}>{item.promo_text}</Text>}
+                {item.other_store && (
+                  <Text style={styles.otherStore}>
+                    {item.other_store.online
+                      ? 'Precio online (no está en tu sucursal)'
+                      : `En otra sucursal: ${item.other_store.name}, ${item.other_store.address} · ${item.other_store.distance_km} km`}
+                  </Text>
+                )}
               </View>
               <Text style={styles.cost}>{money(item.cost)}</Text>
             </View>
@@ -108,6 +115,7 @@ const styles = StyleSheet.create({
   product: { fontSize: 15 },
   detail: { color: '#666', fontSize: 13 },
   promo: { color: '#2f7d32', fontSize: 13 },
+  otherStore: { color: '#8a5a00', fontSize: 13 },
   cost: { fontSize: 15, fontWeight: '600' },
   missing: { color: '#b00020', marginTop: 6 },
 });

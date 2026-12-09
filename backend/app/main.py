@@ -62,7 +62,9 @@ def create_shopping_list(
     conn: Annotated[psycopg.Connection, Depends(get_conn)],
 ) -> ShoppingResponse:
     try:
-        return build_shopping_lists(conn, llm, embedder, request)
+        return build_shopping_lists(
+            conn, llm, embedder, request, web_prices=get_settings().enable_web_prices
+        )
     except NoPriceData as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except LLMError as exc:

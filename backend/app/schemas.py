@@ -71,6 +71,9 @@ class StoreInfo(BaseModel):
     address: str
     locality: str
     distance_km: float
+    online: bool = Field(
+        default=False, description="Precio del sitio web de la cadena (solo uso personal)"
+    )
 
 
 class ShoppingItem(BaseModel):
@@ -87,6 +90,13 @@ class ShoppingItem(BaseModel):
     )
     health_score: int = Field(ge=1, le=5, description="5 = sin procesar, 1 = ultraprocesado")
     alternatives: int = Field(description="Cuántos otros productos válidos había")
+    other_store: StoreInfo | None = Field(
+        default=None,
+        description=(
+            "Si la sucursal elegida no lo tiene: otra sucursal de la cadena (o su tienda online)"
+            " que sí"
+        ),
+    )
 
 
 class ChainShoppingList(BaseModel):
