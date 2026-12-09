@@ -46,8 +46,17 @@ cp .env.example .env   # poné tu OPENAI_API_KEY
 python -m app.ingest         # descarga el SEPA del día (~330 MB) y lo carga
 python -m app.ingest.embed   # embeddings de productos nuevos (centavos de dólar)
 python -m app.ingest.nutrition  # tabla nutricional del USDA (~6 MB, una sola vez)
+# Opcional, solo para uso personal: precios online de Disco y Vea (ver abajo)
+# ENABLE_WEB_PRICES=true python -m app.ingest.web_catalog && python -m app.ingest.embed
 uvicorn app.main:app --reload --host 0.0.0.0
 ```
+
+Si la sucursal más cercana no tiene un ingrediente, se busca en otra sucursal de la misma
+cadena a menos de 10 km. Las sucursales de Disco y Vea casi no informan verdulería ni
+carnicería a SEPA; para completarlas se puede usar el precio de sus sitios web, pero sus
+términos de uso limitan ese contenido a uso personal, así que está apagado por defecto
+(`ENABLE_WEB_PRICES=true` en el `.env` lo activa, para la carga y para la API). Solo se
+guardan nombre, EAN y precio, los pedidos van espaciados y esos datos no se publican.
 
 App:
 

@@ -42,6 +42,7 @@ export interface StoreInfo {
   address: string;
   locality: string;
   distance_km: number;
+  online: boolean;
 }
 
 export interface ShoppingItem {
@@ -56,6 +57,7 @@ export interface ShoppingItem {
   exact_quantity: boolean;
   health_score: number;
   alternatives: number;
+  other_store: StoreInfo | null;
 }
 
 export interface ChainShoppingList {

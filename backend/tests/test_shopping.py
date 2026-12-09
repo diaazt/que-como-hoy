@@ -142,3 +142,32 @@ def test_missing_items_come_from_another_store_of_the_chain(conn):
     assert by_ing["pechuga de pollo"].other_store is None
     assert by_ing["tapas para tarta"].other_store.store_id == "9-1-777"
     assert by_ing["tapas para tarta"].cost == 2300
+
+
+def test_online_price_is_the_last_fallback(conn):
+    """Sin otra sucursal que lo tenga, se usa el precio online, solo si está activado."""
+    from app.ingest.web_catalog import WebProduct, load_web_products
+
+    tapas = WebProduct(
+        product_id="7790000009999",
+        description="Tapas Para Tarta Pascualina Integral",
+        brand="La Salteña",
+        size=400.0,
+        size_unit="g",
+        list_price=2400.0,
+    )
+    load_web_products(conn, "vea", [tapas], date(2026, 12, 9))
+    embed_missing(conn, HashEmbedder())
+    req = ShoppingRequest(recipe=RECIPE, chains=["vea"], lat=-34.6100, lon=-58.4300)
+
+    off = build_shopping_lists(conn, KeywordChooserLLM(HEALTH), HashEmbedder(), req)
+    assert off.modes["balanced"][0].missing == ["tapas para tarta"]
+
+    on = build_shopping_lists(conn, KeywordChooserLLM(HEALTH), HashEmbedder(), req, web_prices=True)
+    vea = on.modes["balanced"][0]
+    assert vea.store.store_id == "9-1-180"
+    assert vea.missing == []
+    item = {i.ingredient: i for i in vea.items}["tapas para tarta"]
+    assert item.other_store.online is True
+    assert item.other_store.store_id == "web-vea"
+    assert item.cost == 2400

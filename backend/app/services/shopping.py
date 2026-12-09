@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 import psycopg
 
 from app.ingest.chains import CHAINS
+from app.ingest.web_catalog import web_store_id
 from app.llm.base import Embedder, LLMProvider
 from app.matching.retrieve import find_candidates
 from app.matching.select import HEALTH_POINT_VALUE, Mode, pick, rate_candidates
@@ -112,11 +113,38 @@ def fallback_store(
     return _store_info(dist, r)
 
 
+def web_store(conn: psycopg.Connection, primary: StoreInfo, price_date) -> StoreInfo | None:
+    """La tienda online de la cadena (ver app/ingest/web_catalog.py), si se cargó."""
+    store_id = web_store_id(primary.chain)
+    row = conn.execute(
+        """
+        SELECT s.name FROM stores s
+        WHERE s.store_id = %s
+          AND EXISTS (SELECT 1 FROM prices p WHERE p.store_id = s.store_id
+                      AND p.price_date = %s)
+        """,
+        (store_id, price_date),
+    ).fetchone()
+    if row is None:
+        return None
+    return StoreInfo(
+        store_id=store_id,
+        chain=primary.chain,
+        chain_name=primary.chain_name,
+        name=row[0],
+        address="",
+        locality="Online",
+        distance_km=0.0,
+        online=True,
+    )
+
+
 def build_shopping_lists(
     conn: psycopg.Connection,
     llm: LLMProvider,
     embedder: Embedder | None,
     request: ShoppingRequest,
+    web_prices: bool = False,
 ) -> ShoppingResponse:
     price_date = conn.execute("SELECT max(price_date) FROM prices").fetchone()[0]
     if price_date is None:
@@ -152,22 +180,28 @@ def build_shopping_lists(
     all_idx = list(range(len(ingredients)))
     rated = rate_all([(all_idx, candidates_at(store, all_idx)) for store in stores])
 
-    # Lo que la sucursal no tiene se busca en otra de la misma cadena (segunda pasada).
-    backups: dict[int, tuple[StoreInfo, dict[int, list]]] = {}
-    jobs, owners = [], []
-    for s_idx, store in enumerate(stores):
-        missing = [i for i in all_idx if not rated[s_idx][i]]
-        if not missing:
-            continue
-        backup = fallback_store(conn, store, request.lat, request.lon, price_date)
-        if backup is None:
-            continue
-        jobs.append((missing, candidates_at(backup, missing)))
-        owners.append((s_idx, backup, missing))
-    for (s_idx, backup, missing), result in zip(
-        owners, rate_all(jobs) if jobs else [], strict=True
-    ):
-        backups[s_idx] = (backup, dict(zip(missing, result, strict=True)))
+    # Lo que la sucursal no tiene se busca primero en otra sucursal de la misma cadena y,
+    # si está activado, en el precio online de la cadena.
+    sources = [lambda st: fallback_store(conn, st, request.lat, request.lon, price_date)]
+    if web_prices:
+        sources.append(lambda st: web_store(conn, st, price_date))
+    backups: dict[int, list[tuple[StoreInfo, dict[int, list]]]] = {}
+    for source in sources:
+        jobs, owners = [], []
+        for s_idx, store in enumerate(stores):
+            found = {i for _, opts in backups.get(s_idx, []) for i, o in opts.items() if o}
+            missing = [i for i in all_idx if not rated[s_idx][i] and i not in found]
+            if not missing:
+                continue
+            backup = source(store)
+            if backup is None:
+                continue
+            jobs.append((missing, candidates_at(backup, missing)))
+            owners.append((s_idx, backup, missing))
+        for (s_idx, backup, missing), result in zip(
+            owners, rate_all(jobs) if jobs else [], strict=True
+        ):
+            backups.setdefault(s_idx, []).append((backup, dict(zip(missing, result, strict=True))))
 
     modes = {
         mode.value: _lists_for_mode(mode, stores, ingredients, rated, backups) for mode in Mode
@@ -179,14 +213,14 @@ def _lists_for_mode(mode, stores, ingredients, rated, backups) -> list[ChainShop
     lists = []
     for s_idx, (store, per_ingredient) in enumerate(zip(stores, rated, strict=True)):
         items, missing = [], []
-        backup, backup_options = backups.get(s_idx, (None, {}))
         for i, (ingredient, options) in enumerate(zip(ingredients, per_ingredient, strict=True)):
             choice = pick(options, mode)
             other_store = None
-            if choice is None and backup_options.get(i):
-                choice = pick(backup_options[i], mode)
-                options = backup_options[i]
-                other_store = backup
+            for backup, backup_options in backups.get(s_idx, []):
+                if choice is None and backup_options.get(i):
+                    choice = pick(backup_options[i], mode)
+                    options = backup_options[i]
+                    other_store = backup
             if choice is None:
                 missing.append(ingredient.name)
                 continue

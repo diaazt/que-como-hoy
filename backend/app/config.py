@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     # y en los evals no perdió precisión. Vacío = valor por defecto del modelo.
     openai_reasoning_effort: str = "low"
     database_url: str = "postgresql://qch:qch@localhost:5432/quecomohoy"
+    # Precios online de Disco y Vea para lo que sus sucursales no informan a SEPA.
+    # Solo para uso personal (términos de uso de esos sitios): apagado por defecto.
+    enable_web_prices: bool = False
 
 
 @lru_cache

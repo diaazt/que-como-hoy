@@ -71,6 +71,9 @@ class StoreInfo(BaseModel):
     address: str
     locality: str
     distance_km: float
+    online: bool = Field(
+        default=False, description="Precio del sitio web de la cadena (solo uso personal)"
+    )
 
 
 class ShoppingItem(BaseModel):
@@ -89,7 +92,10 @@ class ShoppingItem(BaseModel):
     alternatives: int = Field(description="Cuántos otros productos válidos había")
     other_store: StoreInfo | None = Field(
         default=None,
-        description="Si la sucursal elegida no lo tiene: otra sucursal de la cadena que sí",
+        description=(
+            "Si la sucursal elegida no lo tiene: otra sucursal de la cadena (o su tienda online)"
+            " que sí"
+        ),
     )
 
 

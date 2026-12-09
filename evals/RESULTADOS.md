@@ -45,3 +45,22 @@ Qué cambió:
 Lo que queda: la cobertura de Disco y Vea es baja porque esas sucursales no informan
 productos frescos en SEPA. Es un límite de los datos, no del matching: el modelo ya no
 elige productos incorrectos, prefiere decir que no hay.
+
+## Completar Disco y Vea
+
+Lo que la sucursal no tiene se busca primero en otra sucursal de la misma cadena a menos
+de 10 km y, si está activado (`ENABLE_WEB_PRICES`, solo uso personal), en el precio del
+sitio web de la cadena. `python -m app.evals.matching --fallback sucursal|web`.
+
+| Disco / Vea                    | cobertura Disco | cobertura Vea | válidos ok |
+|--------------------------------|----------------:|--------------:|-----------:|
+| solo la sucursal más cercana   |          48 %   |        68 %   |   100 %    |
+| + otra sucursal SEPA           |          68 %   |        72 %   |   100 %    |
+| + precio online                |         100 %   |   84–100 %    |  97–100 %  |
+
+Otra sucursal SEPA ayuda poco: casi ninguna sucursal de Disco o Vea informa frescos.
+El precio online cubre verdulería y carnicería. Vea dio 84 % en una corrida y 100 % en
+otra: el LLM no siempre acepta los mismos candidatos (variación entre corridas, no de datos).
+Las listas con precio online salen más caras porque ahora incluyen carne y verdura que
+antes faltaban. El catálogo online disponible tiene unos 470 productos frescos en Disco y
+350 en Vea.
