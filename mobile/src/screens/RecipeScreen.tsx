@@ -26,6 +26,8 @@ export function RecipeScreen({
   onToggleHave,
   onBack,
   onShop,
+  eaten,
+  onAte,
 }: {
   /** Lo que pidió el usuario: con eso se busca la foto, antes de que llegue la receta. */
   dish: string;
@@ -39,6 +41,9 @@ export function RecipeScreen({
   onToggleHave: (name: string) => void;
   onBack: () => void;
   onShop: () => void;
+  /** Ya se anotó hoy en el historial. */
+  eaten: boolean;
+  onAte: () => void;
 }) {
   const [photoLoaded, setPhotoLoaded] = useState(false);
   // La foto grande la da el servidor; la chica de la app (si hay) se ve mientras carga.
@@ -91,6 +96,24 @@ export function RecipeScreen({
               {ingredientsReady && <Chip>{ingredients.length} ingredientes</Chip>}
               <Chip tone="green">Versión más sana</Chip>
             </View>
+            {done && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: eaten }}
+                accessibilityHint="La anota en tu historial de hoy"
+                onPress={onAte}
+                disabled={eaten}
+                style={({ pressed }) => [
+                  styles.ateBtn,
+                  eaten && styles.ateBtnDone,
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text style={[styles.ateText, eaten && styles.ateTextDone]}>
+                  {eaten ? '✓ Anotada en tu historial de hoy' : '+ Hoy comí esto'}
+                </Text>
+              </Pressable>
+            )}
             {!done && (
               <View style={styles.writing}>
                 <ActivityIndicator size="small" color={colors.orangeText} />
@@ -205,6 +228,19 @@ export function RecipeScreen({
 }
 
 const styles = StyleSheet.create({
+  ateBtn: {
+    alignSelf: 'flex-start',
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.orangeBorder,
+    backgroundColor: colors.orangeSoft,
+  },
+  ateBtnDone: { borderColor: colors.greenSoft, backgroundColor: colors.greenSoft },
+  ateText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.orangeText },
+  ateTextDone: { color: colors.green },
   screen: { flex: 1, backgroundColor: colors.card },
   hero: {
     height: 320,

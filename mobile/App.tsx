@@ -19,13 +19,15 @@ import {
   type RecipeDraft,
   type ShoppingResponse,
 } from './src/api';
+import { addMeal, loadMeals, localDay, removeMeal, type Meal } from './src/history';
 import { getCoords } from './src/location';
+import { HistoryScreen } from './src/screens/HistoryScreen';
 import { RecipeScreen } from './src/screens/RecipeScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { ShoppingScreen } from './src/screens/ShoppingScreen';
 import { colors } from './src/theme';
 
-type Screen = 'search' | 'recipe' | 'shopping';
+type Screen = 'search' | 'recipe' | 'shopping' | 'history';
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -56,12 +58,18 @@ export default function App() {
   const [shoppingFor, setShoppingFor] = useState<Set<string>>(new Set());
   // Solo vale la respuesta de la última búsqueda de precios.
   const shoppingRequest = useRef(0);
+  // Qué comió cada día (se guarda en el teléfono).
+  const [meals, setMeals] = useState<Meal[]>([]);
+
+  useEffect(() => {
+    void loadMeals().then(setMeals);
+  }, []);
 
   // Botón "atrás" de Android: vuelve una pantalla en lugar de cerrar la app.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (screen === 'shopping') setScreen('recipe');
-      else if (screen === 'recipe') setScreen('search');
+      else if (screen === 'recipe' || screen === 'history') setScreen('search');
       else return false;
       return true;
     });
@@ -160,6 +168,34 @@ export default function App() {
     });
   }
 
+  const eatenToday =
+    recipe != null &&
+    meals.some((m) => m.day === localDay() && m.dish.toLowerCase() === query.toLowerCase());
+
+  async function markEaten() {
+    if (!recipe || eatenToday) return;
+    try {
+      setMeals(
+        await addMeal({
+          dish: query,
+          title: recipe.title ?? query,
+          kcal: nutrition ? Math.round(nutrition.per_serving.kcal) : null,
+          protein_g: nutrition ? Math.round(nutrition.per_serving.protein_g) : null,
+        }),
+      );
+    } catch {
+      // Si no se pudo guardar, no se marca: puede volver a tocar.
+    }
+  }
+
+  async function forgetMeal(id: string) {
+    try {
+      setMeals(await removeMeal(id));
+    } catch {
+      // Queda como estaba.
+    }
+  }
+
   function goShopping() {
     if (!recipe?.ingredients) return;
     const full = asRecipe(recipe);
@@ -175,7 +211,14 @@ export default function App() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style="dark" />
-      {screen === 'search' || !recipe ? (
+      {screen === 'history' ? (
+        <HistoryScreen
+          meals={meals}
+          onBack={() => setScreen('search')}
+          onOpen={(d) => void search(d)}
+          onRemove={(id) => void forgetMeal(id)}
+        />
+      ) : screen === 'search' || !recipe ? (
         <SearchScreen
           dish={dish}
           onChangeDish={setDish}
@@ -184,6 +227,7 @@ export default function App() {
           onSearch={search}
           loading={loading}
           error={error}
+          onOpenHistory={() => setScreen('history')}
         />
       ) : screen === 'recipe' ? (
         <RecipeScreen
@@ -197,6 +241,8 @@ export default function App() {
           onToggleHave={toggleHave}
           onBack={() => setScreen('search')}
           onShop={goShopping}
+          eaten={eatenToday}
+          onAte={() => void markEaten()}
         />
       ) : (
         <ShoppingScreen

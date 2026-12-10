@@ -58,6 +58,7 @@ export function SearchScreen({
   onSearch,
   loading,
   error,
+  onOpenHistory,
 }: {
   dish: string;
   onChangeDish: (s: string) => void;
@@ -66,6 +67,7 @@ export function SearchScreen({
   onSearch: (dish?: string) => void;
   loading: boolean;
   error: string | null;
+  onOpenHistory: () => void;
 }) {
   const [focused, setFocused] = useState(false);
   const [group, setGroup] = useState(0);
@@ -79,6 +81,15 @@ export function SearchScreen({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Mi historial de comidas"
+        onPress={onOpenHistory}
+        hitSlop={6}
+        style={({ pressed }) => [styles.historyBtn, pressed && { opacity: 0.7 }]}
+      >
+        <Text style={styles.historyText}>Mi historial</Text>
+      </Pressable>
       <Text style={styles.title} accessibilityRole="header">
         ¿Qué comés hoy? <Text style={styles.titleSoft}>Hagámosla fácil.</Text>
       </Text>
@@ -223,6 +234,17 @@ export function SearchScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  historyBtn: {
+    alignSelf: 'flex-end',
+    marginTop: -40,
+    marginBottom: -6,
+    backgroundColor: colors.card,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    minHeight: 36,
+    justifyContent: 'center',
+  },
+  historyText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ink },
   content: { paddingTop: 72, paddingHorizontal: 24, paddingBottom: 48, gap: 18 },
   title: {
     fontFamily: fonts.bold,

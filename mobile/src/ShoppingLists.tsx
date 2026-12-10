@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { ChainShoppingList, Mode, ShoppingItem, ShoppingResponse } from './api';
-import { colors, decimal, fonts, money } from './theme';
+import type { ChainShoppingList, Mode, ShoppingItem, ShoppingResponse, StoreInfo } from './api';
 import { productImageUrl } from './api';
+import { cheapestSplit } from './cheapestSplit';
+import { colors, decimal, fonts, money } from './theme';
 import { Chip, HealthDots, Photo } from './ui';
 
-const MODES: { key: Mode; label: string; tag: string; hint: string }[] = [
+/** Los modos del backend más "lo más rata": cada cosa en el súper donde está más barata. */
+type View_ = Mode | 'split';
+
+const MODES: { key: View_; label: string; tag: string; hint: string }[] = [
   { key: 'cheapest', label: 'Más barato', tag: 'el más barato', hint: 'El total más bajo' },
   {
     key: 'balanced',
@@ -15,6 +19,12 @@ const MODES: { key: Mode; label: string; tag: string; hint: string }[] = [
     hint: 'Paga un poco más si es bastante más sano',
   },
   { key: 'healthiest', label: 'Más sano', tag: 'el más sano', hint: 'Lo menos procesado' },
+  {
+    key: 'split',
+    label: 'Lo más rata',
+    tag: 'lo más rata',
+    hint: 'Cada cosa en el súper donde está más barata',
+  },
 ];
 
 function formatQty(q: number, unit: string) {
@@ -100,13 +110,105 @@ function ItemRow({ item }: { item: ShoppingItem }) {
 }
 
 /** Cómo llegar a la sucursal en Google Maps (abre la app si está instalada). */
-function openMaps(store: ChainShoppingList['store']) {
+function openMaps(store: StoreInfo) {
   const destination =
     store.lat != null && store.lon != null
       ? `${store.lat},${store.lon}`
       : `${store.chain_name} ${store.address}, ${store.locality}, Argentina`;
   void Linking.openURL(
     `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`,
+  );
+}
+
+function MapLink({ store }: { store: StoreInfo }) {
+  if (store.online) return null;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Cómo llegar a ${store.chain_name}, ${store.address}`}
+      onPress={() => openMaps(store)}
+      style={styles.mapLink}
+      hitSlop={6}
+    >
+      <Text style={styles.mapText}>
+        {store.address} · {decimal(store.distance_km)} km
+      </Text>
+      <Text style={styles.mapGo}>Cómo llegar ↗</Text>
+    </Pressable>
+  );
+}
+
+/** Modo "lo más rata": un resumen y una tarjeta por súper con lo que conviene comprar ahí. */
+function SplitView({ lists, have }: { lists: ChainShoppingList[]; have: Set<string> }) {
+  const split = cheapestSplit(lists, have);
+  const [openId, setOpenId] = useState<string | null>(null);
+  if (split.stops.length === 0) {
+    return <Text style={styles.store}>No encontramos productos en las cadenas cercanas.</Text>;
+  }
+  const n = split.stops.length;
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={[styles.card, styles.cardBest]}>
+        <Text style={styles.tag}>Lo más rata posible</Text>
+        <View style={styles.cardHeader}>
+          <Text style={[styles.chain, { flex: 1 }]}>
+            {n === 1 ? 'Todo en un solo súper' : `Repartido en ${n} súpers`}
+          </Text>
+          <Text style={styles.total}>{money(split.total)}</Text>
+        </View>
+        {split.bestSingle && (
+          <Text style={split.savings >= 1 ? styles.saving : styles.store}>
+            {split.savings >= 1
+              ? `Ahorrás ${money(split.savings)} frente a comprar todo en ${split.bestSingle.store.chain_name}`
+              : `Comprando todo en ${split.bestSingle.store.chain_name} pagás lo mismo`}
+            {split.extra.length > 0
+              ? `, y además conseguís ${split.extra.join(', ')}, que ahí no hay.`
+              : '.'}
+          </Text>
+        )}
+        {split.missing.length > 0 && (
+          <Text style={styles.missing}>No encontramos: {split.missing.join(', ')}</Text>
+        )}
+      </View>
+      {split.stops.map((stop) => {
+        const id = stop.store.store_id;
+        const open = openId === id;
+        const count = stop.items.length;
+        return (
+          <View key={id} style={styles.card}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              onPress={() => setOpenId(open ? null : id)}
+              style={styles.cardHeader}
+            >
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.chain}>{stop.store.chain_name}</Text>
+                <Text style={styles.store} numberOfLines={open ? undefined : 1}>
+                  {count === 1 ? '1 producto' : `${count} productos`}:{' '}
+                  {stop.items.map((i) => i.ingredient).join(', ')}
+                </Text>
+                {stop.store.online && (
+                  <View style={styles.badges}>
+                    <Chip tone="online">Precio online</Chip>
+                  </View>
+                )}
+              </View>
+              <Text style={styles.total}>{money(stop.total)}</Text>
+              <Text style={[styles.chevron, open && styles.chevronOpen]}>⌄</Text>
+            </Pressable>
+            <MapLink store={stop.store} />
+            {open && (
+              <View style={{ marginTop: 4 }}>
+                {stop.items.map((item) => (
+                  <ItemRow key={item.ingredient} item={{ ...item, other_store: null }} />
+                ))}
+              </View>
+            )}
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -151,20 +253,7 @@ function ChainCard({
         </View>
         <Text style={[styles.chevron, open && styles.chevronOpen]}>⌄</Text>
       </Pressable>
-      {!store.online && (
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={`Cómo llegar a ${store.chain_name}, ${store.address}`}
-          onPress={() => openMaps(store)}
-          style={styles.mapLink}
-          hitSlop={6}
-        >
-          <Text style={styles.mapText}>
-            {store.address} · {decimal(store.distance_km)} km
-          </Text>
-          <Text style={styles.mapGo}>Cómo llegar ↗</Text>
-        </Pressable>
-      )}
+      <MapLink store={store} />
       {open && (
         <View style={{ marginTop: 4 }}>
           {list.items.map((item) => (
@@ -180,17 +269,18 @@ function ChainCard({
 }
 
 export function ShoppingLists({ data, have }: { data: ShoppingResponse; have: Set<string> }) {
-  const [mode, setMode] = useState<Mode>('balanced');
+  const [mode, setMode] = useState<View_>('balanced');
   const [sortOpen, setSortOpen] = useState(false);
   // De a una abierta; arrancan todas cerradas.
   const [openId, setOpenId] = useState<string | null>(null);
   const current = MODES.find((m) => m.key === mode)!;
-  const lists = withoutOwned(data.modes[mode], have, mode);
+  const lists = mode === 'split' ? [] : withoutOwned(data.modes[mode], have, mode);
+  const chains = data.modes.cheapest.length;
   return (
     <View style={{ gap: 12 }}>
       <View style={styles.toolbar}>
         <Text style={styles.count}>
-          {lists.length} {lists.length === 1 ? 'súper cerca' : 'súper cerca tuyo'}
+          {chains} {chains === 1 ? 'súper cerca' : 'súper cerca tuyo'}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -235,7 +325,8 @@ export function ShoppingLists({ data, have }: { data: ShoppingResponse; have: Se
         </View>
       )}
 
-      {lists.length === 0 && (
+      {mode === 'split' && <SplitView lists={data.modes.cheapest} have={have} />}
+      {mode !== 'split' && lists.length === 0 && (
         <Text style={styles.store}>No encontramos productos en las cadenas cercanas.</Text>
       )}
       {lists.map((list, idx) => {
@@ -341,6 +432,7 @@ const styles = StyleSheet.create({
   detail: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
   cost: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  saving: { fontFamily: fonts.semibold, fontSize: 13, color: colors.green },
   missing: { fontFamily: fonts.regular, fontSize: 12, color: colors.warn, marginTop: 6 },
   h2: { fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.3, color: colors.ink },
   foot: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 16, color: colors.muted },
