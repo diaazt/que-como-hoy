@@ -60,7 +60,7 @@ def test_fetch_off_photo():
 
 @pytest.mark.skipif(not DB_URL, reason="TEST_DATABASE_URL no definida")
 def test_product_photo_asks_open_food_facts_once():
-    from app.db import connect
+    import psycopg
 
     calls = []
 
@@ -68,7 +68,11 @@ def test_product_photo_asks_open_food_facts_once():
         calls.append(request.url.path)
         return httpx.Response(200, json={"status": 0, "product": {}})
 
-    with connect(DB_URL) as conn, httpx.Client(transport=httpx.MockTransport(handler)) as http:
+    # Conexión simple: esta tabla no necesita la extensión vector.
+    with (
+        psycopg.connect(DB_URL) as conn,
+        httpx.Client(transport=httpx.MockTransport(handler)) as http,
+    ):
         conn.execute("DROP TABLE IF EXISTS product_photos")
         conn.commit()
         assert images.product_photo(conn, http, "7790742034502") is None
