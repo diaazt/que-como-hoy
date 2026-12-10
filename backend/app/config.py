@@ -21,6 +21,18 @@ class Settings(BaseSettings):
     # Precios online de Disco y Vea para lo que sus sucursales no informan a SEPA.
     # Solo para uso personal (términos de uso de esos sitios): apagado por defecto.
     enable_web_prices: bool = False
+    # Clave que la app manda en X-App-Key. Vacía = API abierta (solo para probar en tu
+    # compu). Generá una con: python -c "import secrets; print(secrets.token_urlsafe(32))"
+    app_api_key: str = ""
+    # Pedidos por minuto por IP en cada grupo de endpoints (0 = sin límite). Una búsqueda
+    # normal en la app pide 1 receta, 1 lista, 1 cálculo de macros y ~15 fotos.
+    rate_limits: dict[str, int] = {
+        "recipes": 20,
+        "shopping": 20,
+        "nutrition": 20,
+        "images": 300,
+        "promos": 60,
+    }
 
 
 @lru_cache

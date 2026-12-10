@@ -5,8 +5,17 @@ obligatorios (sin valores por defecto), porque así lo exige el modo estricto.
 """
 
 from enum import StrEnum
+from typing import Annotated
 
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field, field_validator
+
+# Límites para lo que manda la app. Cada ingrediente de una receta dispara búsquedas,
+# embeddings y llamadas al modelo, así que una receta inflada a mano saldría cara.
+DISH_MAX = 120
+MAX_INGREDIENTS = 40
+MAX_STEPS = 40
+MAX_TEXT = 300
+MAX_STEP_TEXT = 1000
 
 
 class Unit(StrEnum):
@@ -63,7 +72,7 @@ class Recipe(BaseModel):
 
 
 class RecipeRequest(BaseModel):
-    dish: str = Field(min_length=2, max_length=200, examples=["tarta de pollo"])
+    dish: str = Field(min_length=2, max_length=DISH_MAX, examples=["tarta de pollo"])
     people: int = Field(
         default=1,
         ge=1,
@@ -77,11 +86,40 @@ class RecipeRequest(BaseModel):
 DEFAULT_LAT, DEFAULT_LON = -34.6037, -58.3816
 
 
+def check_recipe_size(recipe: Recipe) -> Recipe:
+    """Rechaza recetas que no puede haber escrito el modelo (listas o textos enormes).
+
+    Recipe también es el esquema de salida del LLM en modo estricto, por eso los límites
+    van acá y no como Field(max_length=...).
+    """
+    if len(recipe.ingredients) > MAX_INGREDIENTS:
+        raise ValueError(f"La receta tiene más de {MAX_INGREDIENTS} ingredientes")
+    if len(recipe.steps) > MAX_STEPS or len(recipe.healthy_changes) > MAX_STEPS:
+        raise ValueError(f"La receta tiene más de {MAX_STEPS} pasos")
+    texts = [recipe.title, recipe.makes]
+    for i in recipe.ingredients:
+        texts += [i.name, i.search_query, i.name_en]
+    if any(len(t) > MAX_TEXT for t in texts):
+        raise ValueError("Hay un texto demasiado largo en la receta")
+    if any(len(t) > MAX_STEP_TEXT for t in [*recipe.steps, *recipe.healthy_changes]):
+        raise ValueError("Hay un paso demasiado largo en la receta")
+    if not 1 <= recipe.people <= 50 or not 1 <= recipe.servings <= 100:
+        raise ValueError("Cantidad de personas fuera de rango")
+    for i in recipe.ingredients:
+        if not (0 <= i.quantity <= 100_000 and 0 <= i.buy_quantity <= 100_000):
+            raise ValueError("Cantidad fuera de rango")
+        if not 0 <= i.grams <= 100_000:
+            raise ValueError("Peso fuera de rango")
+    return recipe
+
+
 class ShoppingRequest(BaseModel):
     recipe: Recipe
-    chains: list[str] | None = Field(
-        default=None, description="Slugs de cadenas; por defecto todas"
+    chains: list[Annotated[str, Field(max_length=40)]] | None = Field(
+        default=None, max_length=20, description="Slugs de cadenas; por defecto todas"
     )
+
+    _recipe_size = field_validator("recipe")(check_recipe_size)
     lat: float = Field(default=DEFAULT_LAT, ge=-56, le=-21)
     lon: float = Field(default=DEFAULT_LON, ge=-74, le=-53)
 
@@ -157,6 +195,8 @@ class NutritionItem(BaseModel):
 
 class NutritionRequest(BaseModel):
     recipe: Recipe
+
+    _recipe_size = field_validator("recipe")(check_recipe_size)
 
 
 class NutritionResponse(BaseModel):

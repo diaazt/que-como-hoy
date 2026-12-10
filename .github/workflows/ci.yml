@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# El CI solo lee el código: si algún paso se viera comprometido, no puede escribir en el repo.
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest

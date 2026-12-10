@@ -16,6 +16,7 @@ from app.llm.openai_provider import LLMError, OpenAIEmbedder, OpenAIProvider
 from app.nutrition.service import compute_nutrition
 from app.promos.api import router as promos_router
 from app.schemas import (
+    DISH_MAX,
     NutritionRequest,
     NutritionResponse,
     Recipe,
@@ -23,12 +24,14 @@ from app.schemas import (
     ShoppingRequest,
     ShoppingResponse,
 )
+from app.security import rate_limit, require_app_key, warn_if_open
 from app.services.images import dish_image, ingredient_image, product_photo
 from app.services.recipes import generate_recipe, stream_recipe
 from app.services.shopping import NoPriceData, build_shopping_lists, iter_shopping_lists
 
-app = FastAPI(title="¿Qué como hoy?", version="0.2.0")
-app.include_router(promos_router)
+app = FastAPI(title="¿Qué como hoy?", version="0.2.0", dependencies=[Depends(require_app_key)])
+app.include_router(promos_router, dependencies=[Depends(rate_limit("promos"))])
+warn_if_open()
 
 
 def _require_key() -> str:
@@ -75,7 +78,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/recipes", response_model=Recipe)
+@app.post("/recipes", response_model=Recipe, dependencies=[Depends(rate_limit("recipes"))])
 def create_recipe(
     request: RecipeRequest,
     llm: Annotated[LLMProvider, Depends(get_recipe_llm)],
@@ -87,7 +90,7 @@ def create_recipe(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
-@app.post("/recipes/stream")
+@app.post("/recipes/stream", dependencies=[Depends(rate_limit("recipes"))])
 def create_recipe_stream(
     request: RecipeRequest,
     llm: Annotated[OpenAIProvider, Depends(get_recipe_llm)],
@@ -106,9 +109,9 @@ def create_recipe_stream(
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
-@app.get("/dish-image")
+@app.get("/dish-image", dependencies=[Depends(rate_limit("images"))])
 def get_dish_image(
-    dish: Annotated[str, Query(min_length=2, max_length=200)],
+    dish: Annotated[str, Query(min_length=2, max_length=DISH_MAX)],
     conn: Annotated[psycopg.Connection, Depends(get_conn)],
 ) -> Response:
     """Foto del plato en JPEG. La primera vez se genera (~6 s); después sale de la base."""
@@ -124,9 +127,9 @@ def get_dish_image(
     )
 
 
-@app.get("/product-image")
+@app.get("/product-image", dependencies=[Depends(rate_limit("images"))])
 def get_product_image(
-    ingredient: Annotated[str, Query(min_length=2, max_length=200)],
+    ingredient: Annotated[str, Query(min_length=2, max_length=DISH_MAX)],
     conn: Annotated[psycopg.Connection, Depends(get_conn)],
     ean: Annotated[str | None, Query(max_length=14)] = None,
 ) -> Response:
@@ -146,7 +149,11 @@ def get_product_image(
     )
 
 
-@app.post("/shopping-list", response_model=ShoppingResponse)
+@app.post(
+    "/shopping-list",
+    response_model=ShoppingResponse,
+    dependencies=[Depends(rate_limit("shopping"))],
+)
 def create_shopping_list(
     request: ShoppingRequest,
     llm: Annotated[LLMProvider, Depends(get_llm)],
@@ -169,7 +176,7 @@ def create_shopping_list(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
-@app.post("/shopping-list/stream")
+@app.post("/shopping-list/stream", dependencies=[Depends(rate_limit("shopping"))])
 def create_shopping_list_stream(
     request: ShoppingRequest,
     llm: Annotated[LLMProvider, Depends(get_llm)],
@@ -205,7 +212,9 @@ def create_shopping_list_stream(
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
-@app.post("/nutrition", response_model=NutritionResponse)
+@app.post(
+    "/nutrition", response_model=NutritionResponse, dependencies=[Depends(rate_limit("nutrition"))]
+)
 def create_nutrition(
     request: NutritionRequest,
     llm: Annotated[LLMProvider, Depends(get_llm)],
