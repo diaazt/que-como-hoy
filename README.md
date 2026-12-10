@@ -155,6 +155,35 @@ la precisión de los productos aceptados, y para cada modo la precisión, el cos
 salud promedio, para ver cuánto cuesta comer más sano. Así se separan errores de búsqueda de errores
 del modelo.
 
+## Promos bancarias
+
+Muchas cadenas tienen descuentos por banco o billetera según el día (ej. 25 % los martes
+con MODO en Coto). `POST /promos/apply` recibe las listas por cadena y los bancos y
+billeteras del usuario, y devuelve para cada día de la semana el mejor medio de pago en
+cada súper, el súper más barato con promo, y una promo mejor que se pierde por no tener
+cierto banco ("si tuvieras Comafi, el martes ahorrabas $6.300"). `GET /promos/entities`
+lista los bancos y billeteras para que el usuario marque los suyos.
+
+- El cálculo respeta topes, compra mínima, local u online y los rubros que cada promo
+  excluye (muchas no aplican a carnicería, verdulería o huevos). Usa una sola promo por
+  compra y toma el tope entero, así que es un ahorro estimado.
+- Las promos que valen solo en algunos productos (ej. 40 % en galletitas y legumbres) se
+  aplican solo a lo de tu lista que coincide con sus palabras clave.
+- Las cuotas sin interés no bajan el precio: se devuelven aparte, primero las de tus medios
+  de pago, y solo si la compra llega al mínimo.
+- No hay API pública de promos: se curan a mano una vez por mes en
+  `backend/app/promos/data/<cadena>-<AAAA-MM>.json`, cada una con su link oficial.
+- Para curarlas, el LLM arma un borrador a partir del texto o las imágenes de la página
+  oficial y una persona lo revisa antes de publicarlo:
+
+```bash
+cd backend
+python -m app.promos.extract --chain dia \
+  --source-url https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones \
+  --image banner1.jpg --image banner2.jpg      # o --text pagina.txt
+# queda en app/promos/data/drafts/: revisarlo y moverlo a app/promos/data/
+```
+
 ## Próximos pasos
 
 1. Sumar la tabla argentina ARGENFOOD y Open Food Facts por código de barras para envasados.

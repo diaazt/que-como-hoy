@@ -1,0 +1,427 @@
+{
+  "chain": "carrefour",
+  "verified_at": "2026-12-10",
+  "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+  "promos": [
+    {
+      "id": "carrefour-cbanco-jue-20-cuenta",
+      "chain": "carrefour",
+      "entity": "carrefourbanco",
+      "payment": "Cuenta Digital de Carrefour Banco, en un pago",
+      "days": [
+        "jueves"
+      ],
+      "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": 10000,
+      "cap_period": "semana",
+      "min_purchase": null,
+      "channel": "online",
+      "requires": null,
+      "excludes": [
+        "carniceria",
+        "frutas_verduras"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Solo web y app de Carrefour. Acumulable."
+    },
+    {
+      "id": "carrefour-cbanco-jue-20-credito",
+      "chain": "carrefour",
+      "entity": "carrefourbanco",
+      "payment": "Tarjeta de crédito Mastercard de Carrefour Banco, en un pago",
+      "days": [
+        "jueves"
+      ],
+      "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": 10000,
+      "cap_period": "semana",
+      "min_purchase": null,
+      "channel": "online",
+      "requires": null,
+      "excludes": [
+        "carniceria"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Solo web y app de Carrefour. Acumulable."
+    },
+    {
+      "id": "carrefour-cbanco-vie-15-cuenta",
+      "chain": "carrefour",
+      "entity": "carrefourbanco",
+      "payment": "Cuenta Digital de Carrefour Banco",
+      "days": [
+        "viernes"
+      ],
+      "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [
+        "carniceria",
+        "frutas_verduras",
+        "huevos",
+        "fiambreria"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Hiper, Market, Express y web (no Maxi). Acumulable."
+    },
+    {
+      "id": "carrefour-cbanco-finde-10-cuenta",
+      "chain": "carrefour",
+      "entity": "carrefourbanco",
+      "payment": "Cuenta Digital de Carrefour Banco",
+      "days": [
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 10,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [
+        "carniceria",
+        "frutas_verduras",
+        "huevos",
+        "fiambreria"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Hiper, Market, Express y web. Acumulable."
+    },
+    {
+      "id": "carrefour-cbanco-mar-20-credito",
+      "chain": "carrefour",
+      "entity": "carrefourbanco",
+      "payment": "Tarjeta de crédito de Carrefour Banco",
+      "days": [
+        "martes"
+      ],
+      "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [
+        "carniceria",
+        "huevos"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "No vale en Maxi."
+    },
+    {
+      "id": "carrefour-cbanco-15-credito-online",
+      "chain": "carrefour",
+      "entity": "carrefourbanco",
+      "payment": "Tarjeta de crédito Mastercard de Carrefour Banco, en un pago",
+      "days": [
+        "lunes",
+        "miercoles",
+        "viernes",
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "online",
+      "requires": null,
+      "excludes": [
+        "carniceria"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Solo web y app de Carrefour."
+    },
+    {
+      "id": "carrefour-jubilados-lun-mie-10",
+      "chain": "carrefour",
+      "entity": "jubilados",
+      "payment": "Cualquier medio de pago, con Mi Carrefour",
+      "days": [
+        "lunes",
+        "martes",
+        "miercoles"
+      ],
+      "discount_pct": 10,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": 35000,
+      "cap_period": "mes",
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": "Mi Carrefour y ser beneficiario de ANSES o mayor de 60",
+      "excludes": [
+        "carniceria",
+        "huevos"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": null
+    },
+    {
+      "id": "carrefour-clublanacion-lun-15",
+      "chain": "carrefour",
+      "entity": "club_lanacion",
+      "payment": "Tarjeta Club LA NACION (no vale con billeteras)",
+      "days": [
+        "lunes"
+      ],
+      "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [
+        "carniceria"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "No vale en Maxi."
+    },
+    {
+      "id": "carrefour-patagonia-mie-15",
+      "chain": "carrefour",
+      "entity": "patagonia",
+      "payment": "Débito, o crédito Visa, Mastercard o Amex en un pago",
+      "days": [
+        "miercoles"
+      ],
+      "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": 10000,
+      "cap_period": "mes",
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": "Plan Sueldo Patagonia",
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "La tarjeta dice 15%/$10.000 y el legal 20%/$15.000: se usa lo más bajo."
+    },
+    {
+      "id": "carrefour-patagonia-mie-20-plus",
+      "chain": "carrefour",
+      "entity": "patagonia",
+      "payment": "Débito, o crédito Visa, Mastercard o Amex en un pago",
+      "days": [
+        "miercoles"
+      ],
+      "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": 15000,
+      "cap_period": "mes",
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": "Plan Sueldo Patagonia Plus",
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "La tarjeta dice 20%/$15.000 y el legal 25%/$20.000: se usa lo más bajo."
+    },
+    {
+      "id": "carrefour-patagonia-mie-30-singular",
+      "chain": "carrefour",
+      "entity": "patagonia",
+      "payment": "Débito, o crédito Visa, Mastercard o Amex en un pago",
+      "days": [
+        "miercoles"
+      ],
+      "discount_pct": 30,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": 20000,
+      "cap_period": "mes",
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": "Plan Sueldo Patagonia Singular",
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "La tarjeta dice 30%/$20.000 y el legal 35%/$25.000: se usa lo más bajo."
+    },
+    {
+      "id": "carrefour-cuentadni-mie-10",
+      "chain": "carrefour",
+      "entity": "cuentadni",
+      "payment": "Cuenta DNI",
+      "days": [
+        "miercoles"
+      ],
+      "discount_pct": 10,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": 20000,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [
+        "carniceria",
+        "frutas_verduras",
+        "huevos",
+        "fiambreria"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Jubilados: 5% más con tope de $5.000."
+    },
+    {
+      "id": "carrefour-todos-jue-10-online",
+      "chain": "carrefour",
+      "entity": "todos",
+      "payment": "Cualquier medio de pago, en un pago",
+      "days": [
+        "jueves"
+      ],
+      "discount_pct": 10,
+      "installments": null,
+      "applies_to": [],
+      "cap_amount": 8000,
+      "cap_period": "semana",
+      "min_purchase": null,
+      "channel": "online",
+      "requires": null,
+      "excludes": [
+        "carniceria"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Solo web y app de Carrefour. Acumulable."
+    },
+    {
+      "id": "carrefour-cbanco-finde-3cuotas",
+      "chain": "carrefour",
+      "entity": "carrefourbanco",
+      "payment": "Tarjeta de crédito de Carrefour Banco",
+      "days": [
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 0,
+      "installments": 3,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Toda la compra. No acumulable."
+    },
+    {
+      "id": "carrefour-mercadopago-3cuotas",
+      "chain": "carrefour",
+      "entity": "mercadopago",
+      "payment": "Tarjeta de crédito Mercado Pago, pagando con QR de Mercado Pago",
+      "days": [
+        "lunes",
+        "martes",
+        "miercoles",
+        "jueves",
+        "viernes",
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 0,
+      "installments": 3,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": 150000,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": null
+    },
+    {
+      "id": "carrefour-naranjax-4cuotas",
+      "chain": "carrefour",
+      "entity": "naranjax",
+      "payment": "Tarjeta de crédito Naranja X (no Naranja Visa, Mastercard ni Amex)",
+      "days": [
+        "lunes",
+        "martes",
+        "miercoles",
+        "jueves",
+        "viernes",
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 0,
+      "installments": 4,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Tiendas de AMBA y algunas provincias."
+    }
+  ]
+}
