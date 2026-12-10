@@ -14,7 +14,7 @@ import { DISH_PHOTOS } from '../dishes';
 import { buyAmount, persons, portions, useAmount } from '../format';
 import { MacrosCard } from '../MacrosCard';
 import { colors, fonts } from '../theme';
-import { Chip, Photo, PrimaryButton, RoundButton } from '../ui';
+import { BackButton, Chip, Photo, PrimaryButton } from '../ui';
 
 export function RecipeScreen({
   dish,
@@ -55,7 +55,6 @@ export function RecipeScreen({
   // La lista de ingredientes está cerrada cuando el modelo empezó con los pasos.
   const ingredientsReady = done || recipe.steps !== undefined;
   const toBuy = ingredients.filter((i) => !have.has(i.name)).length;
-  const kcal = nutrition ? Math.round(nutrition.per_serving.kcal) : null;
   // Una tarta entera rinde 4 aunque coma uno: lo que sobra queda para otra comida.
   const leftover = done && recipe.people ? Math.max(0, (recipe.servings ?? 0) - recipe.people) : 0;
   return (
@@ -73,32 +72,24 @@ export function RecipeScreen({
           )}
           {!photoLoaded && preview == null && (
             <View style={styles.photoWait}>
-              <ActivityIndicator color={colors.orangeText} />
+              <ActivityIndicator color={colors.muted} />
             </View>
           )}
           <View style={styles.heroTop}>
-            <RoundButton label="Volver" glyph="‹" onPress={onBack} />
+            <BackButton onPress={onBack} floating />
           </View>
-          {kcal != null && (
-            <View style={styles.kcalPill}>
-              <Text style={styles.kcalPillText}>
-                {kcal} kcal <Text style={styles.kcalPillSoft}>/ porción</Text>
-              </Text>
-            </View>
-          )}
         </View>
 
         <View style={styles.body}>
           <View style={{ gap: 10 }}>
             <Text style={styles.title} accessibilityRole="header">
-              {recipe.title},{' '}
-              <Text style={styles.titleSoft}>para {persons(recipe.people ?? recipe.servings ?? 1)}</Text>
+              {recipe.title}
             </Text>
             <View style={styles.chips}>
-              {!!recipe.makes && <Chip>Rinde {recipe.makes}</Chip>}
-              {leftover > 0 && <Chip>Te sobran {portions(leftover)}</Chip>}
-              {recipe.prep_minutes != null && <Chip>{recipe.prep_minutes} min</Chip>}
-              {ingredientsReady && <Chip>{ingredients.length} ingredientes</Chip>}
+              <Chip tone="white">Para {persons(recipe.people ?? recipe.servings ?? 1)}</Chip>
+              {!!recipe.makes && <Chip tone="white">Rinde {recipe.makes}</Chip>}
+              {leftover > 0 && <Chip tone="white">Te sobran {portions(leftover)}</Chip>}
+              {recipe.prep_minutes != null && <Chip tone="white">{recipe.prep_minutes} min</Chip>}
               <Chip tone="green">Versión más sana</Chip>
             </View>
             {done && (
@@ -115,13 +106,13 @@ export function RecipeScreen({
                 ]}
               >
                 <Text style={[styles.ateText, eaten && styles.ateTextDone]}>
-                  {eaten ? '✓ Anotada en tu historial de hoy' : '+ Hoy comí esto'}
+                  {eaten ? 'Anotada en tu historial de hoy' : 'Hoy comí esto'}
                 </Text>
               </Pressable>
             )}
             {!done && (
               <View style={styles.writing}>
-                <ActivityIndicator size="small" color={colors.orangeText} />
+                <ActivityIndicator size="small" color={colors.muted} />
                 <Text style={styles.hint}>
                   {ingredients.length === 0
                     ? 'Pensando la receta…'
@@ -136,7 +127,7 @@ export function RecipeScreen({
           {nutrition ? (
             <MacrosCard data={nutrition} />
           ) : (
-            nutritionLoading && <ActivityIndicator color={colors.orangeText} />
+            nutritionLoading && <ActivityIndicator color={colors.muted} />
           )}
 
           {changes.length > 0 && (
@@ -146,7 +137,7 @@ export function RecipeScreen({
               </Text>
               {changes.map((c) => (
                 <View key={c} style={styles.bulletRow}>
-                  <Text style={styles.check}>✓</Text>
+                  <View style={styles.check} />
                   <Text style={styles.bulletText}>{c}</Text>
                 </View>
               ))}
@@ -163,7 +154,8 @@ export function RecipeScreen({
                   ? 'Tocá lo que ya tenés en casa y no lo sumamos a la compra.'
                   : 'Llegando…'}
               </Text>
-              {ingredients.map((i) => {
+              <View style={styles.list}>
+              {ingredients.map((i, idx) => {
                 const owned = have.has(i.name);
                 const used = useAmount(i);
                 const buy = buyAmount(i);
@@ -175,28 +167,29 @@ export function RecipeScreen({
                     accessibilityLabel={`${i.name}: usás ${used}, comprás ${buy}. Ya lo tengo`}
                     onPress={() => onToggleHave(i.name)}
                     disabled={!ingredientsReady}
-                    style={styles.ingRow}
+                    style={[styles.ingRow, idx > 0 && styles.ingDivider]}
                   >
                     {owned ? (
                       <View style={styles.photoOff} />
                     ) : (
-                      <Photo uri={productImageUrl(i.name)} size={44} label={i.name} />
+                      <Photo uri={productImageUrl(i.name)} size={46} label={i.name} />
                     )}
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={[styles.ingName, owned && styles.owned]}>{i.name}</Text>
                       <Text style={styles.ingQty}>
-                        Usás {used}
-                        {owned ? '' : ` · Comprás ${buy}`}
+                        Usás <Text style={owned ? undefined : styles.qtyStrong}>{used}</Text>
+                        {owned ? '' : ` · comprás ${buy}`}
                       </Text>
                     </View>
                     <View style={[styles.have, owned && styles.haveOn]}>
                       <Text style={[styles.haveText, owned && styles.haveTextOn]}>
-                        {owned ? '✓ Ya lo tengo' : 'Ya lo tengo'}
+                        Ya lo tengo
                       </Text>
                     </View>
                   </Pressable>
                 );
               })}
+              </View>
             </View>
           )}
           {steps.length > 0 && (
@@ -206,7 +199,9 @@ export function RecipeScreen({
               </Text>
               {steps.map((s, idx) => (
                 <View key={idx} style={styles.stepRow}>
-                  <Text style={styles.stepNum}>{idx + 1}</Text>
+                  <View style={styles.stepNum}>
+                    <Text style={styles.stepNumText}>{idx + 1}</Text>
+                  </View>
                   <Text style={styles.bulletText}>{s}</Text>
                 </View>
               ))}
@@ -238,19 +233,17 @@ const styles = StyleSheet.create({
     minHeight: 40,
     justifyContent: 'center',
     paddingHorizontal: 14,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.orangeBorder,
-    backgroundColor: colors.orangeSoft,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
   },
   ateBtnDone: { borderColor: colors.greenSoft, backgroundColor: colors.greenSoft },
-  ateText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.orangeText },
+  ateText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
   ateTextDone: { color: colors.green },
-  screen: { flex: 1, backgroundColor: colors.card },
+  screen: { flex: 1, backgroundColor: colors.bg },
   hero: {
     height: 320,
-    backgroundColor: colors.tile,
-    justifyContent: 'space-between',
+    backgroundColor: colors.card,
     overflow: 'hidden',
   },
   photoWait: {
@@ -263,103 +256,90 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroTop: { paddingTop: 56, paddingHorizontal: 16, flexDirection: 'row' },
-  kcalPill: {
-    alignSelf: 'flex-end',
-    margin: 16,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+  body: {
+    marginTop: -24,
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    gap: 24,
   },
-  kcalPillText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ink },
-  kcalPillSoft: { fontFamily: fonts.regular, color: colors.muted },
-  body: { paddingHorizontal: 24, paddingTop: 22, gap: 22 },
   title: {
-    fontFamily: fonts.bold,
-    fontSize: 28,
-    lineHeight: 34,
-    letterSpacing: -0.5,
+    fontFamily: fonts.displayHeavy,
+    fontSize: 38,
+    lineHeight: 40,
     color: colors.ink,
   },
-  titleSoft: { color: colors.faint },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   h2: {
-    fontFamily: fonts.bold,
-    fontSize: 20,
-    letterSpacing: -0.3,
+    fontFamily: fonts.displayHeavy,
+    fontSize: 28,
+    lineHeight: 32,
     color: colors.ink,
-    marginBottom: 4,
+    marginBottom: 2,
   },
-  bulletRow: { flexDirection: 'row', gap: 10 },
-  check: { fontFamily: fonts.semibold, fontSize: 14, color: '#3F8A4C', lineHeight: 20 },
+  bulletRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  check: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.greenDot,
+    marginTop: 7,
+  },
   bulletText: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#3A322C',
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.ink,
   },
+  list: { backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 12, marginTop: 8 },
   ingRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-    gap: 10,
-    minHeight: 46,
+    gap: 12,
+    minHeight: 56,
   },
-  ingName: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
-  ingQty: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted },
-  buyQty: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  ingDivider: { borderTopWidth: 1, borderTopColor: colors.line },
+  ingName: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
+  ingQty: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
+  qtyStrong: { fontFamily: fonts.semibold, color: colors.ink },
   owned: { color: colors.faint, textDecorationLine: 'line-through' },
   writing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  hint: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginBottom: 4 },
+  hint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
   have: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  haveOn: { backgroundColor: colors.greenSoft, borderColor: colors.greenSoft },
-  haveText: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
-  haveTextOn: { color: colors.green },
-  photoOff: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.chip },
-  box: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
+    borderRadius: 10,
     borderWidth: 1.5,
     borderColor: colors.border,
+    paddingHorizontal: 10,
+    minHeight: 36,
+    justifyContent: 'center',
+  },
+  haveOn: { backgroundColor: colors.greenSoft, borderColor: colors.greenSoft },
+  haveText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ink },
+  haveTextOn: { color: colors.green },
+  photoOff: { width: 46, height: 46, borderRadius: 10, backgroundColor: colors.chip },
+  stepRow: { flexDirection: 'row', gap: 12 },
+  stepNum: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  boxOn: { backgroundColor: colors.greenDot, borderColor: colors.greenDot },
-  boxCheck: { color: '#FFFFFF', fontFamily: fonts.semibold, fontSize: 13, lineHeight: 16 },
-  stepRow: { flexDirection: 'row', gap: 12 },
-  stepNum: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.chip,
-    textAlign: 'center',
-    lineHeight: 24,
-    fontFamily: fonts.semibold,
-    fontSize: 12,
-    color: colors.orangeText,
-    overflow: 'hidden',
-  },
+  stepNumText: { fontFamily: fonts.displayHeavy, fontSize: 17, color: colors.ink },
   footer: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 24,
-    paddingTop: 14,
+    paddingHorizontal: 20,
+    paddingTop: 12,
     paddingBottom: 30,
-    backgroundColor: colors.card,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
+    backgroundColor: colors.bg,
   },
 });

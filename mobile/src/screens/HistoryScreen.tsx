@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { dishImageUrl } from '../api';
 import { byDay, dayLabel, localDay, type Meal } from '../history';
 import { colors, fonts } from '../theme';
-import { Photo, RoundButton } from '../ui';
+import { BackButton, Photo } from '../ui';
 
 const round = (n: number) => Math.round(n).toLocaleString('es-AR');
 
@@ -59,7 +59,8 @@ function MealRow({
         hitSlop={8}
         style={styles.remove}
       >
-        <Text style={styles.removeGlyph}>×</Text>
+        <View style={[styles.xBar, { transform: [{ rotate: '45deg' }] }]} />
+        <View style={[styles.xBar, { transform: [{ rotate: '-45deg' }] }]} />
       </Pressable>
     </View>
   );
@@ -83,7 +84,7 @@ export function HistoryScreen({
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={{ flexDirection: 'row' }}>
-        <RoundButton label="Volver" glyph="‹" onPress={onBack} />
+        <BackButton onPress={onBack} />
       </View>
 
       <View style={{ gap: 6 }}>
@@ -133,25 +134,30 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingTop: 56, paddingHorizontal: 20, paddingBottom: 48, gap: 18 },
   title: {
-    fontFamily: fonts.bold,
-    fontSize: 28,
-    lineHeight: 34,
-    letterSpacing: -0.5,
+    fontFamily: fonts.displayHeavy,
+    fontSize: 42,
+    lineHeight: 44,
     color: colors.ink,
   },
-  sub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
-  empty: { backgroundColor: colors.card, borderRadius: 20, padding: 18 },
+  sub: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted },
+  empty: { backgroundColor: colors.card, borderRadius: 16, padding: 18 },
   emptyText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
   dayHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  day: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
-  dayTotals: { fontFamily: fonts.medium, fontSize: 12, color: colors.green },
-  card: { backgroundColor: colors.card, borderRadius: 20, paddingHorizontal: 14 },
+  day: { fontFamily: fonts.displayHeavy, fontSize: 22, lineHeight: 26, color: colors.ink },
+  dayTotals: { fontFamily: fonts.semibold, fontSize: 13, color: colors.green },
+  card: { backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 12 },
   divider: { borderTopWidth: 1, borderTopColor: colors.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  mealTitle: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
-  mealSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-  remove: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  removeGlyph: { fontSize: 20, color: colors.faint, fontFamily: fonts.medium },
-  foot: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 16, color: colors.muted },
+  mealTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
+  mealSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
+  remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  xBar: {
+    position: 'absolute',
+    width: 14,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: colors.faint,
+  },
+  foot: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.muted },
 });

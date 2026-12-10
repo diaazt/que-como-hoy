@@ -152,7 +152,6 @@ function BankPicker({
                       style={[styles.pill, on && styles.pillOn]}
                     >
                       <Text style={[styles.pillText, on && styles.pillTextOn]}>
-                        {on ? '✓ ' : ''}
                         {e.name}
                       </Text>
                     </Pressable>
@@ -242,7 +241,7 @@ export function PromosCard({ lists, have }: { lists: ChainShoppingList[]; have: 
       </View>
 
       {error && <Text style={styles.error}>{error}</Text>}
-      {!data && !error && <ActivityIndicator color={colors.orangeText} />}
+      {!data && !error && <ActivityIndicator color={colors.muted} />}
 
       {data && (
         <>
@@ -304,32 +303,41 @@ export function PromosCard({ lists, have }: { lists: ChainShoppingList[]; have: 
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 22,
-    padding: 18,
+    borderRadius: 16,
+    padding: 16,
     gap: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
   },
-  title: { fontFamily: fonts.bold, fontSize: 20, color: colors.ink, letterSpacing: -0.3 },
+  title: { fontFamily: fonts.displayHeavy, fontSize: 28, lineHeight: 32, color: colors.ink },
   group: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
-  detail: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
-  link: { fontFamily: fonts.semibold, fontSize: 14, color: colors.orangeText },
+  detail: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
+  link: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: colors.ink,
+    textDecorationLine: 'underline',
+  },
   error: { fontFamily: fonts.regular, color: colors.error },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   days: { flexDirection: 'row', gap: 8 },
   day: {
-    width: 86,
-    paddingVertical: 10,
+    width: 92,
+    paddingVertical: 8,
     paddingHorizontal: 8,
-    borderRadius: 16,
-    backgroundColor: colors.chip,
+    borderRadius: 10,
+    backgroundColor: colors.bg,
     alignItems: 'center',
-    gap: 2,
+    gap: 1,
   },
-  dayOn: { backgroundColor: colors.orange },
+  dayOn: { backgroundColor: colors.tag },
   dayName: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ink },
-  dayTotal: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
-  dayChain: { fontFamily: fonts.regular, fontSize: 11, color: colors.muted },
+  dayTotal: {
+    fontFamily: fonts.displayHeavy,
+    fontSize: 22,
+    lineHeight: 26,
+    color: colors.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  dayChain: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
   dayTextOn: { color: colors.ink },
   chainRow: {
     paddingVertical: 12,
@@ -338,18 +346,24 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   chainTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  chain: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
+  chain: { fontFamily: fonts.semibold, fontSize: 17, color: colors.ink },
   strike: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: 13,
     color: colors.faint,
     textDecorationLine: 'line-through',
   },
-  total: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
+  total: {
+    fontFamily: fonts.displayHeavy,
+    fontSize: 24,
+    lineHeight: 28,
+    color: colors.ink,
+    fontVariant: ['tabular-nums'],
+  },
   saving: { fontFamily: fonts.semibold, fontSize: 14, color: colors.green },
   savingSoft: { fontFamily: fonts.regular, color: colors.green },
-  missed: { fontFamily: fonts.regular, fontSize: 13, color: colors.orangeText },
-  disclaimer: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 15, color: colors.faint },
+  missed: { fontFamily: fonts.regular, fontSize: 13, color: colors.ink },
+  disclaimer: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.muted },
   modal: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -357,17 +371,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 32,
   },
-  modalTitle: { fontFamily: fonts.bold, fontSize: 24, color: colors.ink, marginBottom: 4 },
+  modalTitle: {
+    fontFamily: fonts.displayHeavy,
+    fontSize: 34,
+    lineHeight: 38,
+    color: colors.ink,
+    marginBottom: 4,
+  },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 999,
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 10,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  pillOn: { backgroundColor: colors.orangeSoft, borderColor: colors.orange },
-  pillText: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
-  pillTextOn: { color: colors.orangeText },
+  pillOn: { backgroundColor: colors.ink },
+  pillText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  pillTextOn: { color: colors.card },
 });

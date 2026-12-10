@@ -5,7 +5,7 @@ import type { ChainShoppingList, Mode, ShoppingItem, ShoppingResponse, StoreInfo
 import { productImageUrl } from './api';
 import { cheapestSplit } from './cheapestSplit';
 import { colors, decimal, fonts, money } from './theme';
-import { Chip, HealthDots, Photo } from './ui';
+import { Chip, HealthDots, Photo, PriceTag } from './ui';
 
 /** Los modos del backend más "lo más rata": cada cosa en el súper donde está más barata. */
 type View_ = Mode | 'split';
@@ -92,7 +92,7 @@ function ItemRow({ item }: { item: ShoppingItem }) {
               {item.exact_quantity ? '' : ' (revisar cantidad)'}
             </Text>
           </View>
-          <Text style={styles.cost}>{money(item.cost)}</Text>
+          <PriceTag value={item.cost} size="sm" />
         </View>
         <View style={styles.badges}>
           <HealthDots score={item.health_score} />
@@ -120,21 +120,59 @@ function openMaps(store: StoreInfo) {
   );
 }
 
-function MapLink({ store }: { store: StoreInfo }) {
-  if (store.online) return null;
+const distance = (km: number) => (km < 1 ? `${Math.round(km * 10) * 100} m` : `${decimal(km)} km`);
+
+/** Dirección y distancia de la sucursal (o "Precio online"). */
+function StoreLine({ store }: { store: StoreInfo }) {
+  if (store.online) return <Text style={styles.store}>Precio online</Text>;
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={`Cómo llegar a ${store.chain_name}, ${store.address}`}
-      onPress={() => openMaps(store)}
-      style={styles.mapLink}
-      hitSlop={6}
-    >
-      <Text style={styles.mapText}>
-        {store.address} · {decimal(store.distance_km)} km
-      </Text>
-      <Text style={styles.mapGo}>Cómo llegar ↗</Text>
-    </Pressable>
+    <Text style={styles.store} numberOfLines={1}>
+      {store.address} · {distance(store.distance_km)}
+    </Text>
+  );
+}
+
+/** Pie de la tarjeta: abrir/cerrar los productos y "cómo llegar". */
+function CardFoot({
+  store,
+  count,
+  open,
+  onToggle,
+}: {
+  store: StoreInfo;
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <View style={styles.cardFoot}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        hitSlop={8}
+        style={styles.footBtn}
+      >
+        <Text style={styles.footText}>
+          {open
+            ? 'Ocultar productos'
+            : count === 1
+              ? 'Ver el producto'
+              : `Ver los ${count} productos`}
+        </Text>
+      </Pressable>
+      {!store.online && (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Cómo llegar a ${store.chain_name}, ${store.address}`}
+          onPress={() => openMaps(store)}
+          hitSlop={8}
+          style={styles.footBtn}
+        >
+          <Text style={styles.mapGo}>Cómo llegar</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -148,13 +186,12 @@ function SplitView({ lists, have }: { lists: ChainShoppingList[]; have: Set<stri
   const n = split.stops.length;
   return (
     <View style={{ gap: 12 }}>
-      <View style={[styles.card, styles.cardBest]}>
-        <Text style={styles.tag}>Lo más rata posible</Text>
+      <View style={styles.card}>
         <View style={styles.cardHeader}>
           <Text style={[styles.chain, { flex: 1 }]}>
             {n === 1 ? 'Todo en un solo súper' : `Repartido en ${n} súpers`}
           </Text>
-          <Text style={styles.total}>{money(split.total)}</Text>
+          <PriceTag value={split.total} label="Lo más rata" highlight />
         </View>
         {split.bestSingle && (
           <Text style={split.savings >= 1 ? styles.saving : styles.store}>
@@ -176,28 +213,22 @@ function SplitView({ lists, have }: { lists: ChainShoppingList[]; have: Set<stri
         const count = stop.items.length;
         return (
           <View key={id} style={styles.card}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
-              onPress={() => setOpenId(open ? null : id)}
-              style={styles.cardHeader}
-            >
-              <View style={{ flex: 1, gap: 4 }}>
+            <View style={styles.cardHeader}>
+              <View style={{ flex: 1, gap: 3 }}>
                 <Text style={styles.chain}>{stop.store.chain_name}</Text>
-                <Text style={styles.store} numberOfLines={open ? undefined : 1}>
-                  {count === 1 ? '1 producto' : `${count} productos`}:{' '}
+                <StoreLine store={stop.store} />
+                <Text style={styles.detail} numberOfLines={open ? undefined : 2}>
                   {stop.items.map((i) => i.ingredient).join(', ')}
                 </Text>
-                {stop.store.online && (
-                  <View style={styles.badges}>
-                    <Chip tone="online">Precio online</Chip>
-                  </View>
-                )}
               </View>
-              <Text style={styles.total}>{money(stop.total)}</Text>
-              <Text style={[styles.chevron, open && styles.chevronOpen]}>⌄</Text>
-            </Pressable>
-            <MapLink store={stop.store} />
+              <PriceTag value={stop.total} />
+            </View>
+            <CardFoot
+              store={stop.store}
+              count={count}
+              open={open}
+              onToggle={() => setOpenId(open ? null : id)}
+            />
             {open && (
               <View style={{ marginTop: 4 }}>
                 {stop.items.map((item) => (
@@ -219,41 +250,32 @@ function ChainCard({
   onToggle,
 }: {
   list: ChainShoppingList;
-  /** "Recomendado" para la primera según el orden elegido. */
+  /** Etiqueta amarilla para la primera según el orden elegido ("el más barato"). */
   tag: string | null;
   open: boolean;
   onToggle: () => void;
 }) {
   const store = list.store;
   return (
-    <View style={[styles.card, tag != null && styles.cardBest]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityHint={open ? 'Cierra la lista' : 'Muestra los productos'}
-        onPress={onToggle}
-        style={styles.cardHeader}
-      >
-        <View style={{ flex: 1, gap: 4 }}>
-          {tag != null && <Text style={styles.tag}>{tag}</Text>}
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={{ flex: 1, gap: 3 }}>
           <Text style={styles.chain}>{store.chain_name}</Text>
-          <View style={styles.badges}>
+          <StoreLine store={store} />
+          <View style={[styles.badges, { marginTop: 4 }]}>
+            <HealthPill value={list.avg_health} />
             {list.missing.length > 0 && (
               <Chip tone="warn">
                 {list.missing.length === 1 ? 'Falta 1' : `Faltan ${list.missing.length}`}
               </Chip>
             )}
             {usesOtherStore(list) && <Chip tone="orange">Otra sucursal</Chip>}
-            {usesOnline(list) && <Chip tone="online">Precio online</Chip>}
+            {usesOnline(list) && !store.online && <Chip tone="online">Precio online</Chip>}
           </View>
         </View>
-        <View style={{ alignItems: 'flex-end', gap: 6 }}>
-          <Text style={styles.total}>{money(list.total)}</Text>
-          <HealthPill value={list.avg_health} />
-        </View>
-        <Text style={[styles.chevron, open && styles.chevronOpen]}>⌄</Text>
-      </Pressable>
-      <MapLink store={store} />
+        <PriceTag value={list.total} label={tag ?? undefined} highlight={tag != null} />
+      </View>
+      <CardFoot store={store} count={list.items.length} open={open} onToggle={onToggle} />
       {open && (
         <View style={{ marginTop: 4 }}>
           {list.items.map((item) => (
@@ -299,7 +321,7 @@ export function ShoppingLists({
           style={styles.sortBtn}
         >
           <Text style={styles.sortText}>
-            Ordenar: <Text style={styles.sortValue}>{current.label}</Text> ⌄
+            Ordenar: <Text style={styles.sortValue}>{current.label}</Text>
           </Text>
         </Pressable>
       </View>
@@ -327,7 +349,7 @@ export function ShoppingLists({
                   </Text>
                   <Text style={styles.sortItemHint}>{m.hint}</Text>
                 </View>
-                {active && <Text style={styles.sortCheck}>✓</Text>}
+                {active && <View style={styles.sortDot} />}
               </Pressable>
             );
           })}
@@ -344,7 +366,7 @@ export function ShoppingLists({
           <ChainCard
             key={id}
             list={list}
-            tag={idx === 0 && complete ? `Recomendado · ${current.tag}` : null}
+            tag={idx === 0 && complete ? current.tag : null}
             open={openId === id}
             onToggle={() => setOpenId(openId === id ? null : id)}
           />
@@ -361,74 +383,54 @@ export function ShoppingLists({
 
 const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  count: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted },
+  count: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
   sortBtn: {
     backgroundColor: colors.card,
-    borderRadius: 999,
-    paddingHorizontal: 14,
+    borderRadius: 10,
+    paddingHorizontal: 12,
     minHeight: 40,
     justifyContent: 'center',
   },
-  sortText: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted },
+  sortText: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
   sortValue: { fontFamily: fonts.semibold, color: colors.ink },
-  sortMenu: { backgroundColor: colors.card, borderRadius: 18, padding: 6 },
+  sortMenu: { backgroundColor: colors.card, borderRadius: 14, padding: 6 },
   sortItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     minHeight: 48,
   },
   sortItemText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
-  sortItemActive: { color: colors.orangeText },
-  sortItemHint: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: 2 },
-  sortCheck: { fontFamily: fonts.bold, fontSize: 16, color: colors.orangeText },
-  card: { backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 8 },
-  cardBest: { borderWidth: 1.5, borderColor: colors.orange },
-  chevron: { fontSize: 20, color: colors.muted, marginLeft: 4, marginTop: -4 },
-  chevronOpen: { transform: [{ rotate: '180deg' }], marginTop: 4 },
-  total: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, color: colors.ink },
-  mapLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  mapText: { flex: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-  mapGo: { fontFamily: fonts.semibold, fontSize: 12, color: colors.orangeText },
-  segment: {
+  sortItemActive: { fontFamily: fonts.bold },
+  sortItemHint: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginTop: 2 },
+  sortDot: { width: 12, height: 12, borderRadius: 3, backgroundColor: colors.tag },
+  card: { backgroundColor: colors.card, borderRadius: 16, padding: 16, paddingBottom: 6, gap: 10 },
+  cardHeader: {
     flexDirection: 'row',
-    gap: 4,
-    backgroundColor: colors.segment,
-    borderRadius: 14,
-    padding: 4,
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
   },
-  segBtn: {
-    flex: 1,
-    height: 44,
-    borderRadius: 11,
+  cardFoot: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
-  segActive: { backgroundColor: colors.orange },
-  segText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.muted },
-  segTextActive: { color: colors.ink },
-  best: { backgroundColor: colors.card, borderRadius: 22, padding: 18, gap: 8 },
-  row: {
-    backgroundColor: colors.card,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  tag: {
+  footBtn: { minHeight: 44, justifyContent: 'center' },
+  footText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  mapGo: {
     fontFamily: fonts.semibold,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: colors.orangeText,
+    fontSize: 14,
+    color: colors.ink,
+    textDecorationLine: 'underline',
   },
-  bestChain: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 26, color: colors.ink },
-  bestTotal: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 26, color: colors.ink },
-  chain: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
-  rowTotal: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 22, color: colors.ink },
-  store: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+  chain: { fontFamily: fonts.semibold, fontSize: 18, color: colors.ink },
+  store: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
+  detail: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
   item: {
     flexDirection: 'row',
     paddingVertical: 11,
@@ -436,13 +438,10 @@ const styles = StyleSheet.create({
     borderTopColor: colors.line,
     gap: 12,
   },
-  itemTop: { flexDirection: 'row', gap: 10 },
-  product: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
-  detail: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-  cost: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  itemTop: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  product: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  saving: { fontFamily: fonts.semibold, fontSize: 13, color: colors.green },
-  missing: { fontFamily: fonts.regular, fontSize: 12, color: colors.warn, marginTop: 6 },
-  h2: { fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.3, color: colors.ink },
-  foot: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 16, color: colors.muted },
+  saving: { fontFamily: fonts.semibold, fontSize: 14, color: colors.green },
+  missing: { fontFamily: fonts.regular, fontSize: 13, color: colors.warn, marginTop: 6 },
+  foot: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17, color: colors.muted },
 });
