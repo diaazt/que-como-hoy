@@ -30,10 +30,20 @@ export interface Recipe {
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000';
 
+/** Clave de la app (APP_API_KEY del backend). Vacía si el backend no la pide. */
+const APP_KEY = process.env.EXPO_PUBLIC_APP_KEY ?? '';
+
+/** Headers para cada pedido al backend, con la clave de la app si hay. */
+export const apiHeaders = (extra: Record<string, string> = {}): Record<string, string> =>
+  APP_KEY ? { ...extra, 'X-App-Key': APP_KEY } : extra;
+
+/** Las fotos las baja el componente Image, que no manda headers en la web: va en la URL. */
+const keyParam = () => (APP_KEY ? `&key=${encodeURIComponent(APP_KEY)}` : '');
+
 export async function fetchRecipe(dish: string, people: number): Promise<Recipe> {
   const resp = await fetch(`${API_URL}/recipes`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: apiHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ dish, people }),
   });
   if (!resp.ok) {
@@ -45,12 +55,13 @@ export async function fetchRecipe(dish: string, people: number): Promise<Recipe>
 
 /** Foto del plato (la genera el servidor la primera vez, ~6 s). */
 export const dishImageUrl = (dish: string) =>
-  `${API_URL}/dish-image?dish=${encodeURIComponent(dish.trim())}`;
+  `${API_URL}/dish-image?dish=${encodeURIComponent(dish.trim())}${keyParam()}`;
 
 /** Foto del producto: la del envase si se conoce, si no la del ingrediente. */
 export const productImageUrl = (ingredient: string, ean?: string) =>
   `${API_URL}/product-image?ingredient=${encodeURIComponent(ingredient)}` +
-  (ean ? `&ean=${encodeURIComponent(ean)}` : '');
+  (ean ? `&ean=${encodeURIComponent(ean)}` : '') +
+  keyParam();
 
 /** Receta a medio escribir: lo que ya llegó del servidor. */
 export type RecipeDraft = Partial<Recipe> & { title?: string };
@@ -83,7 +94,7 @@ export async function streamRecipe(
 ): Promise<void> {
   const resp = await streamingFetch(`${API_URL}/recipes/stream`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+    headers: apiHeaders({ 'Content-Type': 'application/json', Accept: 'application/x-ndjson' }),
     body: JSON.stringify({ dish, people }),
   });
   if (!resp.ok) {
@@ -186,7 +197,7 @@ export async function streamShoppingLists(
 ): Promise<void> {
   const resp = await streamingFetch(`${API_URL}/shopping-list/stream`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+    headers: apiHeaders({ 'Content-Type': 'application/json', Accept: 'application/x-ndjson' }),
     body: JSON.stringify({ recipe, ...(coords ?? {}) }),
   });
   if (!resp.ok) {
@@ -233,7 +244,7 @@ export interface NutritionResponse {
 export async function fetchNutrition(recipe: Recipe): Promise<NutritionResponse> {
   const resp = await fetch(`${API_URL}/nutrition`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: apiHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ recipe }),
   });
   if (!resp.ok) {

@@ -44,7 +44,11 @@ def test_unknown_ingredient_has_no_seed():
 def off_transport(has_photo: bool):
     def handler(request: httpx.Request) -> httpx.Response:
         if "api/v2/product" in request.url.path:
-            product = {"image_front_url": "https://images.example/front.jpg"} if has_photo else {}
+            product = (
+                {"image_front_url": "https://images.openfoodfacts.org/front.jpg"}
+                if has_photo
+                else {}
+            )
             return httpx.Response(200, json={"status": 1, "product": product})
         return httpx.Response(200, content=jpeg(), headers={"content-type": "image/jpeg"})
 

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { API_URL, type ChainShoppingList } from './api';
+import { API_URL, apiHeaders, type ChainShoppingList } from './api';
 
 export interface PromoEntity {
   slug: string;
@@ -66,7 +66,7 @@ export interface PromoResponse {
 }
 
 export async function fetchEntities(): Promise<PromoEntity[]> {
-  const resp = await fetch(`${API_URL}/promos/entities`);
+  const resp = await fetch(`${API_URL}/promos/entities`, { headers: apiHeaders() });
   if (!resp.ok) throw new Error(`Error ${resp.status}`);
   return resp.json();
 }
@@ -88,7 +88,7 @@ export async function fetchPromos(
   };
   const resp = await fetch(`${API_URL}/promos/apply`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: apiHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(body),
   });
   if (!resp.ok) {

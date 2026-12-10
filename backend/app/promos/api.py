@@ -7,6 +7,7 @@ buscar productos.
 """
 
 from datetime import date, datetime, timedelta
+from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter
@@ -28,18 +29,22 @@ DISCLAIMER = (
 
 
 class PromoItem(BaseModel):
-    name: str = Field(description="Producto o ingrediente, para saber si es carne, verdura, etc.")
-    cost: float = Field(ge=0)
+    name: str = Field(
+        max_length=400, description="Producto o ingrediente, para saber si es carne, verdura, etc."
+    )
+    cost: float = Field(ge=0, le=100_000_000)
 
 
 class ChainList(BaseModel):
-    chain: str
-    items: list[PromoItem]
+    chain: str = Field(max_length=40)
+    items: list[PromoItem] = Field(max_length=100)
 
 
 class PromoRequest(BaseModel):
-    lists: list[ChainList]
-    entities: list[str] = Field(default_factory=list, description="Bancos y billeteras que tenés")
+    lists: list[ChainList] = Field(max_length=20)
+    entities: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=60, description="Bancos y billeteras que tenés"
+    )
     include_conditional: bool = Field(
         default=False,
         description="Incluir promos con condiciones (Plan Sueldo, segmentos, etc.)",

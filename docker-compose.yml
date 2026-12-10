@@ -6,7 +6,8 @@ services:
       POSTGRES_PASSWORD: qch
       POSTGRES_DB: quecomohoy
     ports:
-      - "5432:5432"
+      # Solo desde tu compu: nadie de la Wi-Fi llega a la base (usuario y clave son de prueba).
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 volumes:

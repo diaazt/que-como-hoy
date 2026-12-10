@@ -15,6 +15,7 @@ import threading
 import time
 from collections import defaultdict
 from pathlib import Path
+from urllib.parse import urlparse
 
 import httpx
 import psycopg
@@ -55,6 +56,13 @@ THUMB_SIZE = 384
 OFF_URL = "https://world.openfoodfacts.org/api/v2/product/{ean}.json"
 # Open Food Facts pide identificarse; nombre genérico de la app, sin datos personales.
 OFF_HEADERS = {"User-Agent": "QueComoHoy/0.2 (app de recetas)"}
+
+# La URL de la foto viene en la respuesta de Open Food Facts: solo se baja si es de sus
+# servidores, por https y de un tamaño razonable.
+OFF_IMAGE_HOSTS = ("openfoodfacts.org", "openfoodfacts.net")
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+# Una foto de 384 px no necesita más; corta imágenes armadas para reventar la memoria.
+Image.MAX_IMAGE_PIXELS = 40_000_000
 
 _locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
 
@@ -212,12 +220,27 @@ def fetch_off_photo(http: httpx.Client, ean: str) -> bytes | None:
         return None
     product = resp.json().get("product") or {}
     url = product.get("image_front_url") or product.get("image_front_small_url")
-    if not url:
+    if not isinstance(url, str) or not _is_off_image(url):
         return None
-    img = http.get(url, headers=OFF_HEADERS)
-    if img.status_code != 200 or not img.headers.get("content-type", "").startswith("image/"):
-        return None
-    return thumbnail(img.content)
+    with http.stream("GET", url, headers=OFF_HEADERS) as img:
+        if not _is_off_image(str(img.url)):  # por si redirigió a otro lado
+            return None
+        if img.status_code != 200 or not img.headers.get("content-type", "").startswith("image/"):
+            return None
+        data = b""
+        for chunk in img.iter_bytes():
+            data += chunk
+            if len(data) > MAX_PHOTO_BYTES:
+                return None
+    return thumbnail(data)
+
+
+def _is_off_image(url: str) -> bool:
+    parts = urlparse(url)
+    host = (parts.hostname or "").lower()
+    return parts.scheme == "https" and any(
+        host == h or host.endswith("." + h) for h in OFF_IMAGE_HOSTS
+    )
 
 
 def product_photo(conn: psycopg.Connection, http: httpx.Client, ean: str) -> bytes | None:
@@ -230,7 +253,7 @@ def product_photo(conn: psycopg.Connection, http: httpx.Client, ean: str) -> byt
         return bytes(row[0]) if row[0] is not None else None
     try:
         image = fetch_off_photo(http, ean)
-    except (httpx.HTTPError, ValueError, OSError):
+    except (httpx.HTTPError, ValueError, OSError, Image.DecompressionBombError):
         # Sin conexión o respuesta rara: no se guarda, se vuelve a intentar la próxima.
         log.info("Open Food Facts no respondió para %s", ean, exc_info=True)
         return None
