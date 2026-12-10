@@ -1,5 +1,7 @@
-from typing import TypeVar
+from collections.abc import Iterator
+from typing import Any, TypeVar
 
+import jiter
 from openai import OpenAI
 from pydantic import BaseModel
 
@@ -38,6 +40,42 @@ class OpenAIProvider:
         if parsed is None:
             raise LLMError("El modelo no devolvió una respuesta válida (posible rechazo)")
         return parsed
+
+    def stream_structured(
+        self, *, system: str, user: str, schema: type[T]
+    ) -> Iterator[dict[str, Any] | T]:
+        """Igual que generate_structured, pero va devolviendo el JSON parcial.
+
+        Así la app puede mostrar el título y los ingredientes mientras el modelo
+        todavía escribe los pasos.
+        """
+        text = ""
+        with self.client.responses.stream(
+            model=self.model,
+            input=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            text_format=schema,
+            **({"reasoning": {"effort": self.reasoning_effort}} if self.reasoning_effort else {}),
+        ) as stream:
+            for event in stream:
+                if event.type != "response.output_text.delta":
+                    continue
+                text += event.delta
+                try:
+                    partial = jiter.from_json(text.encode(), partial_mode="trailing-strings")
+                except ValueError:
+                    continue
+                if isinstance(partial, dict):
+                    yield partial
+            response = stream.get_final_response()
+        if getattr(response, "status", None) == "incomplete":
+            raise LLMError("La respuesta del modelo quedó incompleta")
+        parsed = response.output_parsed
+        if parsed is None:
+            raise LLMError("El modelo no devolvió una respuesta válida (posible rechazo)")
+        yield parsed
 
 
 class OpenAIEmbedder:

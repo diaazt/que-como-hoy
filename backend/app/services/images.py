@@ -1,0 +1,233 @@
+"""Fotos de platos y productos.
+
+- Platos: generadas con IA la primera vez (~6 s, en paralelo con la receta) y guardadas.
+- Productos: la foto real del envase en Open Food Facts (base abierta, por código de
+  barras). Si no está, o es algo suelto como una cebolla, una foto del ingrediente
+  generada con IA con el mismo estilo que los platos. Las de los ingredientes más comunes
+  vienen ya hechas en app/assets/ingredients.
+"""
+
+import base64
+import io
+import logging
+import re
+import threading
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import httpx
+import psycopg
+from openai import OpenAI, RateLimitError
+from PIL import Image
+
+from app.services.recipes import dish_key
+
+log = logging.getLogger(__name__)
+
+# Cambiar si cambia el estilo, así se regeneran.
+IMAGE_VERSION = 1
+
+PROMPT = (
+    "Fotografía de comida editorial de {dish}, receta casera argentina en versión sana, "
+    "una porción servida en un plato de cerámica claro, luz natural suave, fondo crema liso, "
+    "vista a 45 grados, colores cálidos, estilo minimalista, sin texto ni manos."
+)
+
+INGREDIENT_PROMPT = (
+    "Fotografía de producto de {name} tal como se compra en un supermercado argentino, "
+    "solo, centrado, sobre fondo crema liso, luz natural suave, sombra suave, "
+    "estilo minimalista, sin texto, sin marcas ni etiquetas legibles."
+)
+
+SEED_DIR = Path(__file__).resolve().parent.parent / "assets" / "ingredients"
+THUMB_SIZE = 384
+
+OFF_URL = "https://world.openfoodfacts.org/api/v2/product/{ean}.json"
+# Open Food Facts pide identificarse; nombre genérico de la app, sin datos personales.
+OFF_HEADERS = {"User-Agent": "QueComoHoy/0.2 (app de recetas)"}
+
+_locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
+
+
+def _ensure_table(conn: psycopg.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS dish_images (
+            dish_key   text NOT NULL,
+            version    integer NOT NULL,
+            image      bytea NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            PRIMARY KEY (dish_key, version)
+        )
+        """
+    )
+    conn.commit()
+
+
+def _cached(conn: psycopg.Connection, key: str) -> bytes | None:
+    row = conn.execute(
+        "SELECT image FROM dish_images WHERE dish_key = %s AND version = %s",
+        (key, IMAGE_VERSION),
+    ).fetchone()
+    return bytes(row[0]) if row else None
+
+
+def generate_image(client: OpenAI, model: str, dish: str, prompt: str = PROMPT) -> bytes:
+    # La cuenta permite ~20 imágenes por minuto: si se pasa, espera y reintenta.
+    for attempt in range(4):
+        try:
+            return _generate(client, model, dish, prompt)
+        except RateLimitError:
+            if attempt == 3:
+                raise
+            time.sleep(4 * (attempt + 1))
+    raise AssertionError("inalcanzable")
+
+
+def _generate(client: OpenAI, model: str, dish: str, prompt: str) -> bytes:
+    resp = client.images.generate(
+        model=model,
+        prompt=prompt.format(dish=dish, name=dish),
+        size="1024x1024",
+        quality="low",
+        output_format="jpeg",
+        output_compression=75,
+    )
+    return base64.b64decode(resp.data[0].b64_json)
+
+
+def dish_image(conn: psycopg.Connection, client: OpenAI, model: str, dish: str) -> bytes:
+    """La foto del plato: de la base si ya existe, si no la genera y la guarda."""
+    key = dish_key(dish)
+    _ensure_table(conn)
+    hit = _cached(conn, key)
+    if hit is not None:
+        return hit
+    # Si la app pide la misma foto dos veces seguidas, se genera una sola.
+    with _locks[key]:
+        hit = _cached(conn, key)
+        if hit is not None:
+            return hit
+        image = generate_image(client, model, dish)
+        conn.execute(
+            "INSERT INTO dish_images (dish_key, version, image) VALUES (%s, %s, %s) "
+            "ON CONFLICT DO NOTHING",
+            (key, IMAGE_VERSION, image),
+        )
+        conn.commit()
+        return image
+
+
+def thumbnail(image: bytes, size: int = THUMB_SIZE) -> bytes:
+    """JPEG cuadrado chico: alcanza para la lista y pesa ~20 KB."""
+    img = Image.open(io.BytesIO(image)).convert("RGB")
+    side = min(img.size)
+    left, top = (img.width - side) // 2, (img.height - side) // 2
+    img = img.crop((left, top, left + side, top + side)).resize((size, size), Image.LANCZOS)
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=82, optimize=True)
+    return out.getvalue()
+
+
+def ingredient_key(name: str) -> str:
+    """'Cebolla morada (chica)' -> 'cebolla morada'. Mismo criterio que los platos."""
+    return dish_key(re.sub(r"\(.*?\)", " ", name))
+
+
+def _ensure_photo_tables(conn: psycopg.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ingredient_images (
+            ingredient_key text NOT NULL,
+            version        integer NOT NULL,
+            image          bytea NOT NULL,
+            PRIMARY KEY (ingredient_key, version)
+        );
+        -- image NULL = Open Food Facts no tiene foto: no se vuelve a preguntar.
+        CREATE TABLE IF NOT EXISTS product_photos (
+            ean        text PRIMARY KEY,
+            image      bytea,
+            checked_at timestamptz NOT NULL DEFAULT now()
+        );
+        """
+    )
+    conn.commit()
+
+
+def _seed_for(key: str) -> Path | None:
+    """Foto ya hecha para el ingrediente: 'morron rojo' -> morron-rojo.jpg o morron.jpg."""
+    words = key.split()
+    if not words:
+        return None
+    options = [key, key.removesuffix("s"), " ".join(words[:2]), words[0].removesuffix("s")]
+    for option in options:
+        path = SEED_DIR / f"{option.replace(' ', '-')}.jpg"
+        if path.exists():
+            return path
+    return None
+
+
+def ingredient_image(conn: psycopg.Connection, client: OpenAI, model: str, name: str) -> bytes:
+    key = ingredient_key(name)
+    seed = _seed_for(key)
+    if seed is not None:
+        return seed.read_bytes()
+    _ensure_photo_tables(conn)
+    query = "SELECT image FROM ingredient_images WHERE ingredient_key = %s AND version = %s"
+    row = conn.execute(query, (key, IMAGE_VERSION)).fetchone()
+    if row:
+        return bytes(row[0])
+    with _locks[f"ing:{key}"]:
+        row = conn.execute(query, (key, IMAGE_VERSION)).fetchone()
+        if row:
+            return bytes(row[0])
+        image = thumbnail(generate_image(client, model, name, prompt=INGREDIENT_PROMPT))
+        conn.execute(
+            "INSERT INTO ingredient_images (ingredient_key, version, image) VALUES (%s, %s, %s)"
+            " ON CONFLICT DO NOTHING",
+            (key, IMAGE_VERSION, image),
+        )
+        conn.commit()
+        return image
+
+
+def fetch_off_photo(http: httpx.Client, ean: str) -> bytes | None:
+    """Foto del frente del envase en Open Food Facts, o None si no la tienen."""
+    resp = http.get(
+        OFF_URL.format(ean=ean),
+        params={"fields": "image_front_small_url,image_front_url"},
+        headers=OFF_HEADERS,
+    )
+    if resp.status_code != 200:
+        return None
+    product = resp.json().get("product") or {}
+    url = product.get("image_front_url") or product.get("image_front_small_url")
+    if not url:
+        return None
+    img = http.get(url, headers=OFF_HEADERS)
+    if img.status_code != 200 or not img.headers.get("content-type", "").startswith("image/"):
+        return None
+    return thumbnail(img.content)
+
+
+def product_photo(conn: psycopg.Connection, http: httpx.Client, ean: str) -> bytes | None:
+    """La foto real del producto, consultando Open Food Facts una sola vez por código."""
+    if not re.fullmatch(r"\d{8,14}", ean):
+        return None
+    _ensure_photo_tables(conn)
+    row = conn.execute("SELECT image FROM product_photos WHERE ean = %s", (ean,)).fetchone()
+    if row:
+        return bytes(row[0]) if row[0] is not None else None
+    try:
+        image = fetch_off_photo(http, ean)
+    except (httpx.HTTPError, ValueError, OSError):
+        # Sin conexión o respuesta rara: no se guarda, se vuelve a intentar la próxima.
+        log.info("Open Food Facts no respondió para %s", ean, exc_info=True)
+        return None
+    conn.execute(
+        "INSERT INTO product_photos (ean, image) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+        (ean, image),
+    )
+    conn.commit()
+    return image

@@ -1,169 +1,214 @@
-import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
 import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useRef, useState } from 'react';
+import { BackHandler, View } from 'react-native';
 
 import {
+  asRecipe,
   fetchNutrition,
-  fetchRecipe,
   fetchShoppingLists,
-  type Ingredient,
+  streamRecipe,
   type NutritionResponse,
   type Recipe,
+  type RecipeDraft,
   type ShoppingResponse,
 } from './src/api';
-import { MacrosCard } from './src/MacrosCard';
 import { getCoords } from './src/location';
-import { ShoppingLists } from './src/ShoppingLists';
+import { RecipeScreen } from './src/screens/RecipeScreen';
+import { SearchScreen } from './src/screens/SearchScreen';
+import { ShoppingScreen } from './src/screens/ShoppingScreen';
+import { colors } from './src/theme';
 
-function formatQuantity(i: Ingredient): string {
-  if (i.unit === 'unidad') return `${i.quantity} u.`;
-  if (i.quantity >= 1000) return `${i.quantity / 1000} ${i.unit === 'g' ? 'kg' : 'l'}`;
-  return `${i.quantity} ${i.unit}`;
-}
+type Screen = 'search' | 'recipe' | 'shopping';
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+
+  const [screen, setScreen] = useState<Screen>('search');
   const [dish, setDish] = useState('');
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [servings, setServings] = useState(1);
+  const [recipe, setRecipe] = useState<RecipeDraft | null>(null);
+  const [recipeDone, setRecipeDone] = useState(false);
+  // El plato tal cual se pidió (la foto se busca con esto apenas se toca buscar).
+  const [query, setQuery] = useState('');
+  const searchRequest = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [shopping, setShopping] = useState<ShoppingResponse | null>(null);
   const [shoppingLoading, setShoppingLoading] = useState(false);
   const [shoppingError, setShoppingError] = useState<string | null>(null);
   const [nutrition, setNutrition] = useState<NutritionResponse | null>(null);
+  const [nutritionLoading, setNutritionLoading] = useState(false);
+  // Lo que el usuario ya tiene en casa (arranca con sal, aceite, especias).
+  const [have, setHave] = useState<Set<string>>(new Set());
+  // Ingredientes que entraron en la última búsqueda de precios.
+  const [shoppingFor, setShoppingFor] = useState<Set<string>>(new Set());
+  // Solo vale la respuesta de la última búsqueda de precios.
+  const shoppingRequest = useRef(0);
 
-  async function loadShopping(r: Recipe) {
+  // Botón "atrás" de Android: vuelve una pantalla en lugar de cerrar la app.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (screen === 'shopping') setScreen('recipe');
+      else if (screen === 'recipe') setScreen('search');
+      else return false;
+      return true;
+    });
+    return () => sub.remove();
+  }, [screen]);
+
+  async function loadShopping(r: Recipe, owned: Set<string>) {
     setShoppingLoading(true);
     setShoppingError(null);
+    // El backend no busca precios de lo marcado como de alacena.
+    const request = {
+      ...r,
+      ingredients: r.ingredients.map((i) => ({ ...i, pantry_staple: owned.has(i.name) })),
+    };
+    setShoppingFor(new Set(r.ingredients.filter((i) => !owned.has(i.name)).map((i) => i.name)));
+    const id = ++shoppingRequest.current;
     try {
-      setShopping(await fetchShoppingLists(r, await getCoords()));
+      const result = await fetchShoppingLists(request, await getCoords());
+      if (id === shoppingRequest.current) setShopping(result);
     } catch (e) {
-      setShoppingError(e instanceof Error ? e.message : 'No pudimos buscar precios');
+      if (id === shoppingRequest.current) {
+        setShoppingError(e instanceof Error ? e.message : 'No pudimos buscar precios');
+      }
     } finally {
-      setShoppingLoading(false);
+      if (id === shoppingRequest.current) setShoppingLoading(false);
     }
   }
 
-  async function search() {
-    if (dish.trim().length < 2) return;
+  /** Arranca precios y macros apenas están los ingredientes, sin esperar los pasos. */
+  function startSideLoads(r: Recipe) {
+    const owned = new Set(r.ingredients.filter((i) => i.pantry_staple).map((i) => i.name));
+    setHave(owned);
+    void loadShopping(r, owned);
+    // Los macros son un extra: si fallan, la receta y la compra igual se muestran.
+    setNutritionLoading(true);
+    fetchNutrition(r)
+      .then(setNutrition)
+      .catch(() => setNutrition(null))
+      .finally(() => setNutritionLoading(false));
+  }
+
+  async function search(override?: string) {
+    const query = (override ?? dish).trim();
+    if (query.length < 2) return;
+    if (override) setDish(override);
+    const id = ++searchRequest.current;
     setLoading(true);
     setError(null);
     setShopping(null);
     setNutrition(null);
+    setHave(new Set());
+    setQuery(query);
+    setRecipe({ title: query, servings });
+    setRecipeDone(false);
+    // La pantalla de la receta aparece ya y se va llenando mientras llega.
+    setScreen('recipe');
+    let started = false;
     try {
-      const r = await fetchRecipe(dish.trim(), 2);
-      setRecipe(r);
-      void loadShopping(r);
-      // Los macros son un extra: si fallan, la receta y la compra igual se muestran.
-      fetchNutrition(r)
-        .then(setNutrition)
-        .catch(() => setNutrition(null));
+      await streamRecipe(query, servings, (event) => {
+        if (id !== searchRequest.current) return;
+        if (event.type === 'done') {
+          setRecipe(event.recipe);
+          setRecipeDone(true);
+          if (!started) startSideLoads(event.recipe);
+          started = true;
+          return;
+        }
+        setRecipe(event.recipe);
+        if (event.type === 'ingredients' && !started && event.recipe.ingredients) {
+          started = true;
+          startSideLoads({
+            title: event.recipe.title ?? query,
+            servings: event.recipe.servings ?? servings,
+            prep_minutes: event.recipe.prep_minutes ?? 0,
+            ingredients: event.recipe.ingredients,
+            steps: [],
+            healthy_changes: [],
+          });
+        }
+      });
     } catch (e) {
+      if (id !== searchRequest.current) return;
       setError(e instanceof Error ? e.message : 'Algo salió mal');
+      setScreen('search');
     } finally {
-      setLoading(false);
+      if (id === searchRequest.current) setLoading(false);
     }
   }
 
-  const toBuy = recipe?.ingredients.filter((i) => !i.pantry_staple) ?? [];
-  const pantry = recipe?.ingredients.filter((i) => i.pantry_staple) ?? [];
+  function toggleHave(name: string) {
+    setHave((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }
+
+  function goShopping() {
+    if (!recipe?.ingredients) return;
+    const full = asRecipe(recipe);
+    // Si destildó algo que no se buscó (ej. "no tengo aceite"), hay que buscar de nuevo.
+    // Lo que tildó como "ya tengo" se filtra en la app, sin esperar.
+    const missing = full.ingredients.some((i) => !have.has(i.name) && !shoppingFor.has(i.name));
+    if (missing) void loadShopping(full, have);
+    setScreen('shopping');
+  }
+
+  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
 
   return (
-    <View style={styles.screen}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style="dark" />
-      <Text style={styles.title}>¿Qué como hoy?</Text>
-      <View style={styles.searchRow}>
-        <TextInput
-          style={styles.input}
-          placeholder="Ej: tarta de pollo"
-          value={dish}
-          onChangeText={setDish}
-          onSubmitEditing={search}
-          returnKeyType="search"
+      {screen === 'search' || !recipe ? (
+        <SearchScreen
+          dish={dish}
+          onChangeDish={setDish}
+          servings={servings}
+          onChangeServings={setServings}
+          onSearch={search}
+          loading={loading}
+          error={error}
         />
-        <Pressable style={styles.button} onPress={search} disabled={loading}>
-          <Text style={styles.buttonText}>Buscar</Text>
-        </Pressable>
-      </View>
-
-      {loading && <ActivityIndicator style={{ marginTop: 24 }} />}
-      {error && <Text style={styles.error}>{error}</Text>}
-
-      {recipe && !loading && (
-        <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
-          <Text style={styles.recipeTitle}>{recipe.title}</Text>
-          <Text style={styles.meta}>
-            {recipe.servings} porciones · {recipe.prep_minutes} min
-          </Text>
-          {nutrition && <MacrosCard data={nutrition} />}
-
-          <Text style={styles.section}>Lista de compras</Text>
-          {toBuy.map((i) => (
-            <Text key={i.name} style={styles.item}>
-              • {i.name} — {formatQuantity(i)}
-            </Text>
-          ))}
-          {pantry.length > 0 && (
-            <Text style={styles.pantry}>
-              Ya tendrías en casa: {pantry.map((i) => i.name).join(', ')}
-            </Text>
-          )}
-
-          <Text style={styles.section}>Dónde comprar</Text>
-          {shoppingLoading && <ActivityIndicator />}
-          {shoppingError && <Text style={styles.error}>{shoppingError}</Text>}
-          {shopping && <ShoppingLists data={shopping} />}
-
-          <Text style={styles.section}>Paso a paso</Text>
-          {recipe.steps.map((s, idx) => (
-            <Text key={idx} style={styles.item}>
-              {idx + 1}. {s}
-            </Text>
-          ))}
-
-          <Text style={styles.section}>Qué la hace más sana</Text>
-          {recipe.healthy_changes.map((c) => (
-            <Text key={c} style={styles.item}>
-              • {c}
-            </Text>
-          ))}
-        </ScrollView>
+      ) : screen === 'recipe' ? (
+        <RecipeScreen
+          key={query}
+          dish={query}
+          recipe={recipe}
+          done={recipeDone}
+          nutrition={nutrition}
+          nutritionLoading={nutritionLoading}
+          have={have}
+          onToggleHave={toggleHave}
+          onBack={() => setScreen('search')}
+          onShop={goShopping}
+        />
+      ) : (
+        <ShoppingScreen
+          recipe={asRecipe(recipe)}
+          have={have}
+          shopping={shopping}
+          loading={shoppingLoading}
+          error={shoppingError}
+          onBack={() => setScreen('recipe')}
+          onRetry={() => void loadShopping(asRecipe(recipe), have)}
+        />
       )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fff', paddingTop: 64, paddingHorizontal: 20 },
-  title: { fontSize: 28, fontWeight: '700', marginBottom: 16 },
-  searchRow: { flexDirection: 'row', gap: 8 },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-  },
-  button: {
-    backgroundColor: '#2f7d32',
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-  },
-  buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  error: { color: '#b00020', marginTop: 16 },
-  recipeTitle: { fontSize: 22, fontWeight: '700', marginTop: 24 },
-  meta: { color: '#666', marginTop: 4 },
-  section: { fontSize: 18, fontWeight: '600', marginTop: 20, marginBottom: 8 },
-  item: { fontSize: 16, lineHeight: 24 },
-  pantry: { color: '#666', marginTop: 8 },
-});

@@ -36,6 +36,7 @@ def ing(name, qty, unit, pantry=False):
         name=name,
         quantity=qty,
         unit=unit,
+        buy_quantity=qty,
         search_query=name,
         pantry_staple=pantry,
         grams=qty,

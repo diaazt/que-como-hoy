@@ -124,6 +124,7 @@ def ing(name, name_en, grams):
         name=name,
         quantity=grams,
         unit=Unit.g,
+        buy_quantity=grams,
         search_query=name,
         pantry_staple=False,
         grams=grams,

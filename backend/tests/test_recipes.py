@@ -1,8 +1,12 @@
+import json
+import os
+
+import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app, get_llm
+from app.main import app, get_optional_conn, get_recipe_llm
 from app.schemas import Ingredient, Recipe, RecipeRequest, Unit
-from app.services.recipes import generate_recipe
+from app.services.recipes import dish_key, generate_recipe, stream_recipe
 
 FAKE_RECIPE = Recipe(
     title="Tarta de pollo liviana",
@@ -13,6 +17,7 @@ FAKE_RECIPE = Recipe(
             name="pechuga de pollo",
             quantity=400,
             unit=Unit.g,
+            buy_quantity=500,
             search_query="pechuga de pollo",
             pantry_staple=False,
             grams=400,
@@ -22,6 +27,7 @@ FAKE_RECIPE = Recipe(
             name="sal",
             quantity=5,
             unit=Unit.g,
+            buy_quantity=5,
             search_query="sal fina",
             pantry_staple=True,
             grams=5,
@@ -41,6 +47,25 @@ class FakeLLM:
         self.calls.append((system, user, schema))
         return FAKE_RECIPE
 
+    def stream_structured(self, *, system, user, schema):
+        """Simula al modelo escribiendo el JSON de a poco."""
+        self.calls.append((system, user, schema))
+        full = FAKE_RECIPE.model_dump(mode="json")
+        ing = full["ingredients"]
+        yield {"title": "Tarta de po"}
+        yield {"title": full["title"], "servings": 2, "prep_minutes": 45}
+        yield {
+            **{k: full[k] for k in ("title", "servings", "prep_minutes")},
+            "ingredients": [ing[0]],
+        }
+        yield {
+            **{k: full[k] for k in ("title", "servings", "prep_minutes")},
+            "ingredients": ing,
+            "steps": ["Cocinar"],
+        }
+        yield {**full, "healthy_changes": []}
+        yield FAKE_RECIPE
+
 
 def test_generate_recipe_passes_dish_and_servings():
     llm = FakeLLM()
@@ -52,7 +77,8 @@ def test_generate_recipe_passes_dish_and_servings():
 
 
 def test_recipes_endpoint():
-    app.dependency_overrides[get_llm] = FakeLLM
+    app.dependency_overrides[get_recipe_llm] = FakeLLM
+    app.dependency_overrides[get_optional_conn] = lambda: None
     try:
         client = TestClient(app)
         resp = client.post("/recipes", json={"dish": "tarta de pollo"})
@@ -65,3 +91,73 @@ def test_recipes_endpoint():
 
 def test_health():
     assert TestClient(app).get("/health").json() == {"status": "ok"}
+
+
+def test_dish_key_ignores_case_accents_and_spaces():
+    assert dish_key("  Tarta de POLLO ") == dish_key("tarta de pollo")
+    assert dish_key("Guiso de lentejas!") == dish_key("guiso de lentéjas")
+    assert dish_key("ñoquis") == "noquis"
+
+
+def test_default_is_one_serving():
+    assert RecipeRequest(dish="tarta de pollo").servings == 1
+
+
+DB_URL = os.environ.get("TEST_DATABASE_URL")
+
+
+@pytest.mark.skipif(not DB_URL, reason="TEST_DATABASE_URL no definida")
+def test_same_dish_comes_from_cache():
+    from app.db import connect
+
+    with connect(DB_URL) as conn:
+        conn.execute("DROP TABLE IF EXISTS recipe_cache")
+        llm = FakeLLM()
+        first = generate_recipe(llm, RecipeRequest(dish="Tarta de pollo", servings=2), conn)
+        again = generate_recipe(llm, RecipeRequest(dish="tarta de  pollo", servings=2), conn)
+        other = generate_recipe(llm, RecipeRequest(dish="tarta de pollo", servings=3), conn)
+        assert first == again == other == FAKE_RECIPE
+        assert len(llm.calls) == 2  # la segunda vino del caché; 3 porciones es otro pedido
+
+
+def test_stream_sends_only_finished_parts_and_ingredients_once():
+    events = list(stream_recipe(FakeLLM(), RecipeRequest(dish="tarta de pollo", servings=2)))
+    types = [e["type"] for e in events]
+    assert types[-1] == "done" and events[-1]["recipe"]["title"] == "Tarta de pollo liviana"
+    assert types.count("ingredients") == 1
+    ready = next(e["recipe"] for e in events if e["type"] == "ingredients")
+    assert [i["name"] for i in ready["ingredients"]] == ["pechuga de pollo", "sal"]
+    # Antes de cerrar la lista, el último ingrediente (a medio escribir) no se manda.
+    first = events[0]["recipe"]
+    assert first["title"] == "Tarta de pollo liviana" and "ingredients" not in first
+
+
+def test_stream_endpoint_is_ndjson():
+    app.dependency_overrides[get_recipe_llm] = FakeLLM
+    app.dependency_overrides[get_optional_conn] = lambda: None
+    try:
+        resp = TestClient(app).post("/recipes/stream", json={"dish": "tarta de pollo"})
+        lines = [json.loads(line) for line in resp.text.splitlines()]
+        assert resp.headers["content-type"].startswith("application/x-ndjson")
+        assert lines[-1]["type"] == "done"
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.skipif(not DB_URL, reason="TEST_DATABASE_URL no definida")
+def test_dish_image_is_generated_once(monkeypatch):
+    from app.db import connect
+    from app.services import images
+
+    calls = []
+
+    def fake_generate(client, model, dish):
+        calls.append(dish)
+        return b"\xff\xd8jpeg"
+
+    monkeypatch.setattr(images, "generate_image", fake_generate)
+    with connect(DB_URL) as conn:
+        conn.execute("DROP TABLE IF EXISTS dish_images")
+        assert images.dish_image(conn, None, "m", "Tarta de pollo") == b"\xff\xd8jpeg"
+        assert images.dish_image(conn, None, "m", "tarta de  pollo") == b"\xff\xd8jpeg"
+    assert calls == ["Tarta de pollo"]

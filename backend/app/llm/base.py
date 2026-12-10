@@ -4,7 +4,8 @@ El resto del código depende solo de esta interfaz, así se puede cambiar de pro
 (OpenAI, Anthropic, un modelo local) o usar uno falso en los tests.
 """
 
-from typing import Protocol, TypeVar
+from collections.abc import Iterator
+from typing import Any, Protocol, TypeVar
 
 from pydantic import BaseModel
 
@@ -14,6 +15,14 @@ T = TypeVar("T", bound=BaseModel)
 class LLMProvider(Protocol):
     def generate_structured(self, *, system: str, user: str, schema: type[T]) -> T:
         """Devuelve la respuesta del modelo validada contra `schema`."""
+        ...
+
+
+class StreamingLLMProvider(LLMProvider, Protocol):
+    def stream_structured(
+        self, *, system: str, user: str, schema: type[T]
+    ) -> Iterator[dict[str, Any] | T]:
+        """Va devolviendo el JSON a medio escribir (dicts) y al final el objeto validado."""
         ...
 
 
