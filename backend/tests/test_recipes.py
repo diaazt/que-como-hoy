@@ -10,7 +10,9 @@ from app.services.recipes import dish_key, generate_recipe, stream_recipe
 
 FAKE_RECIPE = Recipe(
     title="Tarta de pollo liviana",
-    servings=2,
+    people=2,
+    servings=4,
+    makes="1 tarta de 26 cm",
     prep_minutes=45,
     ingredients=[
         Ingredient(
@@ -67,12 +69,13 @@ class FakeLLM:
         yield FAKE_RECIPE
 
 
-def test_generate_recipe_passes_dish_and_servings():
+def test_generate_recipe_passes_dish_and_people():
     llm = FakeLLM()
-    recipe = generate_recipe(llm, RecipeRequest(dish="tarta de pollo", servings=3))
-    assert recipe == FAKE_RECIPE
+    recipe = generate_recipe(llm, RecipeRequest(dish="tarta de pollo", people=3))
+    assert recipe == FAKE_RECIPE.model_copy(update={"people": 3})
     _, user, schema = llm.calls[0]
-    assert "tarta de pollo" in user and "3" in user
+    assert "tarta de pollo" in user and "3 personas" in user
+    assert "Referencias para este plato" in user and "tarta" in user
     assert schema is Recipe
 
 
@@ -99,8 +102,9 @@ def test_dish_key_ignores_case_accents_and_spaces():
     assert dish_key("ñoquis") == "noquis"
 
 
-def test_default_is_one_serving():
-    assert RecipeRequest(dish="tarta de pollo").servings == 1
+def test_default_is_one_person_and_old_apps_still_work():
+    assert RecipeRequest(dish="tarta de pollo").people == 1
+    assert RecipeRequest.model_validate({"dish": "tarta", "servings": 3}).people == 3
 
 
 DB_URL = os.environ.get("TEST_DATABASE_URL")
@@ -113,15 +117,16 @@ def test_same_dish_comes_from_cache():
     with connect(DB_URL) as conn:
         conn.execute("DROP TABLE IF EXISTS recipe_cache")
         llm = FakeLLM()
-        first = generate_recipe(llm, RecipeRequest(dish="Tarta de pollo", servings=2), conn)
-        again = generate_recipe(llm, RecipeRequest(dish="tarta de  pollo", servings=2), conn)
-        other = generate_recipe(llm, RecipeRequest(dish="tarta de pollo", servings=3), conn)
-        assert first == again == other == FAKE_RECIPE
-        assert len(llm.calls) == 2  # la segunda vino del caché; 3 porciones es otro pedido
+        first = generate_recipe(llm, RecipeRequest(dish="Tarta de pollo", people=2), conn)
+        again = generate_recipe(llm, RecipeRequest(dish="tarta de  pollo", people=2), conn)
+        other = generate_recipe(llm, RecipeRequest(dish="tarta de pollo", people=3), conn)
+        assert first == again == FAKE_RECIPE
+        assert other.people == 3
+        assert len(llm.calls) == 2  # la segunda vino del caché; 3 personas es otro pedido
 
 
 def test_stream_sends_only_finished_parts_and_ingredients_once():
-    events = list(stream_recipe(FakeLLM(), RecipeRequest(dish="tarta de pollo", servings=2)))
+    events = list(stream_recipe(FakeLLM(), RecipeRequest(dish="tarta de pollo", people=2)))
     types = [e["type"] for e in events]
     assert types[-1] == "done" and events[-1]["recipe"]["title"] == "Tarta de pollo liviana"
     assert types.count("ingredients") == 1

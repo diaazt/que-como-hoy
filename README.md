@@ -161,6 +161,18 @@ la precisión de los productos aceptados, y para cada modo la precisión, el cos
 salud promedio, para ver cuánto cuesta comer más sano. Así se separan errores de búsqueda de errores
 del modelo.
 
+### Cantidades de las recetas
+
+```bash
+cd backend
+python -m app.evals.recipes --repeat 2   # solo necesita OPENAI_API_KEY
+```
+
+32 platos argentinos para 1 a 4 personas, chequeados contra cantidades reales (bife de
+300 g por persona, tortilla y tarta enteras, verduras sin fracciones). Pasó de 6 % a 95 % de
+recetas sin fallas: ver [`evals/RESULTADOS_RECETAS.md`](evals/RESULTADOS_RECETAS.md). Las
+referencias y sus fuentes están en `backend/app/cooking/cocina_ar.json`.
+
 ## Promos bancarias
 
 Muchas cadenas tienen descuentos por banco o billetera según el día (ej. 25 % los martes
