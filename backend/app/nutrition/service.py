@@ -13,6 +13,7 @@ from __future__ import annotations
 import psycopg
 from pydantic import BaseModel
 
+from app import catalog
 from app.llm.base import Embedder, LLMProvider
 from app.matching.retrieve import rrf
 from app.schemas import Ingredient, Macros, NutritionItem, NutritionResponse, Recipe
@@ -156,6 +157,19 @@ def compute_nutrition(
     ingredients = [i for i in recipe.ingredients if i.grams > 0]
     keys = [_memory_key(i) for i in ingredients]
     known = _remembered(conn, keys)
+    # Los del catálogo ya traen su alimento del USDA: ni embeddings ni modelo.
+    fixed = {
+        k: rules.fdc_id
+        for k, ing in zip(keys, ingredients, strict=True)
+        if (rules := catalog.ingredient(ing.name)) is not None and rules.fdc_id is not None
+    }
+    if fixed:
+        rows = conn.execute(
+            f"SELECT fdc_id, description, {', '.join(FIELDS)} FROM foods WHERE fdc_id = ANY(%s)",
+            (list(fixed.values()),),
+        ).fetchall()
+        by_id = {r[0]: r for r in rows}
+        known.update({k: by_id[f] for k, f in fixed.items() if f in by_id})
     chosen: list[tuple | None] = [known.get(k) for k in keys]
 
     # Solo los ingredientes que nunca se eligieron van a embeddings y al modelo.

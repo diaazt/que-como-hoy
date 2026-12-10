@@ -95,13 +95,23 @@ ingrediente.
 
 ## Cuánto se gasta en OpenAI
 
+Lo normal es nada. `backend/app/catalog` trae 35 platos con su receta escrita a mano
+(`platos.json`) y 69 ingredientes (`ingredientes.json`) con cómo buscarlos en el súper,
+qué palabras tiene que tener un producto para servir y cuáles lo descartan, su puntaje de
+salud y su alimento del USDA. Para esos platos la receta, la lista de compras, los macros y
+la foto salen de ahí y de la base, sin una sola consulta a OpenAI. Para agregar un plato
+alcanza con sumarlo a esos archivos (los tests verifican que cada ingrediente exista y
+tenga su alimento del USDA).
+
+La IA solo entra cuando alguien pide un plato que no está en el catálogo:
+
 | qué | cuándo se paga | cuándo no |
 |---|---|---|
 | receta | la primera vez que se pide un plato | mismo plato, cualquier cantidad de personas (se escala con código) |
 | productos | productos que el modelo nunca vio para ese ingrediente, en una sola ronda para todas las cadenas | todo lo ya visto, aunque cambie el precio o el día |
 | macros | ingredientes nuevos | ingredientes ya elegidos antes |
 | embeddings | búsquedas nuevas | caché en memoria |
-| fotos | la primera vez que se pide un plato (calidad `low`) | ingredientes: nunca, usan `app/assets`, Open Food Facts o nada |
+| fotos | la primera vez que se pide un plato fuera del catálogo (calidad `low`) | platos del catálogo: `app/assets/dishes` o la de su ingrediente principal; ingredientes: nunca, usan `app/assets`, Open Food Facts o nada |
 
 `app/llm/budget.py` corta todo lo nuevo cuando se pasa el tope del día
 (`DAILY_OPENAI_LIMITS`, por defecto 120 consultas de texto, 120 de embeddings y 15 fotos).

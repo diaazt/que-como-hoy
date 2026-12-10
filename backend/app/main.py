@@ -137,7 +137,9 @@ def get_dish_image(
     app lo muestra sin foto.
     """
     settings = get_settings()
-    client = OpenAI(api_key=_require_key()) if settings.ai_dish_images else None
+    # Sin clave igual salen las fotos del catálogo y las ya guardadas.
+    use_ai = settings.ai_dish_images and settings.openai_api_key
+    client = OpenAI(api_key=settings.openai_api_key) if use_ai else None
     try:
         image = dish_image(conn, client, settings.openai_image_model, dish)
     except BudgetExceeded:

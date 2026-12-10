@@ -8,6 +8,7 @@ from typing import Any
 
 import psycopg
 
+from app import catalog
 from app.cooking.reference import fix_ingredients, fix_recipe, guidance, units_to_cook
 from app.llm.base import LLMProvider, StreamingLLMProvider
 from app.schemas import Ingredient, Recipe, RecipeRequest, Unit
@@ -163,6 +164,14 @@ def _scale_makes(makes: str, old: int, new: int) -> str:
     return f"{new} {rest}"
 
 
+def from_catalog(request: RecipeRequest) -> Recipe | None:
+    """La receta del catálogo para ese plato, escalada a las personas pedidas, o None."""
+    base = catalog.dish(request.dish)
+    if base is None:
+        return None
+    return scale_recipe(base, request.dish, request.people)
+
+
 def scale_recipe(recipe: Recipe, dish: str, people: int) -> Recipe:
     """La misma receta para otra cantidad de personas, sin volver a preguntarle al modelo.
 
@@ -204,8 +213,12 @@ def generate_recipe(
 ) -> Recipe:
     """Genera la receta, o la devuelve al instante si ya se pidió el mismo plato.
 
-    El caché es opcional: si la base no responde, se genera igual.
+    Los platos del catálogo (app/catalog) salen de ahí, sin IA. El caché es opcional: si
+    la base no responde, se genera igual.
     """
+    known = from_catalog(request)
+    if known is not None:
+        return known
     key = dish_key(request.dish)
     if conn is not None:
         try:
@@ -288,6 +301,10 @@ def stream_recipe(
       está completa, para que la app empiece a buscar precios y macros sin esperar los pasos.
     - {"type": "done", "recipe": {...}}: la receta completa y validada.
     """
+    known = from_catalog(request)
+    if known is not None:
+        yield {"type": "done", "recipe": known.model_dump(mode="json")}
+        return
     key = dish_key(request.dish)
     if conn is not None:
         try:

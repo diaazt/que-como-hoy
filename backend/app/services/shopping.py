@@ -21,6 +21,7 @@ from typing import Any
 
 import psycopg
 
+from app import catalog
 from app.ingest.chains import CHAINS
 from app.ingest.web_catalog import web_store_id
 from app.llm.base import Embedder, LLMProvider
@@ -37,6 +38,8 @@ from app.schemas import (
 )
 
 log = logging.getLogger(__name__)
+
+CATALOG_CANDIDATES = 20
 
 CHAIN_NAMES = {c.slug: c.display_name for c in CHAINS}
 
@@ -203,17 +206,21 @@ def iter_shopping_lists(
     chains = request.chains or [c.slug for c in CHAINS]
     ingredients = [i for i in request.recipe.ingredients if not i.pantry_staple]
     queries = [expand_query(i.search_query or i.name) for i in ingredients]
+    # Los del catálogo se buscan por texto y se juzgan con sus reglas: sin OpenAI.
+    in_catalog = [catalog.ingredient(i.name) is not None for i in ingredients]
+    to_embed = [q for q, known in zip(queries, in_catalog, strict=True) if not known]
 
     # Los embeddings (un viaje a OpenAI) se piden mientras se buscan las sucursales.
     with ThreadPoolExecutor(max_workers=1) as pre:
         embedding_job = (
-            pre.submit(_embed_cached, embedder, queries)
-            if embedder is not None and queries
+            pre.submit(_embed_cached, embedder, to_embed)
+            if embedder is not None and to_embed
             else None
         )
         stores = nearest_stores(conn, chains, request.lat, request.lon, price_date)
         timings["sucursales"] = time.perf_counter() - t0
-        embeddings = embedding_job.result() if embedding_job else [None] * len(queries)
+        new_vectors = iter(embedding_job.result() if embedding_job else [None] * len(to_embed))
+        embeddings = [None if known else next(new_vectors) for known in in_catalog]
     timings["embeddings"] = time.perf_counter() - t0
     yield {"type": "start", "price_date": price_date.isoformat(), "stores": stores}
     all_idx = list(range(len(ingredients)))
@@ -232,6 +239,8 @@ def iter_shopping_lists(
                 query_embedding=embeddings[i],
                 store_id=store.store_id,
                 price_date=price_date,
+                # Sin embeddings hacen falta más candidatos; las reglas descartan lo que sobra.
+                **({"limit": CATALOG_CANDIDATES} if in_catalog[i] else {}),
             )
             for i in indices
         ]

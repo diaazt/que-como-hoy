@@ -168,10 +168,23 @@ El detalle de cada pieza, las tablas y los endpoints está en
 | SEPA (Precios Claros) | precios diarios de ~65 mil productos en miles de sucursales | datos abiertos del gobierno (CC BY 4.0), en vez de scrapear los sitios de los súper |
 | USDA FoodData Central (SR Legacy) | composición de ~6.800 alimentos | dominio público; las cuentas de macros las hace el código |
 | Open Food Facts | foto del envase por código de barras | base abierta; las fotos de los sitios de los súper no se pueden usar |
-| pytest, ruff, `node --test`, GitHub Actions | 118 tests del backend, 5 de la app, lint y typecheck en cada PR | los tests de base corren contra un Postgres real en CI |
+| pytest, ruff, `node --test`, GitHub Actions | 149 tests del backend, 5 de la app, lint y typecheck en cada PR | los tests de base corren contra un Postgres real en CI |
 | Docker Compose | todo con un comando | base, API y app web, con datos de ejemplo |
 
 ## Cómo funciona la parte de IA
+
+### Primero lo gratis: un catálogo propio
+
+La app no le pregunta nada a la IA para los 35 platos de `backend/app/catalog`: cada uno
+tiene su receta escrita a mano, y cada uno de sus 69 ingredientes trae cómo buscarlo en el
+súper, qué productos sirven (reglas de palabras, por ejemplo "CEBOLLA X KG" sí y "GRISINES
+DE CEBOLLA" no), qué tan sano es cada producto y su alimento en la tabla del USDA. Receta,
+lista de compras, macros y foto salen de ahí y de la base. Cambiar de 2 a 6 personas escala
+la receta con código (una tarta rinde 4: para 6 son dos).
+
+La IA entra solo para un plato que no está en el catálogo, con todo lo que contesta guardado
+para no volver a preguntar y un tope diario de consultas (ver
+[docs/arquitectura.md](docs/arquitectura.md#cuánto-se-gasta-en-openai)).
 
 ### Receta en streaming
 
@@ -359,7 +372,8 @@ backend/
     cooking/           tabla de referencia con fuentes y reglas de cantidades
     nutrition/         macros con la tabla del USDA
     promos/            promos bancarias: datos curados, cálculo y extractor con LLM
-    llm/               interfaz del proveedor, OpenAI y caché
+    catalog/           platos e ingredientes propios: recetas, reglas, USDA (sin IA)
+    llm/               interfaz del proveedor, OpenAI y tope diario
     ingest/            carga de SEPA, USDA y embeddings
     evals/             evals de recetas y de matching
     seed.py            datos de ejemplo para docker compose

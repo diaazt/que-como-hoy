@@ -1,7 +1,10 @@
 """Fotos de platos y productos.
 
-- Platos: generadas con IA la primera vez (~6 s, en paralelo con la receta) y guardadas.
-  Cuentan para el tope diario (app/llm/budget.py) y se pueden apagar con ai_dish_images.
+- Platos del catálogo: la foto que viene con la app (app/assets/dishes) o, si no tiene,
+  la de su ingrediente principal. Gratis.
+- Otros platos: generadas con IA la primera vez (~6 s, en paralelo con la receta) y
+  guardadas. Cuentan para el tope diario (app/llm/budget.py) y se pueden apagar con
+  ai_dish_images.
 - Productos: la foto real del envase en Open Food Facts (base abierta, por código de
   barras). Si no está, la foto ya hecha del ingrediente (app/assets/ingredients, o una
   generada antes y guardada). Los ingredientes ya no generan fotos nuevas con IA: eran
@@ -23,6 +26,7 @@ import psycopg
 from openai import OpenAI, RateLimitError
 from PIL import Image
 
+from app import catalog
 from app.config import get_settings
 from app.llm import budget
 from app.services.recipes import dish_key
@@ -45,6 +49,7 @@ PROMPT = (
 )
 
 SEED_DIR = Path(__file__).resolve().parent.parent / "assets" / "ingredients"
+DISH_DIR = Path(__file__).resolve().parent.parent / "assets" / "dishes"
 THUMB_SIZE = 384
 
 OFF_URL = "https://world.openfoodfacts.org/api/v2/product/{ean}.json"
@@ -116,6 +121,9 @@ def dish_image(
 
     Sin cliente (fotos con IA apagadas) devuelve None si no estaba guardada.
     """
+    ready = catalog_dish_photo(dish)
+    if ready is not None:
+        return ready
     key = dish_key(dish)
     _ensure_table(conn)
     hit = _cached(conn, key)
@@ -134,6 +142,24 @@ def dish_image(
         )
         conn.commit()
         return image
+
+
+def catalog_dish_photo(dish: str) -> bytes | None:
+    """Foto de un plato del catálogo sin generar nada: la suya o la de su ingrediente
+    principal (el primero que tenga foto, que en las recetas va primero)."""
+    name = catalog.dish_photos().get(catalog.key(dish))
+    if name:
+        return (DISH_DIR / name).read_bytes()
+    recipe = catalog.dish(dish)
+    if recipe is None:
+        return None
+    for ing in recipe.ingredients:
+        if ing.pantry_staple:
+            continue
+        seed = _seed_for(ingredient_key(ing.name))
+        if seed is not None:
+            return seed.read_bytes()
+    return None
 
 
 def thumbnail(image: bytes, size: int = THUMB_SIZE) -> bytes:

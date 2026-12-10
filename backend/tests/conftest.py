@@ -87,3 +87,17 @@ def sepa_zip(tmp_path: Path) -> Path:
         outer.writestr("2026-12-09/sepa_1_comercio-sepa-9_2026-12-09_09-05-11.zip", cencosud)
         outer.writestr("2026-12-09/sepa_1_comercio-sepa-4_2026-12-09_09-05-11.zip", otro)
     return path
+
+
+@pytest.fixture(autouse=True)
+def no_catalog(request, monkeypatch):
+    """Los tests del camino con IA usan platos e ingredientes que también están en el
+    catálogo (tarta de pollo, pechuga): acá se lo apaga. Los del catálogo llevan
+    @pytest.mark.catalog."""
+    if request.node.get_closest_marker("catalog"):
+        return
+    from app import catalog
+
+    monkeypatch.setattr(catalog, "ingredient", lambda name: None)
+    monkeypatch.setattr(catalog, "dish", lambda name: None)
+    monkeypatch.setattr(catalog, "dish_photos", lambda: {})

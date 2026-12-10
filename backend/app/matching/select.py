@@ -8,8 +8,9 @@ cambiar de modo al instante.
 Se manda una consulta por cada grupo de hasta BATCH_SIZE ingredientes, en paralelo.
 Los ids que el modelo invente se descartan.
 
-Con `memory` (app/matching/memory.py), lo que el modelo ya juzgó no se vuelve a mandar:
-solo van los productos nuevos para cada ingrediente, y si no hay ninguno no hay consulta.
+Los ingredientes del catálogo (app/catalog) se juzgan con sus reglas, sin modelo. Para el
+resto, con `memory` (app/matching/memory.py), lo que el modelo ya juzgó no se vuelve a
+mandar: solo van los productos nuevos, y si no hay ninguno no hay consulta.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from app import catalog
 from app.llm.base import LLMProvider
 from app.llm.errors import BudgetExceeded
 from app.matching.memory import MatchMemory, Verdict, ingredient_key
@@ -125,12 +127,30 @@ def rate_candidates(
     known: dict[tuple[str, str], Verdict] = {}
     if memory is not None:
         known = memory.lookup(
-            {(keys[i], c.product_id) for i, cands in enumerate(candidates) for c in cands}
+            {
+                (keys[i], c.product_id)
+                for i, cands in enumerate(candidates)
+                if catalog.ingredient(ingredients[i].name) is None
+                for c in cands
+            }
         )
     # Lo ya juzgado sale de la memoria; al modelo van solo los candidatos nuevos.
     remembered: list[list[RatedOption]] = [[] for _ in ingredients]
     to_ask: list[list[Candidate]] = [[] for _ in ingredients]
     for i, cands in enumerate(candidates):
+        rules = catalog.ingredient(ingredients[i].name)
+        if rules is not None:
+            for c in cands:
+                score = rules.judge(c.description, c.brand)
+                if score is not None:
+                    remembered[i].append(
+                        RatedOption(
+                            product_id=c.product_id,
+                            health_score=score,
+                            sold_by_weight=c.sold_by_weight,
+                        )
+                    )
+            continue
         for c in cands:
             verdict = known.get((keys[i], c.product_id))
             if verdict is None:
