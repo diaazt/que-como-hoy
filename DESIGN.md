@@ -37,7 +37,7 @@ The yellow is scarce on purpose. A screen with more than one or two yellow tags 
 
 ## Photos
 
-- Dishes and ingredients are top-down shots on pure white seamless background, catalog style (`backend/app/services/images.py` PROMPT / INGREDIENT_PROMPT, `IMAGE_VERSION = 2`, quality medium).
+- Dishes and ingredients are top-down shots on pure white seamless background, catalog style (`backend/app/services/images.py` PROMPT, `IMAGE_VERSION = 2`, quality low to save money). Ingredient photos are no longer generated: ready-made ones in `backend/app/assets/ingredients`, Open Food Facts, or an empty tile.
 - Bundled dish photos (`mobile/assets/dishes`) are 640 px and ingredient seeds (`backend/app/assets/ingredients`) are 384 px. All of them are AI generated with the same prompts as the server.
 - Photos sit inside white tiles with a 1 px `line` border, so the white background merges with the card.
 

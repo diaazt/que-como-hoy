@@ -1,10 +1,11 @@
 """Fotos de platos y productos.
 
 - Platos: generadas con IA la primera vez (~6 s, en paralelo con la receta) y guardadas.
+  Cuentan para el tope diario (app/llm/budget.py) y se pueden apagar con ai_dish_images.
 - Productos: la foto real del envase en Open Food Facts (base abierta, por código de
-  barras). Si no está, o es algo suelto como una cebolla, una foto del ingrediente
-  generada con IA con el mismo estilo que los platos. Las de los ingredientes más comunes
-  vienen ya hechas en app/assets/ingredients.
+  barras). Si no está, la foto ya hecha del ingrediente (app/assets/ingredients, o una
+  generada antes y guardada). Los ingredientes ya no generan fotos nuevas con IA: eran
+  ~10 fotos pagas por receta nueva para una miniatura de 46 px.
 """
 
 import base64
@@ -22,6 +23,8 @@ import psycopg
 from openai import OpenAI, RateLimitError
 from PIL import Image
 
+from app.config import get_settings
+from app.llm import budget
 from app.services.recipes import dish_key
 
 log = logging.getLogger(__name__)
@@ -40,15 +43,6 @@ PROMPT = (
     "catálogo de supermercado, plato centrado ocupando dos tercios del cuadro, "
     "sin texto, sin manos, sin cubiertos."
 )
-
-INGREDIENT_PROMPT = (
-    "Fotografía cenital de {name} tal como se compra en un supermercado argentino, "
-    "solo y centrado, sobre fondo blanco puro sin costuras, luz de estudio pareja, "
-    "sombra mínima, colores naturales nítidos, estilo catálogo, "
-    "sin texto, sin marcas ni etiquetas legibles."
-)
-# "low" se ve lavada; "medium" tarda casi lo mismo (~7 s) y se guarda una sola vez.
-QUALITY = "medium"
 
 SEED_DIR = Path(__file__).resolve().parent.parent / "assets" / "ingredients"
 THUMB_SIZE = 384
@@ -103,23 +97,29 @@ def generate_image(client: OpenAI, model: str, dish: str, prompt: str = PROMPT) 
 
 
 def _generate(client: OpenAI, model: str, dish: str, prompt: str) -> bytes:
+    budget.charge("fotos")
     resp = client.images.generate(
         model=model,
         prompt=prompt.format(dish=dish, name=dish),
         size="1024x1024",
-        quality=QUALITY,
+        quality=get_settings().openai_image_quality,
         output_format="jpeg",
         output_compression=75,
     )
     return base64.b64decode(resp.data[0].b64_json)
 
 
-def dish_image(conn: psycopg.Connection, client: OpenAI, model: str, dish: str) -> bytes:
-    """La foto del plato: de la base si ya existe, si no la genera y la guarda."""
+def dish_image(
+    conn: psycopg.Connection, client: OpenAI | None, model: str, dish: str
+) -> bytes | None:
+    """La foto del plato: de la base si ya existe, si no la genera y la guarda.
+
+    Sin cliente (fotos con IA apagadas) devuelve None si no estaba guardada.
+    """
     key = dish_key(dish)
     _ensure_table(conn)
     hit = _cached(conn, key)
-    if hit is not None:
+    if hit is not None or client is None:
         return hit
     # Si la app pide la misma foto dos veces seguidas, se genera una sola.
     with _locks[key]:
@@ -185,28 +185,18 @@ def _seed_for(key: str) -> Path | None:
     return None
 
 
-def ingredient_image(conn: psycopg.Connection, client: OpenAI, model: str, name: str) -> bytes:
+def ingredient_image(conn: psycopg.Connection, name: str) -> bytes | None:
+    """La foto ya hecha del ingrediente, o None. Nunca genera una nueva."""
     key = ingredient_key(name)
     seed = _seed_for(key)
     if seed is not None:
         return seed.read_bytes()
     _ensure_photo_tables(conn)
-    query = "SELECT image FROM ingredient_images WHERE ingredient_key = %s AND version = %s"
-    row = conn.execute(query, (key, IMAGE_VERSION)).fetchone()
-    if row:
-        return bytes(row[0])
-    with _locks[f"ing:{key}"]:
-        row = conn.execute(query, (key, IMAGE_VERSION)).fetchone()
-        if row:
-            return bytes(row[0])
-        image = thumbnail(generate_image(client, model, name, prompt=INGREDIENT_PROMPT))
-        conn.execute(
-            "INSERT INTO ingredient_images (ingredient_key, version, image) VALUES (%s, %s, %s)"
-            " ON CONFLICT DO NOTHING",
-            (key, IMAGE_VERSION, image),
-        )
-        conn.commit()
-        return image
+    row = conn.execute(
+        "SELECT image FROM ingredient_images WHERE ingredient_key = %s AND version = %s",
+        (key, IMAGE_VERSION),
+    ).fetchone()
+    return bytes(row[0]) if row else None
 
 
 def fetch_off_photo(http: httpx.Client, ean: str) -> bytes | None:

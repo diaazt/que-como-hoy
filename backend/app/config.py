@@ -17,6 +17,15 @@ class Settings(BaseSettings):
     openai_recipe_reasoning_effort: str = "none"
     # Fotos de los platos. "flare" tarda ~6 s y sale muy bien en calidad "low".
     openai_image_model: str = "gpt-image-2.6-flare"
+    # "low" cuesta varias veces menos que "medium" y cada foto se genera una sola vez.
+    openai_image_quality: str = "low"
+    # Fotos nuevas de platos con IA. Apagado, el plato sin foto guardada se ve sin foto.
+    # Los ingredientes nunca generan foto: usan las de app/assets, Open Food Facts o nada.
+    ai_dish_images: bool = True
+    # Tope de llamadas a OpenAI por día desde la API (0 = sin tope). Una búsqueda nueva
+    # usa ~1 receta + ~4 de productos + 1 de macros; repetida o con productos ya vistos,
+    # casi nada. Ver app/llm/budget.py.
+    daily_openai_limits: dict[str, int] = {"texto": 120, "embeddings": 120, "fotos": 15}
     database_url: str = "postgresql://qch:qch@localhost:5432/quecomohoy"
     # Precios online de Disco y Vea para lo que sus sucursales no informan a SEPA.
     # Solo para uso personal (términos de uso de esos sitios): apagado por defecto.

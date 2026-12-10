@@ -104,7 +104,10 @@ def test_parse_sr_legacy(usda_zip):
 class RawFoodLLM:
     """Elige el primer candidato crudo ('raw') o, si no hay, el primero que coincida."""
 
+    calls = 0
+
     def generate_structured(self, *, system, user, schema):
+        self.calls += 1
         choices, current = [], None
         for line in user.splitlines():
             if line.startswith("["):
@@ -141,6 +144,7 @@ def test_compute_nutrition(usda_zip):
 
     with connect(DB_URL) as conn:
         ensure_schema(conn)
+        conn.execute("DROP TABLE IF EXISTS nutrition_memory")
         conn.execute("TRUNCATE foods")
         load_foods(conn, parse_sr_legacy(usda_zip))
         embed_foods(conn, HashEmbedder())
@@ -160,6 +164,12 @@ def test_compute_nutrition(usda_zip):
             healthy_changes=["..."],
         )
         resp = compute_nutrition(conn, RawFoodLLM(), HashEmbedder(), recipe)
+        # La segunda vez los alimentos salen de la memoria: ni modelo ni embeddings nuevos
+        # (salvo "unicornio", que no tiene candidatos y no se guarda).
+        llm = RawFoodLLM()
+        again = compute_nutrition(conn, llm, HashEmbedder(), recipe)
+        assert llm.calls == 0
+        assert again == resp
 
     by_ing = {i.ingredient: i for i in resp.items}
     assert by_ing["pechuga de pollo"].fdc_id == 171077  # la cruda, no la cocida

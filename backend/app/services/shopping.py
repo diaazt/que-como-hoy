@@ -3,6 +3,11 @@
 Flujo: sucursal más cercana por cadena -> candidatos por búsqueda híbrida ->
 el LLM marca los que sirven y qué tan sanos son -> se elige según la preferencia
 (más barato, equilibrado o más sano) y se calcula cuánto comprar y el total.
+
+Con `cache`, primero se juntan los candidatos de todas las cadenas y se le pregunta al
+modelo una sola vez por los productos que nunca vio (el mismo código de barras se vende en
+varias cadenas). Lo que contesta queda en la memoria de productos (app/matching/memory.py)
+y cada cadena arma su lista con eso, casi siempre sin más consultas.
 """
 
 from __future__ import annotations
@@ -19,8 +24,8 @@ import psycopg
 from app.ingest.chains import CHAINS
 from app.ingest.web_catalog import web_store_id
 from app.llm.base import Embedder, LLMProvider
-from app.llm.cache import CachedLLM
-from app.matching.retrieve import find_candidates
+from app.matching.memory import MatchMemory
+from app.matching.retrieve import Candidate, find_candidates
 from app.matching.select import HEALTH_POINT_VALUE, Mode, pick, rate_candidates
 from app.matching.text import expand_query
 from app.schemas import (
@@ -186,7 +191,8 @@ def iter_shopping_lists(
     Con `connect`, cada cadena trabaja en paralelo con su propia conexión: busca
     candidatos, los evalúa con el LLM y, si le falta algo, prueba en otra sucursal, sin
     esperar a las demás cadenas. Sin `connect` (tests) hace lo mismo en serie.
-    Con `cache`, las evaluaciones del LLM se guardan en la base (ver app/llm/cache.py).
+    Con `cache`, lo que dice el LLM de cada producto se guarda para siempre (ver
+    app/matching/memory.py) y las cadenas se evalúan juntas antes de armar cada lista.
     """
     t0 = time.perf_counter()
     timings: dict[str, float] = {}
@@ -218,9 +224,8 @@ def iter_shopping_lists(
     if web_prices:
         sources.append(lambda c, st: web_store(c, st, price_date))
 
-    def rate_at(c, store: StoreInfo, indices: list[int], timing: dict[str, float]):
-        t = time.perf_counter()
-        candidates = [
+    def search(c, store: StoreInfo, indices: list[int]) -> list[list[Candidate]]:
+        return [
             find_candidates(
                 c,
                 query=queries[i],
@@ -230,10 +235,27 @@ def iter_shopping_lists(
             )
             for i in indices
         ]
+
+    # Candidatos de la sucursal principal de cada cadena, buscados una sola vez.
+    found_at: dict[str, list[list[Candidate]]] = {}
+    if cache and stores:
+        t = time.perf_counter()
+        found_at = dict(_map_stores(stores, connect, conn, lambda c, st: search(c, st, all_idx)))
+        timings["busqueda_todas"] = time.perf_counter() - t
+        t = time.perf_counter()
+        _rate_all_chains(conn, llm, ingredients, list(found_at.values()))
+        timings["llm_todas"] = time.perf_counter() - t
+
+    def rate_at(c, store: StoreInfo, indices: list[int], timing: dict[str, float]):
+        t = time.perf_counter()
+        if indices == all_idx and store.store_id in found_at:
+            candidates = found_at[store.store_id]
+        else:
+            candidates = search(c, store, indices)
         timing["busqueda"] = timing.get("busqueda", 0.0) + time.perf_counter() - t
         t = time.perf_counter()
-        cached = CachedLLM(llm, c) if cache else llm
-        result = rate_candidates(cached, [ingredients[i] for i in indices], candidates)
+        memory = MatchMemory(c) if cache else None
+        result = rate_candidates(llm, [ingredients[i] for i in indices], candidates, memory=memory)
         timing["llm"] = timing.get("llm", 0.0) + time.perf_counter() - t
         return result
 
@@ -305,6 +327,41 @@ def iter_shopping_lists(
         raise errors[0]
     timings["total"] = time.perf_counter() - t0
     yield {"type": "done", "timings": timings}
+
+
+def _map_stores(stores, connect, conn, fn):
+    """(store_id, fn(conexión, sucursal)) de cada sucursal; en paralelo si hay `connect`."""
+
+    def run(store):
+        own = connect() if connect else None
+        try:
+            return store.store_id, fn(own or conn, store)
+        finally:
+            if own is not None:
+                own.close()
+
+    if not connect:
+        return [run(st) for st in stores]
+    with ThreadPoolExecutor(max_workers=len(stores)) as pool:
+        return list(pool.map(run, stores))
+
+
+def _rate_all_chains(conn, llm, ingredients, per_store: list[list[list[Candidate]]]) -> None:
+    """Una sola ronda de consultas para los productos nuevos de todas las cadenas.
+
+    Solo llena la memoria de productos: si falla, cada cadena vuelve a preguntar lo suyo.
+    """
+    merged: list[list[Candidate]] = []
+    for i in range(len(ingredients)):
+        seen: dict[str, Candidate] = {}
+        for cands in per_store:
+            for c in cands[i]:
+                seen.setdefault(c.product_id, c)
+        merged.append(list(seen.values()))
+    try:
+        rate_candidates(llm, ingredients, merged, memory=MatchMemory(conn))
+    except Exception:  # noqa: BLE001 - las cadenas lo intentan por su cuenta
+        log.warning("Falló la evaluación conjunta de las cadenas", exc_info=True)
 
 
 def build_shopping_lists(

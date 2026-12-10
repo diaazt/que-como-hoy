@@ -5,11 +5,12 @@ import jiter
 from openai import OpenAI
 from pydantic import BaseModel
 
+from app.llm import budget
+from app.llm.errors import BudgetExceeded, LLMError
+
+__all__ = ["BudgetExceeded", "LLMError", "OpenAIEmbedder", "OpenAIProvider"]
+
 T = TypeVar("T", bound=BaseModel)
-
-
-class LLMError(RuntimeError):
-    pass
 
 
 class OpenAIProvider:
@@ -19,12 +20,20 @@ class OpenAIProvider:
         model: str,
         client: OpenAI | None = None,
         reasoning_effort: str | None = None,
+        budget: bool = False,
     ):
         self.model = model
         self.reasoning_effort = reasoning_effort
         self.client = client or OpenAI(api_key=api_key)
+        # Con budget, cada llamada cuenta para el tope diario (solo la API lo prende).
+        self.budget = budget
+
+    def _charge(self) -> None:
+        if self.budget:
+            budget.charge("texto")
 
     def generate_structured(self, *, system: str, user: str, schema: type[T]) -> T:
+        self._charge()
         response = self.client.responses.parse(
             model=self.model,
             input=[
@@ -49,6 +58,7 @@ class OpenAIProvider:
         Así la app puede mostrar el título y los ingredientes mientras el modelo
         todavía escribe los pasos.
         """
+        self._charge()
         text = ""
         with self.client.responses.stream(
             model=self.model,
@@ -89,15 +99,19 @@ class OpenAIEmbedder:
         model: str = "text-embedding-3-small",
         client: OpenAI | None = None,
         batch_size: int = 512,
+        budget: bool = False,
     ):
         self.model = model
         self.batch_size = batch_size
         self.client = client or OpenAI(api_key=api_key)
+        self.budget = budget
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
         for start in range(0, len(texts), self.batch_size):
             batch = texts[start : start + self.batch_size]
+            if self.budget:
+                budget.charge("embeddings")
             resp = self.client.embeddings.create(
                 model=self.model, input=batch, dimensions=self.dimensions
             )

@@ -3,6 +3,9 @@
 Para cada ingrediente: búsqueda híbrida en la tabla del USDA con su nombre en inglés
 (embeddings + trigramas), y un LLM elige el alimento que corresponde en una sola consulta
 para toda la receta. Los números los calcula el código, nunca el modelo.
+
+Lo que el modelo eligió para cada ingrediente se guarda (`nutrition_memory`): la próxima
+receta con "onions, raw" ya sabe qué alimento es y solo pregunta por los nuevos.
 """
 
 from __future__ import annotations
@@ -25,6 +28,9 @@ Usá solo ids de la lista.
 """
 
 FIELDS = ("kcal", "protein_g", "carbs_g", "fat_g", "fiber_g")
+
+# Cambiar si cambia el prompt o la tabla de alimentos, así se vuelve a elegir.
+MEMORY_VERSION = 1
 
 
 class FoodChoice(BaseModel):
@@ -93,23 +99,85 @@ def _sum(items: list[Macros], divisor: float = 1) -> Macros:
     return Macros(**{k: round(sum(getattr(m, k) for m in items) / divisor, 1) for k in FIELDS})
 
 
+def _memory_key(ing: Ingredient) -> str:
+    return " ".join((ing.name_en or ing.name).lower().split())
+
+
+def _ensure_memory(conn: psycopg.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS nutrition_memory (
+            query   text NOT NULL,
+            version integer NOT NULL,
+            fdc_id  integer,  -- NULL = el modelo dijo que ninguno se parece
+            PRIMARY KEY (query, version)
+        )
+        """
+    )
+
+
+def _remembered(conn: psycopg.Connection, keys: list[str]) -> dict[str, tuple | None]:
+    """Lo ya elegido antes: query -> fila del alimento (o None si no había ninguno)."""
+    _ensure_memory(conn)
+    rows = conn.execute(
+        "SELECT query, fdc_id FROM nutrition_memory WHERE query = ANY(%s) AND version = %s",
+        (keys, MEMORY_VERSION),
+    ).fetchall()
+    ids = [r[1] for r in rows if r[1] is not None]
+    foods = {
+        f[0]: f
+        for f in conn.execute(
+            f"SELECT fdc_id, description, {', '.join(FIELDS)} FROM foods WHERE fdc_id = ANY(%s)",
+            (ids,),
+        ).fetchall()
+    }
+    out: dict[str, tuple | None] = {}
+    for query, fdc_id in rows:
+        if fdc_id is None:
+            out[query] = None
+        elif fdc_id in foods:
+            out[query] = foods[fdc_id]
+    return out
+
+
+def _remember(conn: psycopg.Connection, choices: dict[str, int | None]) -> None:
+    for query, fdc_id in choices.items():
+        conn.execute(
+            "INSERT INTO nutrition_memory (query, version, fdc_id) VALUES (%s, %s, %s)"
+            " ON CONFLICT DO NOTHING",
+            (query, MEMORY_VERSION, fdc_id),
+        )
+    conn.commit()
+
+
 def compute_nutrition(
     conn: psycopg.Connection, llm: LLMProvider, embedder: Embedder | None, recipe: Recipe
 ) -> NutritionResponse:
     ingredients = [i for i in recipe.ingredients if i.grams > 0]
-    queries = [i.name_en or i.name for i in ingredients]
+    keys = [_memory_key(i) for i in ingredients]
+    known = _remembered(conn, keys)
+    chosen: list[tuple | None] = [known.get(k) for k in keys]
+
+    # Solo los ingredientes que nunca se eligieron van a embeddings y al modelo.
+    new = [i for i, k in enumerate(keys) if k not in known]
+    queries = [ingredients[i].name_en or ingredients[i].name for i in new]
     embeddings = embedder.embed(queries) if embedder and queries else [None] * len(queries)
     candidates = [find_foods(conn, q, e) for q, e in zip(queries, embeddings, strict=True)]
-
-    chosen: list[tuple | None] = [None] * len(ingredients)
     if any(candidates):
         result = llm.generate_structured(
-            system=SYSTEM_PROMPT, user=_format(ingredients, candidates), schema=FoodChoices
+            system=SYSTEM_PROMPT,
+            user=_format([ingredients[i] for i in new], candidates),
+            schema=FoodChoices,
         )
+        picks: dict[str, int | None] = {}
         for choice in result.choices:
-            idx = choice.ingredient_index
-            if 0 <= idx < len(ingredients) and choice.fdc_id is not None:
-                chosen[idx] = next((c for c in candidates[idx] if c[0] == choice.fdc_id), None)
+            pos = choice.ingredient_index
+            if not 0 <= pos < len(new) or not candidates[pos]:
+                continue
+            row = next((c for c in candidates[pos] if c[0] == choice.fdc_id), None)
+            chosen[new[pos]] = row
+            picks[keys[new[pos]]] = row[0] if row else None
+        _remember(conn, picks)
 
     items, unmatched = [], []
     for ing, row in zip(ingredients, chosen, strict=True):

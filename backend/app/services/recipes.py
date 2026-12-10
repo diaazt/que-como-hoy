@@ -1,5 +1,6 @@
 import json
 import logging
+import math
 import re
 import unicodedata
 from collections.abc import Iterator
@@ -7,9 +8,9 @@ from typing import Any
 
 import psycopg
 
-from app.cooking.reference import fix_ingredients, fix_recipe, guidance
+from app.cooking.reference import fix_ingredients, fix_recipe, guidance, units_to_cook
 from app.llm.base import LLMProvider, StreamingLLMProvider
-from app.schemas import Ingredient, Recipe, RecipeRequest
+from app.schemas import Ingredient, Recipe, RecipeRequest, Unit
 
 log = logging.getLogger(__name__)
 
@@ -58,11 +59,18 @@ Reglas:
   nombre en inglés con el estilo de la tabla del USDA: de lo general a lo particular
   separado por comas y con el estado al final (ej. "chicken, broilers or fryers, breast,
   meat only, raw", "onions, raw", "beans, black, mature seeds, canned").
-- Pasos cortos y claros, en español rioplatense.
+- Pasos cortos y claros, en español rioplatense. En los pasos no repitas las cantidades
+  (ya están en la lista de ingredientes): así la misma receta sirve para más personas.
 """
 
 # Cambiar cuando cambie el prompt o el esquema, así no se sirven recetas viejas.
-CACHE_VERSION = 6
+# v7: los pasos ya no repiten cantidades, así que una receta guardada se puede escalar.
+CACHE_VERSION = 7
+# Versiones que se sirven tal cual para el mismo plato y la misma cantidad de personas
+# (la v6 solo difiere en que los pasos pueden nombrar cantidades).
+EXACT_VERSIONS = [6, 7]
+# Versiones que se pueden escalar a otra cantidad de personas sin preguntarle al modelo.
+SCALABLE_VERSIONS = [7]
 
 
 def dish_key(dish: str) -> str:
@@ -87,13 +95,96 @@ def _ensure_cache(conn: psycopg.Connection) -> None:
     )
 
 
-def _cached(conn: psycopg.Connection, key: str, servings: int) -> Recipe | None:
+def _cached(conn: psycopg.Connection, key: str, servings: int, dish: str = "") -> Recipe | None:
+    """La receta guardada para ese plato y esas personas o, si está para otra cantidad de
+    personas, esa misma escalada con código (sin gastar una consulta al modelo)."""
     _ensure_cache(conn)
     row = conn.execute(
-        "SELECT recipe FROM recipe_cache WHERE dish_key = %s AND servings = %s AND version = %s",
-        (key, servings, CACHE_VERSION),
+        "SELECT recipe FROM recipe_cache WHERE dish_key = %s AND servings = %s"
+        " AND version = ANY(%s) ORDER BY version DESC LIMIT 1",
+        (key, servings, EXACT_VERSIONS),
     ).fetchone()
-    return Recipe.model_validate(row[0]) if row else None
+    if row:
+        return Recipe.model_validate(row[0])
+    # La más cercana en personas; a igual distancia, la más grande (escalar para abajo
+    # pierde menos que para arriba).
+    row = conn.execute(
+        "SELECT recipe FROM recipe_cache WHERE dish_key = %s AND version = ANY(%s)"
+        " ORDER BY abs(servings - %s), servings DESC LIMIT 1",
+        (key, SCALABLE_VERSIONS, servings),
+    ).fetchone()
+    if row is None:
+        return None
+    return scale_recipe(Recipe.model_validate(row[0]), dish or key, servings)
+
+
+def _scale_quantity(ing: Ingredient, factor: float) -> float:
+    value = ing.quantity * factor
+    if ing.unit == Unit.unidad:
+        if float(ing.quantity).is_integer():
+            return max(1, math.ceil(value - 1e-9))
+        return max(0.5, math.ceil(value * 2 - 1e-9) / 2)  # medio morrón, medio limón
+    if value >= 50:
+        return round(value / 10) * 10
+    return max(1, round(value))
+
+
+def scale_ingredient(ing: Ingredient, factor: float) -> Ingredient:
+    quantity = _scale_quantity(ing, factor)
+    real = quantity / ing.quantity if ing.quantity > 0 else factor
+    if ing.unit == Unit.unidad:
+        buy = math.ceil(quantity - 1e-9)
+    elif ing.buy_quantity > ing.quantity:
+        # Se compraba más de lo que se usa porque es lo mínimo que se vende (queso 200 g).
+        buy = max(ing.buy_quantity, quantity)
+    else:
+        buy = quantity
+    return ing.model_copy(
+        update={"quantity": quantity, "grams": round(ing.grams * real), "buy_quantity": buy}
+    )
+
+
+def _plural(word: str) -> str:
+    if not word or not word[-1].isalpha() or word.endswith("s"):
+        return word
+    return word + ("s" if word[-1] in "aeiouáéó" else "es")
+
+
+def _scale_makes(makes: str, old: int, new: int) -> str:
+    """'1 tarta de 26 cm' -> '2 tartas de 26 cm'. Si no empieza con el número, igual."""
+    match = re.match(r"(\d+)\s+(.*)", makes)
+    if not match or int(match.group(1)) != old or old == new:
+        return makes
+    rest = match.group(2)
+    if old == 1 and new > 1:
+        words = rest.split(" ")
+        cut = next((i for i, w in enumerate(words) if w in ("de", "con", "para")), len(words))
+        rest = " ".join([_plural(w) for w in words[:cut]] + words[cut:])
+    return f"{new} {rest}"
+
+
+def scale_recipe(recipe: Recipe, dish: str, people: int) -> Recipe:
+    """La misma receta para otra cantidad de personas, sin volver a preguntarle al modelo.
+
+    Los platos de molde se escalan por moldes (una tarta rinde 4: para 3 personas es la
+    misma tarta, para 6 son dos); el resto, por personas. Después se aplican las mismas
+    reglas que a una receta nueva (piezas enteras, mínimo de carne por persona).
+    """
+    old = max(recipe.people, 1)
+    units_old, units_new = units_to_cook(dish, old), units_to_cook(dish, people)
+    if units_old and units_new:
+        factor, count_old, count_new = units_new / units_old, units_old, units_new
+    else:
+        factor, count_old, count_new = people / old, old, people
+    if factor != 1:
+        recipe = recipe.model_copy(
+            update={
+                "servings": max(people, round(recipe.servings * factor)),
+                "makes": _scale_makes(recipe.makes, count_old, count_new),
+                "ingredients": [scale_ingredient(i, factor) for i in recipe.ingredients],
+            }
+        )
+    return fix_recipe(recipe.model_copy(update={"people": people}), dish, people)
 
 
 def _store(conn: psycopg.Connection, key: str, servings: int, recipe: Recipe) -> None:
@@ -118,7 +209,7 @@ def generate_recipe(
     key = dish_key(request.dish)
     if conn is not None:
         try:
-            hit = _cached(conn, key, request.people)
+            hit = _cached(conn, key, request.people, request.dish)
             if hit is not None:
                 return hit
         except psycopg.Error:
@@ -200,7 +291,7 @@ def stream_recipe(
     key = dish_key(request.dish)
     if conn is not None:
         try:
-            hit = _cached(conn, key, request.people)
+            hit = _cached(conn, key, request.people, request.dish)
             if hit is not None:
                 yield {"type": "done", "recipe": hit.model_dump(mode="json")}
                 return

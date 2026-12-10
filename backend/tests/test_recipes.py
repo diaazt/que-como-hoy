@@ -120,9 +120,69 @@ def test_same_dish_comes_from_cache():
         first = generate_recipe(llm, RecipeRequest(dish="Tarta de pollo", people=2), conn)
         again = generate_recipe(llm, RecipeRequest(dish="tarta de  pollo", people=2), conn)
         other = generate_recipe(llm, RecipeRequest(dish="tarta de pollo", people=3), conn)
+        more = generate_recipe(llm, RecipeRequest(dish="tarta de pollo", people=6), conn)
         assert first == again == FAKE_RECIPE
-        assert other.people == 3
-        assert len(llm.calls) == 2  # la segunda vino del caché; 3 personas es otro pedido
+        assert len(llm.calls) == 1  # otra cantidad de personas se escala sin el modelo
+        # Una tarta rinde 4: para 3 es la misma tarta, para 6 son dos.
+        assert other.people == 3 and other.makes == "1 tarta de 26 cm"
+        assert other.ingredients == FAKE_RECIPE.ingredients
+        assert more.people == 6 and more.makes == "2 tartas de 26 cm"
+        assert more.ingredients[0].quantity == 800 and more.ingredients[0].buy_quantity == 800
+
+
+def test_scale_per_person_dish():
+    from app.services.recipes import scale_recipe
+
+    bife = FAKE_RECIPE.model_copy(
+        update={
+            "title": "Bife con ensalada",
+            "people": 2,
+            "servings": 2,
+            "makes": "2 bifes de chorizo",
+            "ingredients": [
+                FAKE_RECIPE.ingredients[0].model_copy(
+                    update={
+                        "name": "bife de chorizo",
+                        "quantity": 600,
+                        "buy_quantity": 600,
+                        "grams": 600,
+                    }
+                ),
+                Ingredient(
+                    name="queso rallado",
+                    quantity=40,
+                    unit=Unit.g,
+                    buy_quantity=150,
+                    search_query="queso rallado",
+                    pantry_staple=False,
+                    grams=40,
+                    name_en="cheese, parmesan, grated",
+                ),
+                Ingredient(
+                    name="morrón",
+                    quantity=0.5,
+                    unit=Unit.unidad,
+                    buy_quantity=1,
+                    search_query="morron",
+                    pantry_staple=False,
+                    grams=75,
+                    name_en="peppers, sweet, red, raw",
+                ),
+            ],
+        }
+    )
+    one = scale_recipe(bife, "bife de chorizo con ensalada", 1)
+    assert one.people == 1 and one.servings == 1 and one.makes == "1 bifes de chorizo"
+    by_name = {i.name: i for i in one.ingredients}
+    assert by_name["bife de chorizo"].quantity == 300
+    assert by_name["queso rallado"].quantity == 20
+    assert by_name["queso rallado"].buy_quantity == 150  # lo mínimo que se vende
+    assert by_name["morrón"].quantity == 0.5 and by_name["morrón"].buy_quantity == 1
+    four = scale_recipe(bife, "bife de chorizo con ensalada", 4)
+    by_name = {i.name: i for i in four.ingredients}
+    assert by_name["bife de chorizo"].quantity == 1200
+    assert by_name["morrón"].quantity == 1 and by_name["morrón"].buy_quantity == 1
+    assert four.makes == "4 bifes de chorizo"
 
 
 def test_stream_sends_only_finished_parts_and_ingredients_once():
@@ -163,6 +223,6 @@ def test_dish_image_is_generated_once(monkeypatch):
     monkeypatch.setattr(images, "generate_image", fake_generate)
     with connect(DB_URL) as conn:
         conn.execute("DROP TABLE IF EXISTS dish_images")
-        assert images.dish_image(conn, None, "m", "Tarta de pollo") == b"\xff\xd8jpeg"
-        assert images.dish_image(conn, None, "m", "tarta de  pollo") == b"\xff\xd8jpeg"
+        assert images.dish_image(conn, object(), "m", "Tarta de pollo") == b"\xff\xd8jpeg"
+        assert images.dish_image(conn, object(), "m", "tarta de  pollo") == b"\xff\xd8jpeg"
     assert calls == ["Tarta de pollo"]
