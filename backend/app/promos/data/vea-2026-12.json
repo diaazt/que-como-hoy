@@ -1,0 +1,71 @@
+{
+  "chain": "vea",
+  "verified_at": "2026-12-10",
+  "source_url": "https://www.vea.com.ar/descuentos-del-dia",
+  "promos": [
+    {
+      "id": "vea-cencopay-lun-25",
+      "chain": "vea",
+      "entity": "cencopay",
+      "payment": "QR con la cuenta digital de Cencopay",
+      "days": [
+        "lunes"
+      ],
+      "discount_pct": 25,
+      "cap_amount": 15000,
+      "cap_period": "dia",
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.vea.com.ar/descuentos-del-dia",
+      "notes": "Toda la compra, sin mínimo. No acumulable."
+    },
+    {
+      "id": "vea-cencopay-mie-20-online",
+      "chain": "vea",
+      "entity": "cencopay",
+      "payment": "Tarjeta de crédito Cencopay Internacional (Black: 25%)",
+      "days": [
+        "miercoles"
+      ],
+      "discount_pct": 20,
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "online",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.vea.com.ar/descuentos-del-dia",
+      "notes": "Más 3 cuotas sin interés. Toda la compra."
+    },
+    {
+      "id": "vea-modo-vie-sab-20",
+      "chain": "vea",
+      "entity": "modo",
+      "payment": "MODO con débito o crédito de bancos adheridos, en un pago",
+      "days": [
+        "viernes",
+        "sabado"
+      ],
+      "discount_pct": 20,
+      "cap_amount": 25000,
+      "cap_period": "mes",
+      "min_purchase": 100000,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [],
+      "instant": false,
+      "valid_from": "2026-06-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.vea.com.ar/descuentos-del-dia",
+      "notes": "Tope de $25.000 por banco y por mes. Acumulable con otras promos de MODO."
+    }
+  ]
+}

@@ -22,6 +22,7 @@ ENTITIES: tuple[Entity, ...] = (
     Entity(slug="credicoop", name="Credicoop", kind="banco"),
     Entity(slug="columbia", name="Banco Columbia", kind="banco"),
     Entity(slug="hipotecario", name="Hipotecario", kind="banco"),
+    Entity(slug="bancodelsol", name="Banco del Sol", kind="banco"),
     Entity(slug="carrefourbanco", name="Carrefour Banco", kind="banco"),
     Entity(slug="tci", name="Tarjeta Coto (TCI)", kind="banco"),
     # Billeteras y tarjetas
@@ -32,12 +33,14 @@ ENTITIES: tuple[Entity, ...] = (
     Entity(slug="uala", name="Ualá", kind="billetera"),
     Entity(slug="prex", name="Prex", kind="billetera"),
     Entity(slug="cencopay", name="Cencopay", kind="billetera"),
+    Entity(slug="yoy", name="YOY (ICBC)", kind="billetera"),
     Entity(slug="visa", name="Visa débito con el celular (NFC)", kind="billetera"),
     # Programas
     Entity(slug="jubilados", name="Jubilados y pensionados", kind="programa"),
     Entity(slug="anses", name="Beneficios ANSES", kind="programa"),
     Entity(slug="club_lanacion", name="Club LA NACION", kind="programa"),
     Entity(slug="comunidad_coto", name="Comunidad Coto", kind="programa"),
+    Entity(slug="masclub", name="MásClub (ChangoMás)", kind="programa"),
     Entity(slug="ciudadania_portena", name="Ciudadanía Porteña", kind="programa"),
     Entity(slug="todos", name="Cualquier medio de pago", kind="programa"),
 )

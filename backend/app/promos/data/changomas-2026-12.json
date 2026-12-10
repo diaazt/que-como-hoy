@@ -1,0 +1,191 @@
+{
+  "chain": "changomas",
+  "verified_at": "2026-12-10",
+  "source_url": "https://www.masonline.com.ar/promociones-bancarias",
+  "promos": [
+    {
+      "id": "changomas-cuentadni-jue-20-nfc",
+      "chain": "changomas",
+      "entity": "cuentadni",
+      "payment": "Crédito Visa cargada en Cuenta DNI, pagando con el celular (NFC, solo Android)",
+      "days": [
+        "jueves"
+      ],
+      "discount_pct": 20,
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [],
+      "instant": false,
+      "valid_from": "2026-10-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.masonline.com.ar/promociones-bancarias",
+      "notes": "Sin tope. Reintegro en el resumen siguiente. No acumulable."
+    },
+    {
+      "id": "changomas-cuentadni-jue-20",
+      "chain": "changomas",
+      "entity": "cuentadni",
+      "payment": "Cuenta DNI",
+      "days": [
+        "jueves"
+      ],
+      "discount_pct": 20,
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [
+        "carniceria",
+        "frutas_verduras",
+        "huevos",
+        "fiambreria"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.masonline.com.ar/promociones-bancarias",
+      "notes": "Sin tope. Solo en algunas sucursales de PBA, CABA y Viedma (ver legal). También excluye quesos, aceite, harina, leche fluida y azúcar."
+    },
+    {
+      "id": "changomas-masclub-mie-jue-15",
+      "chain": "changomas",
+      "entity": "masclub",
+      "payment": "Cualquier medio de pago, siendo socio de MásClub",
+      "days": [
+        "miercoles",
+        "jueves"
+      ],
+      "discount_pct": 15,
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [
+        "carniceria",
+        "frutas_verduras",
+        "huevos"
+      ],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.masonline.com.ar/promociones-bancarias",
+      "notes": "Sin tope. También excluye panadería, quesos, leche fluida, aceite, harina, azúcar y varias bebidas."
+    },
+    {
+      "id": "changomas-credicoop-jue-30",
+      "chain": "changomas",
+      "entity": "credicoop",
+      "payment": "Cabal Credicoop con QR de MODO (app Credicoop o MODO), en un pago",
+      "days": [
+        "jueves"
+      ],
+      "discount_pct": 30,
+      "cap_amount": 9000,
+      "cap_period": "semana",
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [],
+      "instant": false,
+      "valid_from": "2026-10-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.masonline.com.ar/promociones-bancarias",
+      "notes": null
+    },
+    {
+      "id": "changomas-icbc-jue-30-sueldo",
+      "chain": "changomas",
+      "entity": "icbc",
+      "payment": "Crédito Visa o Mastercard ICBC en un pago, o Visa débito, con MODO",
+      "days": [
+        "jueves"
+      ],
+      "discount_pct": 30,
+      "cap_amount": 15000,
+      "cap_period": "semana",
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": "Plan Sueldo ICBC",
+      "excludes": [],
+      "instant": false,
+      "valid_from": "2026-07-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.masonline.com.ar/promociones-bancarias",
+      "notes": null
+    },
+    {
+      "id": "changomas-icbc-jue-20",
+      "chain": "changomas",
+      "entity": "icbc",
+      "payment": "Crédito Visa o Mastercard ICBC en un pago, o Visa débito, con MODO",
+      "days": [
+        "jueves"
+      ],
+      "discount_pct": 20,
+      "cap_amount": 10000,
+      "cap_period": "semana",
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [],
+      "instant": false,
+      "valid_from": "2026-07-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.masonline.com.ar/promociones-bancarias",
+      "notes": null
+    },
+    {
+      "id": "changomas-yoy-jue-20",
+      "chain": "changomas",
+      "entity": "yoy",
+      "payment": "Crédito Mastercard YOY en un pago o Visa débito YOY, con MODO",
+      "days": [
+        "jueves"
+      ],
+      "discount_pct": 20,
+      "cap_amount": 10000,
+      "cap_period": "semana",
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [],
+      "instant": false,
+      "valid_from": "2026-07-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.masonline.com.ar/promociones-bancarias",
+      "notes": null
+    },
+    {
+      "id": "changomas-anses-10",
+      "chain": "changomas",
+      "entity": "anses",
+      "payment": "Cualquier medio de pago en un pago, presentando DNI",
+      "days": [
+        "lunes",
+        "martes",
+        "miercoles",
+        "jueves",
+        "viernes",
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 10,
+      "cap_amount": 12000,
+      "cap_period": "compra",
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.masonline.com.ar/promociones-bancarias",
+      "notes": "Tope mensual total de $50.000. No acumulable."
+    }
+  ]
+}

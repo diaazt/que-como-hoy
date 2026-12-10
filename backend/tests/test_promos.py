@@ -132,7 +132,7 @@ def test_compute_picks_cheapest_chain_per_day():
 
 def test_curated_data_is_valid():
     fs = load_files()
-    assert {f.chain for f in fs} >= {"coto", "carrefour"}
+    assert {f.chain for f in fs} >= {"coto", "carrefour", "dia", "changomas", "vea", "disco"}
     ids = [p.id for f in fs for p in f.promos]
     assert len(ids) == len(set(ids))
     for f in fs:
