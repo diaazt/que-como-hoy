@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     # Esfuerzo de razonamiento para modelos que lo soportan. "low" baja mucho la latencia
     # y en los evals no perdió precisión. Vacío = valor por defecto del modelo.
     openai_reasoning_effort: str = "low"
+    # La receta no necesita razonar: sin razonamiento baja de ~8 s a ~5 s y sale igual.
+    openai_recipe_reasoning_effort: str = "none"
     database_url: str = "postgresql://qch:qch@localhost:5432/quecomohoy"
     # Precios online de Disco y Vea para lo que sus sucursales no informan a SEPA.
     # Solo para uso personal (términos de uso de esos sitios): apagado por defecto.

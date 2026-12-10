@@ -15,6 +15,38 @@ function formatQty(q: number, unit: string) {
   return unit === 'kg' ? `${q.toLocaleString('es-AR')} kg` : `${q} u.`;
 }
 
+// Igual que backend/app/matching/select.py: cada punto de salud vale como pagar un 25 % más.
+const HEALTH_POINT_VALUE = 0.25;
+
+/** Saca lo que el usuario ya tiene, recalcula totales y vuelve a ordenar las cadenas. */
+function withoutOwned(lists: ChainShoppingList[], have: Set<string>, mode: Mode) {
+  const adjusted = lists.map((l) => {
+    const items = l.items.filter((i) => !have.has(i.ingredient));
+    return {
+      ...l,
+      items,
+      missing: l.missing.filter((m) => !have.has(m)),
+      total: items.reduce((sum, i) => sum + i.cost, 0),
+      avg_health: items.length
+        ? Math.round((items.reduce((sum, i) => sum + i.health_score, 0) / items.length) * 10) / 10
+        : null,
+    };
+  });
+  const cheapest = Math.min(...adjusted.map((l) => l.total).filter((t) => t > 0)) || 1;
+  const rank = (l: ChainShoppingList): number[] => {
+    const health = l.avg_health ?? 0;
+    if (mode === 'cheapest') return [l.missing.length, l.total];
+    if (mode === 'healthiest') return [l.missing.length, -health, l.total];
+    return [l.missing.length, l.total / cheapest - HEALTH_POINT_VALUE * (health - 1), l.total];
+  };
+  return adjusted.sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    for (let k = 0; k < ra.length; k++) if (ra[k] !== rb[k]) return ra[k] - rb[k];
+    return 0;
+  });
+}
+
 const usesOtherStore = (l: ChainShoppingList) =>
   l.items.some((i) => i.other_store && !i.other_store.online);
 const usesOnline = (l: ChainShoppingList) =>
@@ -126,10 +158,10 @@ function ChainRow({ list }: { list: ChainShoppingList }) {
   );
 }
 
-export function ShoppingLists({ data }: { data: ShoppingResponse }) {
+export function ShoppingLists({ data, have }: { data: ShoppingResponse; have: Set<string> }) {
   const [mode, setMode] = useState<Mode>('balanced');
   const current = MODES.find((m) => m.key === mode)!;
-  const [best, ...others] = data.modes[mode];
+  const [best, ...others] = withoutOwned(data.modes[mode], have, mode);
   return (
     <View style={{ gap: 18 }}>
       <View style={styles.segment} accessibilityRole="tablist">

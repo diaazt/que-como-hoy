@@ -83,13 +83,23 @@ TEST_DATABASE_URL=postgresql://qch:qch@localhost:5432/quecomohoy pytest   # + ca
 3. **Evaluación**: un LLM recibe todos los ingredientes con sus candidatos en una sola consulta
    por cadena, descarta los que no sirven (nuggets no son pechuga) y a los válidos les pone un
    puntaje de salud de 1 (ultraprocesado) a 5 (sin procesar). Solo puede usar ids de la lista.
-4. **Cantidad**: paquetes necesarios según el tamaño, o kilos si se vende al peso.
+4. **Cantidad**: la receta trae lo que se usa y lo que hay que comprar (1 morrón entero
+   aunque se use ¼, 500 g de pechuga aunque se usen 120 g). Con lo que hay que comprar se
+   calculan los paquetes según el tamaño, o los kilos si se vende al peso.
 5. **Preferencia**: con esos puntajes el código arma tres listas sin consultar de nuevo al
    modelo, y la app cambia entre ellas al instante:
    - *Más barato*: el de menor costo para la cantidad de la receta.
    - *Más sano*: el de mayor puntaje; si empatan, el más barato.
    - *Equilibrado*: cada punto de salud vale como pagar un 25 % más
      (`HEALTH_POINT_VALUE` en `backend/app/matching/select.py`).
+
+## Velocidad
+
+- La receta se genera sin razonamiento (`OPENAI_RECIPE_REASONING_EFFORT=none`): baja de
+  unos 8 s a unos 5 s con la misma calidad. El matching sigue en `low`.
+- Las recetas se guardan en la tabla `recipe_cache` por plato y porciones: pedir de nuevo
+  el mismo plato es instantáneo. `CACHE_VERSION` en `app/services/recipes.py` las invalida.
+- Mientras se lee la receta, la app ya busca precios y macros en paralelo.
 
 ## Macros
 

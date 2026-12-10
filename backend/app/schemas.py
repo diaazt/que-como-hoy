@@ -17,8 +17,13 @@ class Unit(StrEnum):
 
 class Ingredient(BaseModel):
     name: str = Field(description="Nombre del ingrediente como se lo busca en un súper argentino")
-    quantity: float = Field(description="Cantidad total para la receta completa")
+    quantity: float = Field(description="Cantidad total que se usa en la receta completa")
     unit: Unit
+    buy_quantity: float = Field(
+        description="Cuánto hay que comprar en el súper, en la misma unidad que quantity: "
+        "unidades enteras (1 morrón aunque se use 1/4) y en g o ml lo mínimo que se vende "
+        "(ej. pechuga 500 g, queso 200 g). Nunca menos que quantity."
+    )
     search_query: str = Field(
         description="Texto corto para buscarlo en el catálogo, por ejemplo 'pechuga de pollo'"
     )
@@ -47,7 +52,7 @@ class Recipe(BaseModel):
 
 class RecipeRequest(BaseModel):
     dish: str = Field(min_length=2, max_length=200, examples=["tarta de pollo"])
-    servings: int = Field(default=2, ge=1, le=12)
+    servings: int = Field(default=1, ge=1, le=12)
 
 
 # Obelisco, como punto por defecto si la app no manda ubicación.

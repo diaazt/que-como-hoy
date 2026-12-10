@@ -1,8 +1,11 @@
+import os
+
+import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app, get_llm
+from app.main import app, get_optional_conn, get_recipe_llm
 from app.schemas import Ingredient, Recipe, RecipeRequest, Unit
-from app.services.recipes import generate_recipe
+from app.services.recipes import dish_key, generate_recipe
 
 FAKE_RECIPE = Recipe(
     title="Tarta de pollo liviana",
@@ -13,6 +16,7 @@ FAKE_RECIPE = Recipe(
             name="pechuga de pollo",
             quantity=400,
             unit=Unit.g,
+            buy_quantity=500,
             search_query="pechuga de pollo",
             pantry_staple=False,
             grams=400,
@@ -22,6 +26,7 @@ FAKE_RECIPE = Recipe(
             name="sal",
             quantity=5,
             unit=Unit.g,
+            buy_quantity=5,
             search_query="sal fina",
             pantry_staple=True,
             grams=5,
@@ -52,7 +57,8 @@ def test_generate_recipe_passes_dish_and_servings():
 
 
 def test_recipes_endpoint():
-    app.dependency_overrides[get_llm] = FakeLLM
+    app.dependency_overrides[get_recipe_llm] = FakeLLM
+    app.dependency_overrides[get_optional_conn] = lambda: None
     try:
         client = TestClient(app)
         resp = client.post("/recipes", json={"dish": "tarta de pollo"})
@@ -65,3 +71,30 @@ def test_recipes_endpoint():
 
 def test_health():
     assert TestClient(app).get("/health").json() == {"status": "ok"}
+
+
+def test_dish_key_ignores_case_accents_and_spaces():
+    assert dish_key("  Tarta de POLLO ") == dish_key("tarta de pollo")
+    assert dish_key("Guiso de lentejas!") == dish_key("guiso de lentéjas")
+    assert dish_key("ñoquis") == "noquis"
+
+
+def test_default_is_one_serving():
+    assert RecipeRequest(dish="tarta de pollo").servings == 1
+
+
+DB_URL = os.environ.get("TEST_DATABASE_URL")
+
+
+@pytest.mark.skipif(not DB_URL, reason="TEST_DATABASE_URL no definida")
+def test_same_dish_comes_from_cache():
+    from app.db import connect
+
+    with connect(DB_URL) as conn:
+        conn.execute("DROP TABLE IF EXISTS recipe_cache")
+        llm = FakeLLM()
+        first = generate_recipe(llm, RecipeRequest(dish="Tarta de pollo", servings=2), conn)
+        again = generate_recipe(llm, RecipeRequest(dish="tarta de  pollo", servings=2), conn)
+        other = generate_recipe(llm, RecipeRequest(dish="tarta de pollo", servings=3), conn)
+        assert first == again == other == FAKE_RECIPE
+        assert len(llm.calls) == 2  # la segunda vino del caché; 3 porciones es otro pedido

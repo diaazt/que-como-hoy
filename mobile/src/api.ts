@@ -4,6 +4,8 @@ export interface Ingredient {
   name: string;
   quantity: number;
   unit: Unit;
+  /** Lo que hay que comprar (1 morrón entero aunque se use 1/4), misma unidad. */
+  buy_quantity: number;
   search_query: string;
   pantry_staple: boolean;
   grams: number;

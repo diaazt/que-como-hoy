@@ -30,7 +30,6 @@ export function MacrosCard({ data }: { data: NutritionResponse }) {
     <View style={styles.card}>
       <View style={styles.header}>
         <Text style={styles.title}>Macros por porción</Text>
-        <Text style={styles.small}>fuente USDA</Text>
       </View>
       <View style={styles.kcalRow}>
         <Text style={styles.kcal}>{fmt(m.kcal)}</Text>
@@ -55,9 +54,8 @@ export function MacrosCard({ data }: { data: NutritionResponse }) {
         ))}
       </View>
       {data.unmatched.length > 0 && (
-        <Text style={styles.note}>Sin calcular: {data.unmatched.join(', ')}</Text>
+        <Text style={styles.note}>No incluye: {data.unmatched.join(', ')}</Text>
       )}
-      <Text style={styles.note}>Fuente: {data.source}. Valores aproximados.</Text>
     </View>
   );
 }

@@ -83,7 +83,7 @@ class RatedCandidate:
 def _format(ingredients: list[Ingredient], candidates: list[list[Candidate]]) -> str:
     lines = []
     for i, (ing, cands) in enumerate(zip(ingredients, candidates, strict=True)):
-        lines.append(f"[{i}] {ing.name}: {ing.quantity:g} {ing.unit.value}")
+        lines.append(f"[{i}] {ing.name}: {max(ing.buy_quantity, ing.quantity):g} {ing.unit.value}")
         for c in cands:
             size = f"{c.size:g} {c.size_unit}" if c.size else "s/d"
             lines.append(
@@ -116,12 +116,14 @@ def rate_candidates(
             if cand is None or cand.product_id in seen:
                 continue
             seen.add(cand.product_id)
+            # Se compra lo que se vende (1 morrón entero), no lo que usa la receta (1/4).
+            buy = max(ing.buy_quantity, ing.quantity)
             purchase = plan_purchase(
-                ing.quantity,
+                buy,
                 ing.unit.value,
                 cand,
                 sold_by_weight=option.sold_by_weight,
-                grams=ing.grams,
+                grams=ing.grams * buy / ing.quantity if ing.quantity > 0 else ing.grams,
             )
             rated[idx].append(RatedCandidate(cand, option.health_score, purchase))
     return rated

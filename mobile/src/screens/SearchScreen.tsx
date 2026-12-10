@@ -8,6 +8,10 @@ import {
   View,
 } from 'react-native';
 
+import { useState } from 'react';
+
+import { suggestDishes } from '../dishes';
+import { portions } from '../format';
 import { colors, fonts } from '../theme';
 
 const IDEAS = [
@@ -34,6 +38,9 @@ export function SearchScreen({
   loading: boolean;
   error: string | null;
 }) {
+  const [focused, setFocused] = useState(false);
+  const suggestions = focused && !loading ? suggestDishes(dish) : [];
+  const exact = suggestions.some((s) => s.toLowerCase() === dish.trim().toLowerCase());
   return (
     <ScrollView
       style={styles.screen}
@@ -41,7 +48,7 @@ export function SearchScreen({
       keyboardShouldPersistTaps="handled"
     >
       <Text style={styles.title} accessibilityRole="header">
-        ¿Qué comés hoy? <Text style={styles.titleSoft}>Decime un plato.</Text>
+        ¿Qué comés hoy? <Text style={styles.titleSoft}>Hagámosla fácil.</Text>
       </Text>
 
       <View style={styles.searchBox}>
@@ -53,6 +60,9 @@ export function SearchScreen({
           value={dish}
           onChangeText={onChangeDish}
           onSubmitEditing={() => onSearch()}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          autoCorrect={false}
           returnKeyType="search"
           editable={!loading}
         />
@@ -71,6 +81,29 @@ export function SearchScreen({
         </Pressable>
       </View>
 
+      {suggestions.length > 0 && !exact && (
+        <View style={styles.suggestions} accessibilityRole="list">
+          {suggestions.map((name, idx) => (
+            <Pressable
+              key={name}
+              accessibilityRole="button"
+              accessibilityLabel={`Buscar ${name}`}
+              onPress={() => {
+                setFocused(false);
+                onSearch(name);
+              }}
+              style={({ pressed }) => [
+                styles.suggestion,
+                idx > 0 && styles.suggestionLine,
+                pressed && { backgroundColor: colors.chip },
+              ]}
+            >
+              <Text style={styles.suggestionText}>{name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
       <View style={styles.servingsRow}>
         <Text style={styles.label}>Porciones</Text>
         <View style={styles.stepper}>
@@ -82,7 +115,9 @@ export function SearchScreen({
           >
             <Text style={styles.stepGlyph}>−</Text>
           </Pressable>
-          <Text style={styles.stepValue}>{servings}</Text>
+          <Text style={styles.stepValue} accessibilityLabel={portions(servings)}>
+            {servings}
+          </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Más porciones"
@@ -164,6 +199,17 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.ink,
   },
+  suggestions: {
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 16,
+    marginTop: -8,
+    overflow: 'hidden',
+  },
+  suggestion: { paddingHorizontal: 16, minHeight: 46, justifyContent: 'center' },
+  suggestionLine: { borderTopWidth: 1, borderTopColor: colors.line },
+  suggestionText: { fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
   error: { fontFamily: fonts.regular, color: colors.error },
   h2: { fontFamily: fonts.serif, fontSize: 28, color: colors.ink, marginTop: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },

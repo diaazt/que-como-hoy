@@ -1,10 +1,11 @@
+from collections.abc import Iterator
 from typing import Annotated
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException
 
 from app.config import get_settings
-from app.db import get_conn
+from app.db import connect, get_conn
 from app.llm.base import Embedder, LLMProvider
 from app.llm.openai_provider import LLMError, OpenAIEmbedder, OpenAIProvider
 from app.nutrition.service import compute_nutrition
@@ -37,6 +38,26 @@ def get_llm() -> LLMProvider:
     )
 
 
+def get_recipe_llm() -> LLMProvider:
+    settings = get_settings()
+    return OpenAIProvider(
+        api_key=_require_key(),
+        model=settings.openai_model,
+        reasoning_effort=settings.openai_recipe_reasoning_effort or None,
+    )
+
+
+def get_optional_conn() -> Iterator[psycopg.Connection | None]:
+    """Conexión para el caché de recetas; si la base no está, la receta se genera igual."""
+    try:
+        conn = connect()
+    except psycopg.Error:
+        yield None
+        return
+    with conn:
+        yield conn
+
+
 def get_embedder() -> Embedder:
     return OpenAIEmbedder(api_key=_require_key(), model=get_settings().openai_embedding_model)
 
@@ -47,9 +68,13 @@ def health() -> dict[str, str]:
 
 
 @app.post("/recipes", response_model=Recipe)
-def create_recipe(request: RecipeRequest, llm: Annotated[LLMProvider, Depends(get_llm)]) -> Recipe:
+def create_recipe(
+    request: RecipeRequest,
+    llm: Annotated[LLMProvider, Depends(get_recipe_llm)],
+    conn: Annotated[psycopg.Connection | None, Depends(get_optional_conn)],
+) -> Recipe:
     try:
-        return generate_recipe(llm, request)
+        return generate_recipe(llm, request, conn)
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 

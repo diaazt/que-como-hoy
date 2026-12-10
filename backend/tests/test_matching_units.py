@@ -90,6 +90,7 @@ def test_rate_candidates_ignores_invented_ids():
             name=n,
             quantity=1,
             unit=Unit.unidad,
+            buy_quantity=1,
             search_query=n,
             pantry_staple=False,
             grams=100,
@@ -166,3 +167,59 @@ def test_units_in_recipe_converted_with_estimated_grams():
     assert (p.quantity, p.unit_label, p.cost, p.covers_recipe) == (0.3, "kg", 600.0, True)
     huevos = cand(desc="HUEVOS X 12", size=12, unit="unidad", price=4000)
     assert plan_purchase(2, "unidad", huevos, grams=100).quantity == 1
+
+
+class PickAllLLM:
+    def __init__(self, sold_by_weight=False):
+        self.sold_by_weight = sold_by_weight
+
+    def generate_structured(self, *, system, user, schema):
+        return schema.model_validate(
+            {
+                "ratings": [
+                    {
+                        "ingredient_index": 0,
+                        "options": [
+                            {
+                                "product_id": "1",
+                                "health_score": 5,
+                                "sold_by_weight": self.sold_by_weight,
+                            }
+                        ],
+                    }
+                ]
+            }
+        )
+
+
+def test_buys_what_is_sold_not_what_is_used():
+    # La receta usa 1/4 de morrón, pero se compra uno entero (unos 200 g, al peso).
+    morron = Ingredient(
+        name="morrón",
+        quantity=0.25,
+        unit=Unit.unidad,
+        buy_quantity=1,
+        search_query="morrón",
+        pantry_staple=False,
+        grams=50,
+        name_en="peppers, sweet, red, raw",
+    )
+    product = cand("1", "Morrón rojo x kg", 1000, "g", price=4000.0)
+    [[rated]] = rate_candidates(PickAllLLM(sold_by_weight=True), [morron], [[product]])
+    assert rated.purchase == Purchase(0.2, "kg", 800.0, True)
+
+
+def test_buy_quantity_never_below_what_the_recipe_uses():
+    pollo = Ingredient(
+        name="pechuga",
+        quantity=600,
+        unit=Unit.g,
+        buy_quantity=500,
+        search_query="pechuga",
+        pantry_staple=False,
+        grams=600,
+        name_en="chicken breast, raw",
+    )
+    product = cand("1", "Pechuga 500 g", 500, "g", price=5000.0)
+    [[rated]] = rate_candidates(PickAllLLM(), [pollo], [[product]])
+    assert rated.purchase.quantity == 2

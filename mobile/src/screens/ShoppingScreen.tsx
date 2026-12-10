@@ -7,6 +7,7 @@ import { PrimaryButton, RoundButton } from '../ui';
 
 export function ShoppingScreen({
   recipe,
+  have,
   shopping,
   loading,
   error,
@@ -14,13 +15,14 @@ export function ShoppingScreen({
   onRetry,
 }: {
   recipe: Recipe;
+  have: Set<string>;
   shopping: ShoppingResponse | null;
   loading: boolean;
   error: string | null;
   onBack: () => void;
   onRetry: () => void;
 }) {
-  const pantry = recipe.ingredients.filter((i) => i.pantry_staple).map((i) => i.name);
+  const pantry = recipe.ingredients.filter((i) => have.has(i.name)).map((i) => i.name);
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={{ flexDirection: 'row' }}>
@@ -51,7 +53,7 @@ export function ShoppingScreen({
           <PrimaryButton label="Reintentar" onPress={onRetry} />
         </View>
       )}
-      {shopping && <ShoppingLists data={shopping} />}
+      {shopping && !loading && <ShoppingLists data={shopping} have={have} />}
     </ScrollView>
   );
 }

@@ -1,29 +1,30 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { Ingredient, NutritionResponse, Recipe } from '../api';
+import type { NutritionResponse, Recipe } from '../api';
+import { buyAmount, portions, useAmount } from '../format';
 import { MacrosCard } from '../MacrosCard';
 import { colors, fonts } from '../theme';
 import { Chip, PrimaryButton, RoundButton } from '../ui';
-
-function formatQuantity(i: Ingredient): string {
-  if (i.unit === 'unidad') return `${i.quantity} u.`;
-  if (i.quantity >= 1000) return `${i.quantity / 1000} ${i.unit === 'g' ? 'kg' : 'l'}`;
-  return `${i.quantity} ${i.unit}`;
-}
 
 export function RecipeScreen({
   recipe,
   nutrition,
   nutritionLoading,
+  have,
+  onToggleHave,
   onBack,
   onShop,
 }: {
   recipe: Recipe;
   nutrition: NutritionResponse | null;
   nutritionLoading: boolean;
+  /** Ingredientes que el usuario ya tiene en casa: no van a la lista de compras. */
+  have: Set<string>;
+  onToggleHave: (name: string) => void;
   onBack: () => void;
   onShop: () => void;
 }) {
+  const toBuy = recipe.ingredients.filter((i) => !have.has(i.name)).length;
   const kcal = nutrition ? Math.round(nutrition.per_serving.kcal) : null;
   return (
     <View style={styles.screen}>
@@ -44,7 +45,7 @@ export function RecipeScreen({
         <View style={styles.body}>
           <View style={{ gap: 10 }}>
             <Text style={styles.title} accessibilityRole="header">
-              {recipe.title}, <Text style={styles.titleSoft}>{recipe.servings} porciones</Text>
+              {recipe.title}, <Text style={styles.titleSoft}>{portions(recipe.servings)}</Text>
             </Text>
             <View style={styles.chips}>
               <Chip>{recipe.prep_minutes} min</Chip>
@@ -75,17 +76,44 @@ export function RecipeScreen({
 
           <View>
             <Text style={styles.h2} accessibilityRole="header">
-              Ingredientes
+              Lo que vas a usar
             </Text>
             {recipe.ingredients.map((i) => (
               <View key={i.name} style={styles.ingRow}>
                 <Text style={styles.ingName}>{i.name}</Text>
-                <View style={styles.ingRight}>
-                  {i.pantry_staple && <Chip>en casa</Chip>}
-                  <Text style={styles.ingQty}>{formatQuantity(i)}</Text>
-                </View>
+                <Text style={styles.ingQty}>{useAmount(i)}</Text>
               </View>
             ))}
+          </View>
+
+          <View>
+            <Text style={styles.h2} accessibilityRole="header">
+              Lo que tenés que comprar
+            </Text>
+            <Text style={styles.hint}>Tocá lo que ya tenés en casa y no lo sumamos a la lista.</Text>
+            {recipe.ingredients.map((i) => {
+              const owned = have.has(i.name);
+              return (
+                <Pressable
+                  key={i.name}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: owned }}
+                  accessibilityLabel={`${i.name}, ya lo tengo`}
+                  onPress={() => onToggleHave(i.name)}
+                  style={styles.ingRow}
+                >
+                  <View style={[styles.box, owned && styles.boxOn]}>
+                    {owned && <Text style={styles.boxCheck}>✓</Text>}
+                  </View>
+                  <Text style={[styles.ingName, owned && styles.owned]}>{i.name}</Text>
+                  {owned ? (
+                    <Chip>ya tengo</Chip>
+                  ) : (
+                    <Text style={styles.buyQty}>{buyAmount(i)}</Text>
+                  )}
+                </Pressable>
+              );
+            })}
           </View>
 
           <View style={{ gap: 10 }}>
@@ -103,7 +131,15 @@ export function RecipeScreen({
       </ScrollView>
 
       <View style={styles.footer}>
-        <PrimaryButton label="Armar lista de compras" onPress={onShop} />
+        <PrimaryButton
+          label={
+            toBuy === 0
+              ? 'Ya tenés todo'
+              : `Armar lista de compras (${toBuy} ${toBuy === 1 ? 'producto' : 'productos'})`
+          }
+          onPress={onShop}
+          disabled={toBuy === 0}
+        />
       </View>
     </View>
   );
@@ -138,11 +174,25 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
-    gap: 8,
+    gap: 10,
+    minHeight: 46,
   },
   ingName: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.ink },
-  ingRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ingQty: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted },
+  buyQty: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  owned: { color: colors.faint, textDecorationLine: 'line-through' },
+  hint: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginBottom: 4 },
+  box: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boxOn: { backgroundColor: colors.greenDot, borderColor: colors.greenDot },
+  boxCheck: { color: '#FFFFFF', fontFamily: fonts.semibold, fontSize: 13, lineHeight: 16 },
   stepRow: { flexDirection: 'row', gap: 12 },
   stepNum: {
     width: 24,
