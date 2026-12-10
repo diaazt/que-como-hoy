@@ -170,7 +170,9 @@ export default function App() {
           started = true;
           startSideLoads({
             title: event.recipe.title ?? query,
+            people: event.recipe.people ?? servings,
             servings: event.recipe.servings ?? servings,
+            makes: event.recipe.makes ?? '',
             prep_minutes: event.recipe.prep_minutes ?? 0,
             ingredients: event.recipe.ingredients,
             steps: [],

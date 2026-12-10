@@ -11,7 +11,7 @@ import {
 
 import { dishImageUrl, productImageUrl, type NutritionResponse, type RecipeDraft } from '../api';
 import { DISH_PHOTOS } from '../dishes';
-import { buyAmount, portions, useAmount } from '../format';
+import { buyAmount, persons, portions, useAmount } from '../format';
 import { MacrosCard } from '../MacrosCard';
 import { colors, fonts } from '../theme';
 import { BackButton, Chip, Photo, PrimaryButton } from '../ui';
@@ -55,6 +55,8 @@ export function RecipeScreen({
   // La lista de ingredientes está cerrada cuando el modelo empezó con los pasos.
   const ingredientsReady = done || recipe.steps !== undefined;
   const toBuy = ingredients.filter((i) => !have.has(i.name)).length;
+  // Una tarta entera rinde 4 aunque coma uno: lo que sobra queda para otra comida.
+  const leftover = done && recipe.people ? Math.max(0, (recipe.servings ?? 0) - recipe.people) : 0;
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
@@ -84,8 +86,10 @@ export function RecipeScreen({
               {recipe.title}
             </Text>
             <View style={styles.chips}>
+              <Chip tone="white">Para {persons(recipe.people ?? recipe.servings ?? 1)}</Chip>
+              {!!recipe.makes && <Chip tone="white">Rinde {recipe.makes}</Chip>}
+              {leftover > 0 && <Chip tone="white">Te sobran {portions(leftover)}</Chip>}
               {recipe.prep_minutes != null && <Chip tone="white">{recipe.prep_minutes} min</Chip>}
-              <Chip tone="white">{portions(recipe.servings ?? 1)}</Chip>
               <Chip tone="green">Versión más sana</Chip>
             </View>
             {done && (

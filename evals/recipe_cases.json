@@ -1,0 +1,83 @@
+{
+  "_doc": "Casos para los evals de cantidades (python -m app.evals.recipes). people = cuántos comen. Cada check busca ingredientes cuyo nombre contenga alguna de las palabras de 'any' (y ninguna de 'not') y suma sus gramos crudos (campo grams). min_g / max_g son para el total de la receta. Los mínimos salen de backend/app/data/cocina_ar.json: carne principal 250-350 g crudos por adulto, plato de molde entero aunque coma uno solo.",
+  "cases": [
+    {"dish": "bife de chorizo", "people": 2, "checks": [
+      {"label": "bife de chorizo 300 g o más por persona", "any": ["bife", "chorizo"], "not": ["salsa"], "min_g": 550, "max_g": 1000}]},
+    {"dish": "bife de chorizo con ensalada", "people": 1, "checks": [
+      {"label": "un bife de 300 g", "any": ["bife", "chorizo"], "min_g": 270, "max_g": 500}]},
+    {"dish": "churrasco con ensalada", "people": 3, "checks": [
+      {"label": "carne 200 g o más por persona", "any": ["churrasco", "bife", "nalga", "cuadril", "carne", "peceto", "lomo"], "min_g": 600, "max_g": 1300}]},
+    {"dish": "asado", "people": 4, "checks": [
+      {"label": "asado 400 g o más por persona", "any": ["asado", "vacio", "carne", "chorizo", "morcilla", "entrana", "matambre", "costilla", "tira"], "min_g": 1600, "max_g": 3000}]},
+    {"dish": "tortilla de papas", "people": 1, "checks": [
+      {"label": "tortilla entera: 700 g de papa o más", "any": ["papa"], "not": ["batata"], "min_g": 700},
+      {"label": "tortilla entera: 4 huevos o más", "any": ["huevo"], "min_g": 190}]},
+    {"dish": "tortilla de papas", "people": 4, "checks": [
+      {"label": "una tortilla grande o dos: 900 g de papa o más", "any": ["papa"], "not": ["batata"], "min_g": 900},
+      {"label": "5 huevos o más", "any": ["huevo"], "min_g": 240}]},
+    {"dish": "tarta de verduras", "people": 1, "checks": [
+      {"label": "tarta entera: 2 zapallitos o más", "any": ["zapallito", "zucchini"], "min_g": 300},
+      {"label": "zanahoria entera", "any": ["zanahoria"], "min_g": 70},
+      {"label": "un paquete de tapas", "any": ["tapa", "masa", "pascualina"], "min_g": 300}]},
+    {"dish": "tarta de pollo", "people": 2, "checks": [
+      {"label": "tarta entera: 400 g de pollo o más", "any": ["pollo", "pechuga", "suprema"], "min_g": 400},
+      {"label": "un paquete de tapas", "any": ["tapa", "masa", "pascualina"], "min_g": 300}]},
+    {"dish": "tarta de jamón y queso", "people": 1, "checks": [
+      {"label": "tarta entera: 4 huevos o más", "any": ["huevo"], "min_g": 190},
+      {"label": "un paquete de tapas", "any": ["tapa", "masa", "pascualina"], "min_g": 300}]},
+    {"dish": "pascualina de acelga", "people": 2, "checks": [
+      {"label": "un atado de acelga o espinaca o más", "any": ["acelga", "espinaca"], "min_g": 400},
+      {"label": "un paquete de tapas", "any": ["tapa", "masa", "pascualina"], "min_g": 300}]},
+    {"dish": "budín de zapallitos", "people": 1, "checks": [
+      {"label": "budín entero: 3 zapallitos o más", "any": ["zapallito", "zucchini"], "min_g": 450}]},
+    {"dish": "pastel de papas", "people": 2, "checks": [
+      {"label": "fuente entera: 1 kg de papa o más", "any": ["papa"], "not": ["batata"], "min_g": 900},
+      {"label": "500 g de carne picada o más", "any": ["picada", "carne", "pollo"], "min_g": 450}]},
+    {"dish": "empanadas de carne", "people": 2, "checks": [
+      {"label": "una docena: 500 g de carne o más", "any": ["picada", "carne", "roast", "paleta", "cuadrada", "nalga"], "not": ["caldo"], "min_g": 450},
+      {"label": "un paquete de tapas o más", "any": ["tapa", "masa"], "min_g": 300}]},
+    {"dish": "pizza casera de muzzarella", "people": 1, "checks": [
+      {"label": "pizza entera: 200 g de muzzarella o más", "any": ["muzzarella", "mozzarella", "muzarella", "queso"], "min_g": 180}]},
+    {"dish": "milanesas al horno con puré", "people": 2, "checks": [
+      {"label": "milanesa 180 g o más por persona", "any": ["nalga", "carne", "bola de lomo", "cuadrada", "peceto", "pollo", "pechuga", "milanesa"], "not": ["pan rallado"], "min_g": 360, "max_g": 900},
+      {"label": "puré: 250 g de papa o más por persona", "any": ["papa", "calabaza", "zapallo", "batata"], "min_g": 450}]},
+    {"dish": "suprema a la napolitana", "people": 2, "checks": [
+      {"label": "una suprema de 180 g o más por persona", "any": ["pollo", "pechuga", "suprema"], "min_g": 360, "max_g": 800}]},
+    {"dish": "pollo al horno con papas", "people": 4, "checks": [
+      {"label": "pollo 300 g o más por persona", "any": ["pollo", "pata", "muslo", "pechuga", "cuarto"], "min_g": 1200},
+      {"label": "papa 200 g o más por persona", "any": ["papa", "batata"], "min_g": 800}]},
+    {"dish": "merluza al horno", "people": 2, "checks": [
+      {"label": "pescado 180 g o más por persona", "any": ["merluza", "pescado", "filet"], "min_g": 360, "max_g": 800}]},
+    {"dish": "hamburguesas caseras", "people": 2, "checks": [
+      {"label": "150 g de carne o más por persona", "any": ["picada", "carne"], "min_g": 300, "max_g": 700}]},
+    {"dish": "fideos con salsa", "people": 2, "checks": [
+      {"label": "fideos secos 100 g o más por persona", "any": ["fideo", "spaghetti", "tallarin", "pasta", "mostachol", "tirabuzon", "penne"], "min_g": 180, "max_g": 320}]},
+    {"dish": "fideos con brócoli", "people": 1, "checks": [
+      {"label": "fideos secos 90 g o más", "any": ["fideo", "spaghetti", "tallarin", "pasta", "mostachol", "tirabuzon", "penne"], "min_g": 90, "max_g": 160}]},
+    {"dish": "ñoquis de papa", "people": 2, "checks": [
+      {"label": "500 g de papa o más", "any": ["papa"], "not": ["batata"], "min_g": 500}]},
+    {"dish": "arroz con pollo", "people": 3, "checks": [
+      {"label": "arroz 70 g o más por persona", "any": ["arroz"], "min_g": 210, "max_g": 400},
+      {"label": "pollo 150 g o más por persona", "any": ["pollo", "pechuga", "muslo", "pata"], "min_g": 450}]},
+    {"dish": "guiso de lentejas", "people": 4, "checks": [
+      {"label": "lentejas 60 g secas o más por persona", "any": ["lenteja"], "min_g": 240}]},
+    {"dish": "locro", "people": 4, "checks": [
+      {"label": "maíz blanco 250 g o más (500 g rinden 8)", "any": ["maiz", "maíz"], "min_g": 250},
+      {"label": "zapallo 500 g o más", "any": ["zapallo", "calabaza"], "min_g": 500}]},
+    {"dish": "sopa de calabaza", "people": 2, "checks": [
+      {"label": "calabaza 500 g o más", "any": ["calabaza", "zapallo"], "min_g": 500}]},
+    {"dish": "omelette de verduras", "people": 1, "checks": [
+      {"label": "2 o 3 huevos", "any": ["huevo", "clara"], "min_g": 90, "max_g": 200}]},
+    {"dish": "revuelto gramajo", "people": 2, "checks": [
+      {"label": "4 huevos o más", "any": ["huevo"], "min_g": 190},
+      {"label": "papa 300 g o más", "any": ["papa"], "not": ["batata"], "min_g": 300}]},
+    {"dish": "wok de verduras con pollo", "people": 2, "checks": [
+      {"label": "pollo 150 g o más por persona", "any": ["pollo", "pechuga"], "min_g": 300, "max_g": 700}]},
+    {"dish": "ensalada césar con pollo", "people": 1, "checks": [
+      {"label": "pollo 150 g o más", "any": ["pollo", "pechuga"], "min_g": 140, "max_g": 300}]},
+    {"dish": "canelones de verdura", "people": 2, "checks": [
+      {"label": "acelga o espinaca 400 g o más", "any": ["acelga", "espinaca"], "min_g": 400}]},
+    {"dish": "matambre a la pizza", "people": 3, "checks": [
+      {"label": "matambre 250 g o más por persona", "any": ["matambre"], "min_g": 750}]}
+  ]
+}

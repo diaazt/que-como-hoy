@@ -6,7 +6,7 @@ obligatorios (sin valores por defecto), porque así lo exige el modo estricto.
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 
 class Unit(StrEnum):
@@ -17,7 +17,10 @@ class Unit(StrEnum):
 
 class Ingredient(BaseModel):
     name: str = Field(description="Nombre del ingrediente como se lo busca en un súper argentino")
-    quantity: float = Field(description="Cantidad total que se usa en la receta completa")
+    quantity: float = Field(
+        description="Cantidad que se usa en la receta completa (para todas las personas, o el "
+        "molde entero)"
+    )
     unit: Unit
     buy_quantity: float = Field(
         description="Cuánto hay que comprar en el súper, en la misma unidad que quantity: "
@@ -41,7 +44,16 @@ class Ingredient(BaseModel):
 
 class Recipe(BaseModel):
     title: str
-    servings: int
+    people: int = Field(description="Cuántas personas comen (lo que pidió el usuario)")
+    servings: int = Field(
+        description="Porciones que rinde lo que se cocina. Igual a people si el plato es por "
+        "persona; si es de molde (tarta, tortilla, empanadas) son las del plato entero, aunque "
+        "coma uno solo"
+    )
+    makes: str = Field(
+        description="Qué sale de la receta, corto: '1 tarta de 26 cm', '2 bifes de chorizo', "
+        "'1 docena de empanadas', '1 olla de guiso'"
+    )
     prep_minutes: int
     ingredients: list[Ingredient]
     steps: list[str]
@@ -52,7 +64,13 @@ class Recipe(BaseModel):
 
 class RecipeRequest(BaseModel):
     dish: str = Field(min_length=2, max_length=200, examples=["tarta de pollo"])
-    servings: int = Field(default=1, ge=1, le=12)
+    people: int = Field(
+        default=1,
+        ge=1,
+        le=12,
+        validation_alias=AliasChoices("people", "servings"),
+        description="Cuántas personas comen (las versiones viejas de la app mandan servings)",
+    )
 
 
 # Obelisco, como punto por defecto si la app no manda ubicación.

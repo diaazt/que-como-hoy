@@ -20,6 +20,7 @@ export function niceNumber(n: number): string {
 }
 
 export const portions = (n: number) => `${n} ${n === 1 ? 'porción' : 'porciones'}`;
+export const persons = (n: number) => `${n} ${n === 1 ? 'persona' : 'personas'}`;
 
 function amount(q: number, unit: Ingredient['unit']): string {
   if (unit === 'unidad') {
