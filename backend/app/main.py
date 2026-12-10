@@ -5,6 +5,7 @@ from typing import Annotated
 import httpx
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
 from openai import OpenAI, OpenAIError
 
@@ -24,7 +25,7 @@ from app.schemas import (
 )
 from app.services.images import dish_image, ingredient_image, product_photo
 from app.services.recipes import generate_recipe, stream_recipe
-from app.services.shopping import NoPriceData, build_shopping_lists
+from app.services.shopping import NoPriceData, build_shopping_lists, iter_shopping_lists
 
 app = FastAPI(title="¿Qué como hoy?", version="0.2.0")
 app.include_router(promos_router)
@@ -160,11 +161,48 @@ def create_shopping_list(
             request,
             web_prices=get_settings().enable_web_prices,
             connect=connect,
+            cache=True,
         )
     except NoPriceData as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/shopping-list/stream")
+def create_shopping_list_stream(
+    request: ShoppingRequest,
+    llm: Annotated[LLMProvider, Depends(get_llm)],
+    embedder: Annotated[Embedder, Depends(get_embedder)],
+) -> StreamingResponse:
+    """Las listas en NDJSON: una línea por cadena apenas termina (ver iter_shopping_lists).
+
+    La conexión se abre dentro del stream: las dependencias de FastAPI se cierran antes de
+    que termine una StreamingResponse.
+    """
+
+    def lines():
+        try:
+            with connect() as conn:
+                events = iter_shopping_lists(
+                    conn,
+                    llm,
+                    embedder,
+                    request,
+                    web_prices=get_settings().enable_web_prices,
+                    connect=connect,
+                    cache=True,
+                )
+                for event in events:
+                    yield json.dumps(jsonable_encoder(event), ensure_ascii=False) + "\n"
+        except Exception as exc:  # el stream ya empezó: el error va como evento
+            if isinstance(exc, NoPriceData | LLMError):
+                detail = str(exc)
+            else:
+                detail = "No pudimos buscar precios"
+            yield json.dumps({"type": "error", "detail": detail}, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
 @app.post("/nutrition", response_model=NutritionResponse)

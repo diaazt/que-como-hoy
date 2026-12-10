@@ -64,3 +64,21 @@ otra: el LLM no siempre acepta los mismos candidatos (variación entre corridas,
 Las listas con precio online salen más caras porque ahora incluyen carne y verdura que
 antes faltaban. El catálogo online disponible tiene unos 470 productos frescos en Disco y
 350 en Vea.
+
+## Consultas de a 3 ingredientes en paralelo (2026-12-10)
+
+Para bajar la latencia, el LLM evalúa los ingredientes de a 3 por consulta, en paralelo,
+en lugar de todos juntos. Misma corrida (25 casos, sin sucursal alternativa), una vez con
+todos los ingredientes en una consulta y otra de a 3:
+
+| cadena    | válidos ok (todos juntos) | válidos ok (de a 3) | cobertura (todos juntos) | cobertura (de a 3) |
+|-----------|--------:|--------:|-------:|-------:|
+| Carrefour |  100 %  |  100 %  |  96 %  |  96 %  |
+| ChangoMás |   96 %  |   97 %  |  92 %  |  92 %  |
+| Coto      |   98 %  |   98 %  |  96 %  |  96 %  |
+| Día       |   99 %  |   99 %  |  96 %  |  96 %  |
+| Disco     |   99 %  |   98 %  |  72 %  |  76 %  |
+| Vea       |   97 %  |  100 %  |  64 %  |  60 %  |
+
+Las diferencias están dentro de la variación entre corridas. En la app, una lista de
+6 ingredientes baja de ~4 s a ~2,5 s por cadena.

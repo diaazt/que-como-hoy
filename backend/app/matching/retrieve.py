@@ -66,16 +66,23 @@ def find_candidates(
         ).fetchall()
         rankings.append([r[0] for r in rows])
 
-    rows = conn.execute(
-        """
-        SELECT p.product_id FROM prices pr JOIN products p USING (product_id)
-        WHERE pr.store_id = %s AND pr.price_date = %s
-          AND %s <%% p.search_text  -- word_similarity > 0.3, usa el índice (ver db.connect)
-        ORDER BY word_similarity(%s, p.search_text) DESC, length(p.search_text)
-        LIMIT %s
-        """,
-        (store_id, price_date, query_text, query_text, per_ranking),
-    ).fetchall()
+    # Con palabras cortas y comunes (huevo, leche, sal) Postgres estima mal y recorre los
+    # 65 mil productos calculando la similitud (~350 ms). Con el índice GIN tarda ~30 ms.
+    conn.execute("SET enable_seqscan = off")
+    try:
+        rows = conn.execute(
+            """
+            SELECT p.product_id FROM prices pr JOIN products p USING (product_id)
+            WHERE pr.store_id = %s AND pr.price_date = %s
+              AND %s <%% p.search_text  -- word_similarity > 0.3, usa el índice (ver db.connect)
+            ORDER BY word_similarity(%s, p.search_text) DESC, length(p.search_text),
+                     p.product_id  -- mismo orden siempre (así sirve el caché del LLM)
+            LIMIT %s
+            """,
+            (store_id, price_date, query_text, query_text, per_ranking),
+        ).fetchall()
+    finally:
+        conn.execute("RESET enable_seqscan")
     rankings.append([r[0] for r in rows])
 
     top_ids = rrf(rankings)[:limit]

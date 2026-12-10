@@ -83,7 +83,19 @@ export async function streamRecipe(
     const body = await resp.json().catch(() => null);
     throw new Error(body?.detail ?? `Error ${resp.status}`);
   }
-  if (!resp.body) throw new Error('El servidor no devolvió la receta');
+  await readNdjson<RecipeEvent>(resp, 'El servidor no devolvió la receta', (event) => {
+    if (event.type === 'error') throw new Error(event.detail);
+    onEvent(event);
+  });
+}
+
+/** Lee una respuesta NDJSON línea por línea a medida que llega. */
+async function readNdjson<T>(
+  resp: { body: ReadableStream<Uint8Array> | null },
+  emptyMessage: string,
+  onEvent: (e: T) => void,
+): Promise<void> {
+  if (!resp.body) throw new Error(emptyMessage);
   const reader = resp.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -94,10 +106,7 @@ export async function streamRecipe(
     while ((nl = buffer.indexOf('\n')) >= 0) {
       const line = buffer.slice(0, nl).trim();
       buffer = buffer.slice(nl + 1);
-      if (!line) continue;
-      const event = JSON.parse(line) as RecipeEvent;
-      if (event.type === 'error') throw new Error(event.detail);
-      onEvent(event);
+      if (line) onEvent(JSON.parse(line) as T);
     }
     if (done) break;
   }
@@ -151,20 +160,51 @@ export interface Coords {
   lon: number;
 }
 
-export async function fetchShoppingLists(
+export type ShoppingEvent =
+  | { type: 'start'; price_date: string; stores: StoreInfo[] }
+  | { type: 'chain'; store: StoreInfo; modes: Record<Mode, ChainShoppingList> }
+  /** Una cadena que no se pudo armar: se sigue con las demás. */
+  | { type: 'skipped'; store: StoreInfo }
+  | { type: 'done'; timings: Record<string, unknown> }
+  | { type: 'error'; detail: string };
+
+/**
+ * Pide las listas y las recibe de a una cadena, en el orden en que terminan (NDJSON).
+ * Así la primera cadena aparece en unos segundos sin esperar a la más lenta.
+ */
+export async function streamShoppingLists(
   recipe: Recipe,
   coords: Coords | null,
-): Promise<ShoppingResponse> {
-  const resp = await fetch(`${API_URL}/shopping-list`, {
+  onEvent: (e: Exclude<ShoppingEvent, { type: 'error' }>) => void,
+): Promise<void> {
+  const resp = await streamingFetch(`${API_URL}/shopping-list/stream`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
     body: JSON.stringify({ recipe, ...(coords ?? {}) }),
   });
   if (!resp.ok) {
     const body = await resp.json().catch(() => null);
     throw new Error(body?.detail ?? `Error ${resp.status}`);
   }
-  return resp.json();
+  await readNdjson<ShoppingEvent>(resp, 'El servidor no devolvió precios', (event) => {
+    if (event.type === 'error') throw new Error(event.detail);
+    onEvent(event);
+  });
+}
+
+/** Suma una cadena que llegó a la respuesta armada hasta ahora. */
+export function addChain(
+  prev: ShoppingResponse,
+  modes: Record<Mode, ChainShoppingList>,
+): ShoppingResponse {
+  const next = { ...prev.modes };
+  for (const mode of Object.keys(modes) as Mode[]) {
+    next[mode] = [
+      ...(prev.modes[mode] ?? []).filter((l) => l.store.store_id !== modes[mode].store.store_id),
+      modes[mode],
+    ];
+  }
+  return { ...prev, modes: next };
 }
 
 export interface Macros {

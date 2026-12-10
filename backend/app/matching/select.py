@@ -5,12 +5,14 @@ les pone un puntaje de qué tan sanos son (1 a 5). Con eso el código elige, sin
 consultas, la opción más barata, la más sana o un equilibrio entre ambas. Así la app puede
 cambiar de modo al instante.
 
-Se manda una sola consulta por cadena con todos los ingredientes, para gastar menos.
+Se manda una consulta por cada grupo de hasta BATCH_SIZE ingredientes, en paralelo.
 Los ids que el modelo invente se descartan.
 """
 
 from __future__ import annotations
 
+import logging
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -97,39 +99,81 @@ def _format(ingredients: list[Ingredient], candidates: list[list[Candidate]]) ->
     return "\n".join(lines)
 
 
+log = logging.getLogger(__name__)
+
+# Ingredientes por consulta. Varias consultas chicas en paralelo terminan antes que una
+# grande: con datos reales, 6 ingredientes de a 3 bajan de ~4 s a ~2,5 s y el modelo
+# acepta los mismos productos.
+BATCH_SIZE = 3
+
+
 def rate_candidates(
-    llm: LLMProvider, ingredients: list[Ingredient], candidates: list[list[Candidate]]
+    llm: LLMProvider,
+    ingredients: list[Ingredient],
+    candidates: list[list[Candidate]],
+    batch_size: int = BATCH_SIZE,
 ) -> list[list[RatedCandidate]]:
     """Por ingrediente, los candidatos que sirven con su puntaje de salud y su costo."""
     rated: list[list[RatedCandidate]] = [[] for _ in ingredients]
-    if not any(candidates):
+    batches = [
+        list(range(start, min(start + batch_size, len(ingredients))))
+        for start in range(0, len(ingredients), batch_size)
+    ]
+    batches = [b for b in batches if any(candidates[i] for i in b)]
+    if not batches:
         return rated
-    result = llm.generate_structured(
-        system=SYSTEM_PROMPT, user=_format(ingredients, candidates), schema=Ratings
-    )
-    for rating in result.ratings:
-        idx = rating.ingredient_index
-        if not 0 <= idx < len(ingredients):
-            continue
-        valid = {c.product_id: c for c in candidates[idx]}
-        seen = {r.candidate.product_id for r in rated[idx]}
-        ing = ingredients[idx]
-        for option in rating.options:
-            cand = valid.get(option.product_id)
-            if cand is None or cand.product_id in seen:
+
+    def ask(batch: list[int]) -> Ratings:
+        user = _format([ingredients[i] for i in batch], [candidates[i] for i in batch])
+        for attempt in range(2):
+            try:
+                return llm.generate_structured(system=SYSTEM_PROMPT, user=user, schema=Ratings)
+            except Exception:  # noqa: BLE001 - cualquier falla del proveedor
+                # A veces el proveedor rechaza una consulta normal o se corta: se reintenta
+                # una vez y, si vuelve a fallar, esos ingredientes quedan como "no
+                # encontrados" en lugar de perder la lista entera.
+                log.warning("Falló la evaluación de %s (intento %d)", batch, attempt + 1)
+                if len(batches) == 1 and attempt == 1:
+                    raise
+        return Ratings(ratings=[])
+
+    if len(batches) == 1:
+        results = [ask(batches[0])]
+    else:
+        with ThreadPoolExecutor(max_workers=len(batches)) as pool:
+            results = list(pool.map(ask, batches))
+    for batch, result in zip(batches, results, strict=True):
+        for rating in result.ratings:
+            if not 0 <= rating.ingredient_index < len(batch):
                 continue
-            seen.add(cand.product_id)
-            # Se compra lo que se vende (1 morrón entero), no lo que usa la receta (1/4).
-            buy = max(ing.buy_quantity, ing.quantity)
-            purchase = plan_purchase(
-                buy,
-                ing.unit.value,
-                cand,
-                sold_by_weight=option.sold_by_weight,
-                grams=ing.grams * buy / ing.quantity if ing.quantity > 0 else ing.grams,
-            )
-            rated[idx].append(RatedCandidate(cand, option.health_score, purchase))
+            idx = batch[rating.ingredient_index]
+            _add_options(rated[idx], ingredients[idx], candidates[idx], rating.options)
     return rated
+
+
+def _add_options(
+    out: list[RatedCandidate],
+    ing: Ingredient,
+    candidates: list[Candidate],
+    options: list[RatedOption],
+) -> None:
+    valid = {c.product_id: c for c in candidates}
+    seen = {r.candidate.product_id for r in out}
+    for option in options:
+        cand = valid.get(option.product_id)
+        if cand is None or cand.product_id in seen:
+            continue
+        seen.add(cand.product_id)
+        # Se compra lo que se vende (1 morrón entero), no lo que usa la receta (1/4).
+        buy = max(ing.buy_quantity, ing.quantity)
+        purchase = plan_purchase(
+            buy,
+            ing.unit.value,
+            cand,
+            sold_by_weight=option.sold_by_weight,
+            grams=ing.grams * buy / ing.quantity if ing.quantity > 0 else ing.grams,
+        )
+        out.append(RatedCandidate(cand, option.health_score, purchase))
 
 
 def pick(options: list[RatedCandidate], mode: Mode) -> RatedCandidate | None:

@@ -103,6 +103,96 @@ def test_rate_candidates_ignores_invented_ids():
     assert [(r.candidate.product_id, r.health_score) for r in result[1]] == [("b", 4)]
 
 
+class EchoLLM:
+    """Acepta todos los candidatos y anota qué ingredientes recibió cada consulta."""
+
+    def __init__(self):
+        self.batches = []
+
+    def generate_structured(self, *, system, user, schema):
+        names, ratings = [], []
+        for line in user.splitlines():
+            if line.startswith("["):
+                names.append(line[line.index("]") + 2 : line.index(":")])
+                ratings.append({"ingredient_index": len(ratings), "options": []})
+            elif "id=" in line:
+                pid = line.split("id=")[1].split(" |")[0]
+                ratings[-1]["options"].append(
+                    {"product_id": pid, "health_score": 3, "sold_by_weight": False}
+                )
+        self.batches.append(names)
+        return schema.model_validate({"ratings": ratings})
+
+
+def test_rate_candidates_in_parallel_batches():
+    names = ["a", "b", "c", "d", "e"]
+    ings = [
+        Ingredient(
+            name=n,
+            quantity=1,
+            unit=Unit.unidad,
+            buy_quantity=1,
+            search_query=n,
+            pantry_staple=False,
+            grams=100,
+            name_en=n,
+        )
+        for n in names
+    ]
+    # "c" no tiene candidatos; igual va en su grupo y vuelve vacío.
+    candidates = [[cand(f"{n}1"), cand(f"{n}2")] if n != "c" else [] for n in names]
+    llm = EchoLLM()
+    result = rate_candidates(llm, ings, candidates, batch_size=2)
+    assert sorted(llm.batches) == [["a", "b"], ["c", "d"], ["e"]]
+    assert [[r.candidate.product_id for r in opts] for opts in result] == [
+        ["a1", "a2"],
+        ["b1", "b2"],
+        [],
+        ["d1", "d2"],
+        ["e1", "e2"],
+    ]
+
+
+class FlakyLLM(EchoLLM):
+    """Falla las primeras `failures` consultas."""
+
+    def __init__(self, failures):
+        super().__init__()
+        self.failures = failures
+
+    def generate_structured(self, *, system, user, schema):
+        if self.failures > 0:
+            self.failures -= 1
+            raise RuntimeError("flagged")
+        return super().generate_structured(system=system, user=user, schema=schema)
+
+
+def _ings(names):
+    return [
+        Ingredient(
+            name=n,
+            quantity=1,
+            unit=Unit.unidad,
+            buy_quantity=1,
+            search_query=n,
+            pantry_staple=False,
+            grams=100,
+            name_en=n,
+        )
+        for n in names
+    ]
+
+
+def test_rate_candidates_retries_once():
+    result = rate_candidates(FlakyLLM(failures=1), _ings(["a"]), [[cand("a1")]])
+    assert [r.candidate.product_id for r in result[0]] == ["a1"]
+
+
+def test_rate_candidates_single_batch_failing_twice_raises():
+    with pytest.raises(RuntimeError):
+        rate_candidates(FlakyLLM(failures=2), _ings(["a"]), [[cand("a1")]])
+
+
 def rated(pid, cost, health):
     return RatedCandidate(cand(pid, price=cost), health, Purchase(1, "u.", cost, True))
 

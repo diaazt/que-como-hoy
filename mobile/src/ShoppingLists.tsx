@@ -268,7 +268,16 @@ function ChainCard({
   );
 }
 
-export function ShoppingLists({ data, have }: { data: ShoppingResponse; have: Set<string> }) {
+export function ShoppingLists({
+  data,
+  have,
+  complete = true,
+}: {
+  data: ShoppingResponse;
+  have: Set<string>;
+  /** False mientras siguen llegando cadenas: el "Recomendado" espera a tenerlas todas. */
+  complete?: boolean;
+}) {
   const [mode, setMode] = useState<View_>('balanced');
   const [sortOpen, setSortOpen] = useState(false);
   // De a una abierta; arrancan todas cerradas.
@@ -335,7 +344,7 @@ export function ShoppingLists({ data, have }: { data: ShoppingResponse; have: Se
           <ChainCard
             key={id}
             list={list}
-            tag={idx === 0 ? `Recomendado · ${current.tag}` : null}
+            tag={idx === 0 && complete ? `Recomendado · ${current.tag}` : null}
             open={openId === id}
             onToggle={() => setOpenId(openId === id ? null : id)}
           />
