@@ -26,8 +26,7 @@ export function ShoppingScreen({
   onRetry: () => void;
 }) {
   const arrived = shopping?.modes.cheapest.length ?? 0;
-  const pantry = recipe.ingredients.filter((i) => have.has(i.name)).map((i) => i.name);
-  const toBuy = recipe.ingredients.length - pantry.length;
+  const toBuy = recipe.ingredients.filter((i) => !have.has(i.name)).length;
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={{ flexDirection: 'row' }}>
@@ -42,7 +41,6 @@ export function ShoppingScreen({
           {recipe.title}
           {toBuy > 0 ? ` · ${toBuy} ${toBuy === 1 ? 'producto' : 'productos'}` : ''}
         </Text>
-        {pantry.length > 0 && <Text style={styles.sub}>Ya tenés: {pantry.join(', ')}</Text>}
       </View>
 
       {loading && (
