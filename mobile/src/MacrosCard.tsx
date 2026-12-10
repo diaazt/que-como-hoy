@@ -63,10 +63,16 @@ export function MacrosCard({ data }: { data: NutritionResponse }) {
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.bg, borderRadius: 20, padding: 18, gap: 12 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  title: { fontFamily: fonts.serif, fontSize: 22, color: colors.ink },
+  title: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
   small: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
   kcalRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  kcal: { fontFamily: fonts.serif, fontSize: 44, lineHeight: 48, color: colors.ink },
+  kcal: {
+    fontFamily: fonts.bold,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -1,
+    color: colors.ink,
+  },
   kcalUnit: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted },
   bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },

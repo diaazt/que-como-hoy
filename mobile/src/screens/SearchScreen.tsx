@@ -173,7 +173,7 @@ export function SearchScreen({
       {error && <Text style={styles.error}>{error}</Text>}
 
       <Text style={styles.h2} accessibilityRole="header">
-        ¿Qué tenés ganas?
+        Ideas para hoy
       </Text>
       <ScrollView
         horizontal
@@ -201,27 +201,19 @@ export function SearchScreen({
       </ScrollView>
 
       <View style={styles.ideas}>
-        {IDEA_GROUPS[group].ideas.map((idea, idx) => (
+        {IDEA_GROUPS[group].ideas.map((idea) => (
           <Pressable
             key={idea.name}
             accessibilityRole="button"
-            accessibilityLabel={`Buscar ${idea.name}`}
+            accessibilityLabel={`Buscar ${idea.name}, ${idea.meta}`}
             onPress={() => onSearch(idea.name)}
             disabled={loading}
-            style={({ pressed }) => [
-              styles.idea,
-              idx > 0 && styles.ideaLine,
-              pressed && { opacity: 0.7 },
-            ]}
+            style={({ pressed }) => [styles.idea, pressed && { opacity: 0.7 }]}
           >
             <Image source={DISH_PHOTOS[idea.name]} style={styles.ideaPhoto} />
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={styles.ideaName}>{idea.name}</Text>
-              <Text style={styles.ideaMeta}>{idea.meta}</Text>
-            </View>
-            <View style={styles.ideaGo}>
-              <Text style={styles.ideaGoGlyph}>→</Text>
-            </View>
+            <Text style={styles.ideaName} numberOfLines={2}>
+              {idea.name}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -232,8 +224,14 @@ export function SearchScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingTop: 72, paddingHorizontal: 24, paddingBottom: 48, gap: 18 },
-  title: { fontFamily: fonts.serif, fontSize: 46, lineHeight: 48, color: colors.ink },
-  titleSoft: { fontFamily: fonts.serifItalic, color: colors.faint },
+  title: {
+    fontFamily: fonts.bold,
+    fontSize: 34,
+    lineHeight: 40,
+    letterSpacing: -1,
+    color: colors.ink,
+  },
+  titleSoft: { color: colors.orangeText },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -288,44 +286,49 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   suggestionPressed: { backgroundColor: colors.bg },
-  suggestionText: { fontFamily: fonts.serif, fontSize: 20, color: colors.ink },
+  suggestionText: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
   suggestionMatch: { color: colors.orangeText },
   suggestionArrow: { fontSize: 16, color: colors.orangeText, fontFamily: fonts.semibold },
   thumb: { alignItems: 'center', justifyContent: 'center' },
-  thumbLetter: { fontFamily: fonts.serif, color: colors.orangeText },
+  thumbLetter: { fontFamily: fonts.bold, color: colors.orangeText },
   servingsCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.card,
     borderRadius: 22,
-    paddingVertical: 14,
-    paddingLeft: 20,
-    paddingRight: 12,
+    paddingVertical: 10,
+    paddingLeft: 18,
+    paddingRight: 10,
     gap: 12,
   },
-  servingsTitle: { fontFamily: fonts.serif, fontSize: 22, color: colors.ink },
+  servingsTitle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
   servingsSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginTop: 2 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stepBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: colors.orange,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepBtnSoft: { backgroundColor: colors.chip },
-  stepGlyph: { fontSize: 22, lineHeight: 26, color: colors.ink, fontFamily: fonts.medium },
+  stepGlyph: { fontSize: 18, lineHeight: 22, color: colors.ink, fontFamily: fonts.semibold },
   stepValue: {
-    minWidth: 40,
+    minWidth: 28,
     textAlign: 'center',
-    fontFamily: fonts.serif,
-    fontSize: 34,
-    lineHeight: 38,
+    fontFamily: fonts.bold,
+    fontSize: 20,
     color: colors.ink,
   },
   error: { fontFamily: fonts.regular, color: colors.error },
-  h2: { fontFamily: fonts.serif, fontSize: 28, color: colors.ink, marginTop: 6 },
+  h2: {
+    fontFamily: fonts.bold,
+    fontSize: 20,
+    letterSpacing: -0.3,
+    color: colors.ink,
+    marginTop: 6,
+  },
   groupsRow: { marginHorizontal: -24, marginTop: -6 },
   groups: { paddingHorizontal: 24, gap: 8 },
   groupChip: {
@@ -342,19 +345,8 @@ const styles = StyleSheet.create({
   groupPhoto: { width: 34, height: 34, borderRadius: 17 },
   groupText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
   groupTextActive: { color: colors.bg },
-  ideas: { backgroundColor: colors.card, borderRadius: 22, paddingHorizontal: 14 },
-  idea: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
-  ideaLine: { borderTopWidth: 1, borderTopColor: colors.line },
-  ideaPhoto: { width: 64, height: 64, borderRadius: 18, backgroundColor: colors.tile },
-  ideaName: { fontFamily: fonts.serif, fontSize: 21, lineHeight: 24, color: colors.ink },
-  ideaMeta: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-  ideaGo: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.chip,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ideaGoGlyph: { fontSize: 16, color: colors.orangeText, fontFamily: fonts.semibold },
+  ideas: { flexDirection: 'row', gap: 10 },
+  idea: { flex: 1, gap: 6 },
+  ideaPhoto: { width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: colors.tile },
+  ideaName: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 15, color: colors.ink },
 });

@@ -61,7 +61,13 @@ export function ShoppingScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingTop: 56, paddingHorizontal: 20, paddingBottom: 48, gap: 18 },
-  title: { fontFamily: fonts.serif, fontSize: 38, lineHeight: 40, color: colors.ink },
+  title: {
+    fontFamily: fonts.bold,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.5,
+    color: colors.ink,
+  },
   titleSoft: { color: colors.faint },
   sub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },

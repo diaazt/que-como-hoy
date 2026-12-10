@@ -76,6 +76,8 @@ class StoreInfo(BaseModel):
     address: str
     locality: str
     distance_km: float
+    lat: float | None = None
+    lon: float | None = None
     online: bool = Field(
         default=False, description="Precio del sitio web de la cadena (solo uso personal)"
     )

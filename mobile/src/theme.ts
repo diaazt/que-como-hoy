@@ -1,4 +1,4 @@
-// Estilo de la app: crema + naranja cálido, títulos serif grandes y verde suave para la salud.
+// Estilo de la app: crema + naranja cálido, Inter en todo y verde suave para la salud.
 export const colors = {
   bg: '#FBF5EE',
   card: '#FFFFFF',
@@ -27,11 +27,10 @@ export const colors = {
 };
 
 export const fonts = {
-  serif: 'InstrumentSerif_400Regular',
-  serifItalic: 'InstrumentSerif_400Regular_Italic',
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
   semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
 };
 
 export const money = (n: number) =>

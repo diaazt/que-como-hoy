@@ -128,56 +128,49 @@ export function RecipeScreen({
           {ingredients.length > 0 && (
             <View>
               <Text style={styles.h2} accessibilityRole="header">
-                Lo que vas a usar
-              </Text>
-              {ingredients.map((i) => (
-                <View key={i.name} style={styles.ingRow}>
-                  <Text style={styles.ingName}>{i.name}</Text>
-                  <Text style={styles.ingQty}>{useAmount(i)}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {ingredientsReady && (
-            <View>
-              <Text style={styles.h2} accessibilityRole="header">
-                Lo que tenés que comprar
+                Ingredientes
               </Text>
               <Text style={styles.hint}>
-                Tocá lo que ya tenés en casa y no lo sumamos a la lista.
+                {ingredientsReady
+                  ? 'Tocá lo que ya tenés en casa y no lo sumamos a la compra.'
+                  : 'Llegando…'}
               </Text>
               {ingredients.map((i) => {
                 const owned = have.has(i.name);
+                const used = useAmount(i);
+                const buy = buyAmount(i);
                 return (
                   <Pressable
                     key={i.name}
                     accessibilityRole="checkbox"
-                    accessibilityState={{ checked: owned }}
-                    accessibilityLabel={`${i.name}, ya lo tengo`}
+                    accessibilityState={{ checked: owned, disabled: !ingredientsReady }}
+                    accessibilityLabel={`${i.name}: usás ${used}, comprás ${buy}. Ya lo tengo`}
                     onPress={() => onToggleHave(i.name)}
+                    disabled={!ingredientsReady}
                     style={styles.ingRow}
                   >
-                    <View style={[styles.box, owned && styles.boxOn]}>
-                      {owned && <Text style={styles.boxCheck}>✓</Text>}
-                    </View>
                     {owned ? (
                       <View style={styles.photoOff} />
                     ) : (
                       <Photo uri={productImageUrl(i.name)} size={44} label={i.name} />
                     )}
-                    <Text style={[styles.ingName, owned && styles.owned]}>{i.name}</Text>
-                    {owned ? (
-                      <Chip>ya tengo</Chip>
-                    ) : (
-                      <Text style={styles.buyQty}>{buyAmount(i)}</Text>
-                    )}
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={[styles.ingName, owned && styles.owned]}>{i.name}</Text>
+                      <Text style={styles.ingQty}>
+                        Usás {used}
+                        {owned ? '' : ` · Comprás ${buy}`}
+                      </Text>
+                    </View>
+                    <View style={[styles.have, owned && styles.haveOn]}>
+                      <Text style={[styles.haveText, owned && styles.haveTextOn]}>
+                        {owned ? '✓ Ya lo tengo' : 'Ya lo tengo'}
+                      </Text>
+                    </View>
                   </Pressable>
                 );
               })}
             </View>
           )}
-
           {steps.length > 0 && (
             <View style={{ gap: 10 }}>
               <Text style={styles.h2} accessibilityRole="header">
@@ -240,10 +233,22 @@ const styles = StyleSheet.create({
   kcalPillText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ink },
   kcalPillSoft: { fontFamily: fonts.regular, color: colors.muted },
   body: { paddingHorizontal: 24, paddingTop: 22, gap: 22 },
-  title: { fontFamily: fonts.serif, fontSize: 38, lineHeight: 40, color: colors.ink },
+  title: {
+    fontFamily: fonts.bold,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.5,
+    color: colors.ink,
+  },
   titleSoft: { color: colors.faint },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  h2: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink, marginBottom: 4 },
+  h2: {
+    fontFamily: fonts.bold,
+    fontSize: 20,
+    letterSpacing: -0.3,
+    color: colors.ink,
+    marginBottom: 4,
+  },
   bulletRow: { flexDirection: 'row', gap: 10 },
   check: { fontFamily: fonts.semibold, fontSize: 14, color: '#3F8A4C', lineHeight: 20 },
   bulletText: {
@@ -269,6 +274,16 @@ const styles = StyleSheet.create({
   owned: { color: colors.faint, textDecorationLine: 'line-through' },
   writing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hint: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginBottom: 4 },
+  have: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  haveOn: { backgroundColor: colors.greenSoft, borderColor: colors.greenSoft },
+  haveText: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
+  haveTextOn: { color: colors.green },
   photoOff: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.chip },
   box: {
     width: 22,

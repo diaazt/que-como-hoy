@@ -84,6 +84,8 @@ def _store_info(dist: float, r: tuple) -> StoreInfo:
         address=r[3],
         locality=r[4],
         distance_km=round(dist, 1),
+        lat=r[5],
+        lon=r[6],
     )
 
 

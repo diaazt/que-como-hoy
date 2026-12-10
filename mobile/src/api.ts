@@ -112,6 +112,8 @@ export interface StoreInfo {
   locality: string;
   distance_km: number;
   online: boolean;
+  lat?: number | null;
+  lon?: number | null;
 }
 
 export interface ShoppingItem {
