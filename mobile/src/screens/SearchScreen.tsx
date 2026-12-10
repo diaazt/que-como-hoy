@@ -10,16 +10,9 @@ import {
   View,
 } from 'react-native';
 
-import { DISH_PHOTOS, suggestDishes } from '../dishes';
+import { DISH_PHOTOS, IDEA_GROUPS, suggestDishes } from '../dishes';
 import { portions } from '../format';
 import { colors, fonts } from '../theme';
-
-const IDEAS = [
-  { name: 'Tarta de pollo', meta: 'Clásica de siempre' },
-  { name: 'Wok de verduras', meta: 'Lista en 20 min' },
-  { name: 'Milanesas de pollo al horno', meta: 'Sin fritura' },
-  { name: 'Guiso de lentejas', meta: 'Para el frío' },
-];
 
 const TINTS = ['#F3DFCB', '#E9E6D2', '#EFD9C9', '#E8DCCB', '#F6E3D1'];
 
@@ -75,6 +68,7 @@ export function SearchScreen({
   error: string | null;
 }) {
   const [focused, setFocused] = useState(false);
+  const [group, setGroup] = useState(0);
   const suggestions = focused && !loading ? suggestDishes(dish) : [];
   const exact = suggestions.some((s) => s.toLowerCase() === dish.trim().toLowerCase());
   const showSuggestions = suggestions.length > 0 && !exact;
@@ -179,20 +173,55 @@ export function SearchScreen({
       {error && <Text style={styles.error}>{error}</Text>}
 
       <Text style={styles.h2} accessibilityRole="header">
-        Ideas para hoy
+        ¿Qué tenés ganas?
       </Text>
-      <View style={styles.grid}>
-        {IDEAS.map((idea) => (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.groups}
+        style={styles.groupsRow}
+        accessibilityRole="tablist"
+      >
+        {IDEA_GROUPS.map((g, idx) => {
+          const active = idx === group;
+          const cover = g.ideas[0].name;
+          return (
+            <Pressable
+              key={g.label}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              onPress={() => setGroup(idx)}
+              style={[styles.groupChip, active && styles.groupChipActive]}
+            >
+              <Image source={DISH_PHOTOS[cover]} style={styles.groupPhoto} />
+              <Text style={[styles.groupText, active && styles.groupTextActive]}>{g.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <View style={styles.ideas}>
+        {IDEA_GROUPS[group].ideas.map((idea, idx) => (
           <Pressable
             key={idea.name}
             accessibilityRole="button"
+            accessibilityLabel={`Buscar ${idea.name}`}
             onPress={() => onSearch(idea.name)}
             disabled={loading}
-            style={({ pressed }) => [styles.idea, pressed && { opacity: 0.8 }]}
+            style={({ pressed }) => [
+              styles.idea,
+              idx > 0 && styles.ideaLine,
+              pressed && { opacity: 0.7 },
+            ]}
           >
             <Image source={DISH_PHOTOS[idea.name]} style={styles.ideaPhoto} />
-            <Text style={styles.ideaName}>{idea.name}</Text>
-            <Text style={styles.ideaMeta}>{idea.meta}</Text>
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={styles.ideaName}>{idea.name}</Text>
+              <Text style={styles.ideaMeta}>{idea.meta}</Text>
+            </View>
+            <View style={styles.ideaGo}>
+              <Text style={styles.ideaGoGlyph}>→</Text>
+            </View>
           </Pressable>
         ))}
       </View>
@@ -297,15 +326,35 @@ const styles = StyleSheet.create({
   },
   error: { fontFamily: fonts.regular, color: colors.error },
   h2: { fontFamily: fonts.serif, fontSize: 28, color: colors.ink, marginTop: 6 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  idea: { width: '47%', flexGrow: 1, gap: 2 },
-  ideaPhoto: {
-    width: '100%',
-    aspectRatio: 1,
-    borderRadius: 20,
-    backgroundColor: colors.tile,
-    marginBottom: 8,
+  groupsRow: { marginHorizontal: -24, marginTop: -6 },
+  groups: { paddingHorizontal: 24, gap: 8 },
+  groupChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.card,
+    borderRadius: 999,
+    paddingLeft: 5,
+    paddingRight: 14,
+    height: 44,
   },
-  ideaName: { fontFamily: fonts.serif, fontSize: 19, lineHeight: 22, color: colors.ink },
+  groupChipActive: { backgroundColor: colors.ink },
+  groupPhoto: { width: 34, height: 34, borderRadius: 17 },
+  groupText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  groupTextActive: { color: colors.bg },
+  ideas: { backgroundColor: colors.card, borderRadius: 22, paddingHorizontal: 14 },
+  idea: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
+  ideaLine: { borderTopWidth: 1, borderTopColor: colors.line },
+  ideaPhoto: { width: 64, height: 64, borderRadius: 18, backgroundColor: colors.tile },
+  ideaName: { fontFamily: fonts.serif, fontSize: 21, lineHeight: 24, color: colors.ink },
   ideaMeta: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+  ideaGo: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.chip,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ideaGoGlyph: { fontSize: 16, color: colors.orangeText, fontFamily: fonts.semibold },
 });

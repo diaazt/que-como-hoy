@@ -41,7 +41,9 @@ export function RecipeScreen({
   onShop: () => void;
 }) {
   const [photoLoaded, setPhotoLoaded] = useState(false);
-  const photo = DISH_PHOTOS[dish] ?? { uri: dishImageUrl(dish) };
+  // La foto grande la da el servidor; la chica de la app (si hay) se ve mientras carga.
+  const photo = { uri: dishImageUrl(dish) };
+  const preview = DISH_PHOTOS[dish];
   const ingredients = recipe.ingredients ?? [];
   const steps = recipe.steps ?? [];
   const changes = recipe.healthy_changes ?? [];
@@ -59,7 +61,10 @@ export function RecipeScreen({
             onLoad={() => setPhotoLoaded(true)}
             accessibilityIgnoresInvertColors
           />
-          {!photoLoaded && (
+          {!photoLoaded && preview != null && (
+            <Image source={preview} style={StyleSheet.absoluteFill} blurRadius={2} />
+          )}
+          {!photoLoaded && preview == null && (
             <View style={styles.photoWait}>
               <ActivityIndicator color={colors.orangeText} />
             </View>

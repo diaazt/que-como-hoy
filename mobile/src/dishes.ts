@@ -198,13 +198,65 @@ function normalize(s: string): string {
     .trim();
 }
 
-/** Fotos que vienen con la app (las demás las genera el servidor). */
+/** Fotos chicas que vienen con la app (las grandes las genera el servidor). */
 export const DISH_PHOTOS: Record<string, number> = {
   'Tarta de pollo': require('../assets/dishes/tarta-de-pollo.jpg'),
   'Wok de verduras': require('../assets/dishes/wok-de-verduras.jpg'),
   'Milanesas de pollo al horno': require('../assets/dishes/milanesas-al-horno.jpg'),
   'Guiso de lentejas': require('../assets/dishes/guiso-de-lentejas.jpg'),
+  'Omelette de verduras': require('../assets/dishes/omelette-de-verduras.jpg'),
+  'Wraps de pollo': require('../assets/dishes/wraps-de-pollo.jpg'),
+  'Fideos con brócoli': require('../assets/dishes/fideos-con-brocoli.jpg'),
+  'Pollo al horno con verduras': require('../assets/dishes/pollo-al-horno-con-verduras.jpg'),
+  'Bowl de pollo y quinoa': require('../assets/dishes/bowl-de-pollo-y-quinoa.jpg'),
+  'Sopa de calabaza': require('../assets/dishes/sopa-de-calabaza.jpg'),
+  Locro: require('../assets/dishes/locro.jpg'),
+  Carbonada: require('../assets/dishes/carbonada.jpg'),
+  'Ensalada César': require('../assets/dishes/ensalada-cesar.jpg'),
+  'Ensalada de quinoa': require('../assets/dishes/ensalada-de-quinoa.jpg'),
+  'Budín de zapallitos': require('../assets/dishes/budin-de-zapallitos.jpg'),
+  'Merluza al horno': require('../assets/dishes/merluza-al-horno.jpg'),
 };
+
+/** Ideas de la pantalla de inicio, por ganas. */
+export const IDEA_GROUPS: { label: string; ideas: { name: string; meta: string }[] }[] = [
+  {
+    label: 'Rápidas',
+    ideas: [
+      { name: 'Wok de verduras', meta: '20 min · en una sartén' },
+      { name: 'Omelette de verduras', meta: '15 min · con lo que haya' },
+      { name: 'Wraps de pollo', meta: '20 min · para llevar' },
+      { name: 'Fideos con brócoli', meta: '20 min · económico' },
+    ],
+  },
+  {
+    label: 'Con pollo',
+    ideas: [
+      { name: 'Tarta de pollo', meta: '45 min · clásica' },
+      { name: 'Milanesas de pollo al horno', meta: '35 min · sin fritura' },
+      { name: 'Pollo al horno con verduras', meta: '50 min · todo en una fuente' },
+      { name: 'Bowl de pollo y quinoa', meta: '30 min · alto en proteína' },
+    ],
+  },
+  {
+    label: 'Para el frío',
+    ideas: [
+      { name: 'Guiso de lentejas', meta: '50 min · rinde mucho' },
+      { name: 'Sopa de calabaza', meta: '35 min · cremosa' },
+      { name: 'Locro', meta: '2 h · para el finde' },
+      { name: 'Carbonada', meta: '1 h · con zapallo' },
+    ],
+  },
+  {
+    label: 'Livianas',
+    ideas: [
+      { name: 'Ensalada César', meta: '20 min · versión liviana' },
+      { name: 'Ensalada de quinoa', meta: '25 min · fresca' },
+      { name: 'Budín de zapallitos', meta: '45 min · al horno' },
+      { name: 'Merluza al horno', meta: '30 min · pescado' },
+    ],
+  },
+];
 
 const INDEX = DISHES.map((name) => ({ name, key: normalize(name) }));
 
