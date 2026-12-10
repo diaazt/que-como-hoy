@@ -10,4 +10,5 @@ node_modules/
 dist/
 *.egg-info/
 evals/results/
+!backend/app/promos/data/
 backend/app/promos/data/drafts/
