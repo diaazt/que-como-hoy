@@ -2,6 +2,7 @@ import json
 from collections.abc import Iterator
 from typing import Annotated
 
+import httpx
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
@@ -20,7 +21,7 @@ from app.schemas import (
     ShoppingRequest,
     ShoppingResponse,
 )
-from app.services.images import dish_image
+from app.services.images import dish_image, ingredient_image, product_photo
 from app.services.recipes import generate_recipe, stream_recipe
 from app.services.shopping import NoPriceData, build_shopping_lists
 
@@ -115,6 +116,28 @@ def get_dish_image(
         )
     except OpenAIError as exc:
         raise HTTPException(status_code=502, detail="No pudimos generar la foto") from exc
+    return Response(
+        image, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"}
+    )
+
+
+@app.get("/product-image")
+def get_product_image(
+    ingredient: Annotated[str, Query(min_length=2, max_length=200)],
+    conn: Annotated[psycopg.Connection, Depends(get_conn)],
+    ean: Annotated[str | None, Query(max_length=14)] = None,
+) -> Response:
+    """Foto del producto: la del envase (Open Food Facts) si existe, si no la del ingrediente."""
+    image = None
+    if ean:
+        with httpx.Client(timeout=4.0, follow_redirects=True) as http:
+            image = product_photo(conn, http, ean)
+    if image is None:
+        client = OpenAI(api_key=_require_key())
+        try:
+            image = ingredient_image(conn, client, get_settings().openai_image_model, ingredient)
+        except OpenAIError as exc:
+            raise HTTPException(status_code=502, detail="No pudimos generar la foto") from exc
     return Response(
         image, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"}
     )

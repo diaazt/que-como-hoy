@@ -1,5 +1,13 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { colors, fonts } from './theme';
 
@@ -74,6 +82,25 @@ export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone
   );
 }
 
+/** Foto cuadrada con fondo crema mientras carga (o si falla). */
+export function Photo({ uri, size, label }: { uri: string; size: number; label: string }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <View
+      style={[styles.photo, { width: size, height: size, borderRadius: size / 3.6 }]}
+      accessible
+      accessibilityLabel={label}
+      accessibilityRole="image"
+    >
+      <Image
+        source={{ uri }}
+        style={{ width: size, height: size, opacity: loaded ? 1 : 0 }}
+        onLoad={() => setLoaded(true)}
+      />
+    </View>
+  );
+}
+
 /** Puntaje de salud de 1 a 5 como cinco puntos verdes. */
 export function HealthDots({ score }: { score: number }) {
   return (
@@ -113,6 +140,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   chipText: { fontFamily: fonts.medium, fontSize: 11 },
+  photo: { backgroundColor: colors.tile, overflow: 'hidden' },
   dots: { flexDirection: 'row', gap: 3, alignItems: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

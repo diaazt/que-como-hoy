@@ -9,12 +9,12 @@ import {
   View,
 } from 'react-native';
 
-import { dishImageUrl, type NutritionResponse, type RecipeDraft } from '../api';
+import { dishImageUrl, productImageUrl, type NutritionResponse, type RecipeDraft } from '../api';
 import { DISH_PHOTOS } from '../dishes';
 import { buyAmount, portions, useAmount } from '../format';
 import { MacrosCard } from '../MacrosCard';
 import { colors, fonts } from '../theme';
-import { Chip, PrimaryButton, RoundButton } from '../ui';
+import { Chip, Photo, PrimaryButton, RoundButton } from '../ui';
 
 export function RecipeScreen({
   dish,
@@ -156,6 +156,11 @@ export function RecipeScreen({
                     <View style={[styles.box, owned && styles.boxOn]}>
                       {owned && <Text style={styles.boxCheck}>✓</Text>}
                     </View>
+                    {owned ? (
+                      <View style={styles.photoOff} />
+                    ) : (
+                      <Photo uri={productImageUrl(i.name)} size={44} label={i.name} />
+                    )}
                     <Text style={[styles.ingName, owned && styles.owned]}>{i.name}</Text>
                     {owned ? (
                       <Chip>ya tengo</Chip>
@@ -259,6 +264,7 @@ const styles = StyleSheet.create({
   owned: { color: colors.faint, textDecorationLine: 'line-through' },
   writing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hint: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginBottom: 4 },
+  photoOff: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.chip },
   box: {
     width: 22,
     height: 22,

@@ -42,6 +42,11 @@ export async function fetchRecipe(dish: string, servings: number): Promise<Recip
 export const dishImageUrl = (dish: string) =>
   `${API_URL}/dish-image?dish=${encodeURIComponent(dish.trim())}`;
 
+/** Foto del producto: la del envase si se conoce, si no la del ingrediente. */
+export const productImageUrl = (ingredient: string, ean?: string) =>
+  `${API_URL}/product-image?ingredient=${encodeURIComponent(ingredient)}` +
+  (ean ? `&ean=${encodeURIComponent(ean)}` : '');
+
 /** Receta a medio escribir: lo que ya llegó del servidor. */
 export type RecipeDraft = Partial<Recipe> & { title?: string };
 

@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ChainShoppingList, Mode, ShoppingItem, ShoppingResponse } from './api';
 import { colors, decimal, fonts, money } from './theme';
-import { Chip, HealthDots } from './ui';
+import { productImageUrl } from './api';
+import { Chip, HealthDots, Photo } from './ui';
 
 const MODES: { key: Mode; label: string; tag: string }[] = [
   { key: 'cheapest', label: 'Más barato', tag: 'Más barato' },
@@ -61,26 +62,33 @@ function ItemRow({ item }: { item: ShoppingItem }) {
   const other = item.other_store;
   return (
     <View style={styles.item}>
-      <View style={styles.itemTop}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.product}>{item.product}</Text>
-          <Text style={styles.detail}>
-            {item.brand ? `${item.brand} · ` : ''}
-            {formatQty(item.quantity, item.unit_label)} · para {item.ingredient}
-            {item.exact_quantity ? '' : ' (revisar cantidad)'}
-          </Text>
+      <Photo
+        uri={productImageUrl(item.ingredient, item.product_id)}
+        size={56}
+        label={item.product}
+      />
+      <View style={{ flex: 1, gap: 6 }}>
+        <View style={styles.itemTop}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.product}>{item.product}</Text>
+            <Text style={styles.detail}>
+              {item.brand ? `${item.brand} · ` : ''}
+              {formatQty(item.quantity, item.unit_label)} · para {item.ingredient}
+              {item.exact_quantity ? '' : ' (revisar cantidad)'}
+            </Text>
+          </View>
+          <Text style={styles.cost}>{money(item.cost)}</Text>
         </View>
-        <Text style={styles.cost}>{money(item.cost)}</Text>
-      </View>
-      <View style={styles.badges}>
-        <HealthDots score={item.health_score} />
-        {other && !other.online && (
-          <Chip tone="orange">
-            Otra sucursal · {other.address}, {decimal(other.distance_km)} km
-          </Chip>
-        )}
-        {other?.online && <Chip tone="online">Precio online</Chip>}
-        {item.promo_text && <Chip tone="promo">{item.promo_text}</Chip>}
+        <View style={styles.badges}>
+          <HealthDots score={item.health_score} />
+          {other && !other.online && (
+            <Chip tone="orange">
+              Otra sucursal · {other.address}, {decimal(other.distance_km)} km
+            </Chip>
+          )}
+          {other?.online && <Chip tone="online">Precio online</Chip>}
+          {item.promo_text && <Chip tone="promo">{item.promo_text}</Chip>}
+        </View>
       </View>
     </View>
   );
@@ -245,10 +253,11 @@ const styles = StyleSheet.create({
   rowTotal: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 26, color: colors.ink },
   store: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
   item: {
+    flexDirection: 'row',
     paddingVertical: 11,
     borderTopWidth: 1,
     borderTopColor: colors.line,
-    gap: 6,
+    gap: 12,
   },
   itemTop: { flexDirection: 'row', gap: 10 },
   product: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },

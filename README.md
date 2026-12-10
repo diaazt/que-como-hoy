@@ -121,6 +121,18 @@ Medido con datos reales (SEPA del 2026-12-09, "tarta de pollo", 6 cadenas):
 primera vez, después sale de la base). La app la pide apenas se busca un plato, en
 paralelo con la receta. Las 4 ideas de la pantalla de inicio vienen dentro de la app.
 
+## Fotos de los productos
+
+`GET /product-image?ingredient=...&ean=...`:
+1. Si hay código de barras, la foto del envase en [Open Food Facts](https://world.openfoodfacts.org)
+   (base abierta). Se pregunta una sola vez por código y se guarda en `product_photos`,
+   también cuando no tienen foto.
+2. Si no hay (verdura suelta, carne al peso), una foto del ingrediente con el mismo estilo
+   que los platos. Las de 55 ingredientes comunes vienen hechas en
+   `backend/app/assets/ingredients`; las demás se generan una vez y se guardan en
+   `ingredient_images`. La cuenta de OpenAI permite ~20 imágenes por minuto: si se pasa,
+   se espera y se reintenta.
+
 ## Macros
 
 Salen de la tabla del USDA (FoodData Central, SR Legacy, dominio público), con ~7.800
