@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # Clave que la app manda en X-App-Key. Vacía = API abierta (solo para probar en tu
     # compu). Generá una con: python -c "import secrets; print(secrets.token_urlsafe(32))"
     app_api_key: str = ""
+    # Orígenes web que pueden llamar a la API desde el navegador (la versión web de la app
+    # que levanta docker compose). La app del celular no usa CORS.
+    cors_origins: list[str] = ["http://localhost:8081", "http://127.0.0.1:8081"]
     # Pedidos por minuto por IP en cada grupo de endpoints (0 = sin límite). Una búsqueda
     # normal en la app pide 1 receta, 1 lista, 1 cálculo de macros y ~15 fotos.
     rate_limits: dict[str, int] = {

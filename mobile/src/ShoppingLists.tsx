@@ -374,8 +374,8 @@ export function ShoppingLists({
       })}
 
       <Text style={styles.foot}>
-        Salud de 1 (ultraprocesado) a 5 (sin procesar). Los precios online son solo para uso
-        personal.
+        Salud de 1 (ultraprocesado) a 5 (sin procesar).
+        {lists.some(usesOnline) ? ' Los precios online son solo para uso personal.' : ''}
       </Text>
     </View>
   );
