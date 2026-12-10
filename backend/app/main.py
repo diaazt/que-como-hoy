@@ -13,6 +13,7 @@ from app.db import connect, get_conn
 from app.llm.base import Embedder, LLMProvider
 from app.llm.openai_provider import LLMError, OpenAIEmbedder, OpenAIProvider
 from app.nutrition.service import compute_nutrition
+from app.promos.api import router as promos_router
 from app.schemas import (
     NutritionRequest,
     NutritionResponse,
@@ -26,6 +27,7 @@ from app.services.recipes import generate_recipe, stream_recipe
 from app.services.shopping import NoPriceData, build_shopping_lists
 
 app = FastAPI(title="¿Qué como hoy?", version="0.2.0")
+app.include_router(promos_router)
 
 
 def _require_key() -> str:

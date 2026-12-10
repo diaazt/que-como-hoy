@@ -1,6 +1,7 @@
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Recipe, ShoppingResponse } from '../api';
+import { PromosCard } from '../PromosCard';
 import { ShoppingLists } from '../ShoppingLists';
 import { colors, fonts } from '../theme';
 import { PrimaryButton, RoundButton } from '../ui';
@@ -54,6 +55,7 @@ export function ShoppingScreen({
         </View>
       )}
       {shopping && !loading && <ShoppingLists data={shopping} have={have} />}
+      {shopping && !loading && <PromosCard lists={shopping.modes.cheapest} have={have} />}
     </ScrollView>
   );
 }
