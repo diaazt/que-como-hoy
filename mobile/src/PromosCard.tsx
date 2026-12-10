@@ -16,6 +16,7 @@ import {
   fetchEntities,
   fetchPromos,
   getMyEntities,
+  loadMyEntities,
   setMyEntities,
   type ChainDay,
   type InstallmentOption,
@@ -182,6 +183,14 @@ export function PromosCard({ lists, have }: { lists: ChainShoppingList[]; have: 
   );
 
   useEffect(() => {
+    let alive = true;
+    loadMyEntities().then((slugs) => alive && setMine(slugs));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
     fetchEntities()
       .then(setEntities)
       .catch(() => setEntities([]));
@@ -284,7 +293,7 @@ export function PromosCard({ lists, have }: { lists: ChainShoppingList[]; have: 
         selected={mine}
         onClose={(slugs) => {
           setPickerOpen(false);
-          setMyEntities(slugs);
+          void setMyEntities(slugs);
           setMine(slugs);
         }}
       />

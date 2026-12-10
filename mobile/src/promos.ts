@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL, type ChainShoppingList } from './api';
 
 export interface PromoEntity {
@@ -97,13 +98,33 @@ export async function fetchPromos(
   return resp.json();
 }
 
-// Bancos y billeteras elegidos. Por ahora viven mientras la app está abierta; cuando
-// esté AsyncStorage (llega con el historial) se guardan en el teléfono.
-let myEntities: string[] = [];
-export const getMyEntities = () => myEntities;
-export const setMyEntities = (slugs: string[]) => {
+// Bancos y billeteras elegidos: quedan guardados en el teléfono (AsyncStorage) y se
+// copian en memoria para no leer el disco cada vez que se abre una lista.
+const ENTITIES_KEY = 'promos.entities';
+let myEntities: string[] | null = null;
+export const getMyEntities = () => myEntities ?? [];
+
+export async function loadMyEntities(): Promise<string[]> {
+  if (myEntities) return myEntities;
+  try {
+    const raw = await AsyncStorage.getItem(ENTITIES_KEY);
+    const slugs = raw ? JSON.parse(raw) : [];
+    if (myEntities) return myEntities; // el usuario eligió mientras leíamos
+    myEntities = Array.isArray(slugs) ? slugs.filter((s) => typeof s === 'string') : [];
+  } catch {
+    myEntities ??= [];
+  }
+  return myEntities;
+}
+
+export async function setMyEntities(slugs: string[]) {
   myEntities = slugs;
-};
+  try {
+    await AsyncStorage.setItem(ENTITIES_KEY, JSON.stringify(slugs));
+  } catch {
+    // Si no se puede guardar, igual quedan elegidos mientras la app está abierta.
+  }
+}
 
 export const WEEKDAY_LABEL: Record<string, string> = {
   lunes: 'Lunes',
