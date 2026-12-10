@@ -10,7 +10,9 @@ import {
   View,
 } from 'react-native';
 
-import { DISH_PHOTOS, IDEA_GROUPS, suggestDishes } from '../dishes';
+import { LinearGradient } from 'expo-linear-gradient';
+
+import { DISH_CLOSEUPS, DISH_PHOTOS, IDEA_GROUPS, suggestDishes } from '../dishes';
 import { portions } from '../format';
 import { colors, fonts } from '../theme';
 import { ArrowRight } from '../ui';
@@ -218,19 +220,22 @@ export function SearchScreen({
             disabled={loading}
             style={({ pressed }) => [styles.idea, pressed && { opacity: 0.7 }]}
           >
-            <View style={styles.ideaPhoto}>
-              <Image
-                source={DISH_PHOTOS[idea.name]}
-                style={styles.ideaImg}
-                resizeMode="cover"
-              />
-            </View>
-            <Text style={styles.ideaName} numberOfLines={2}>
-              {idea.name}
-            </Text>
-            <Text style={styles.ideaMeta} numberOfLines={2}>
-              {idea.meta}
-            </Text>
+            <Image
+              source={DISH_CLOSEUPS[idea.name] ?? DISH_PHOTOS[idea.name]}
+              style={styles.ideaImg}
+              resizeMode="cover"
+            />
+            <LinearGradient
+              colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.72)']}
+              style={styles.ideaScrim}
+            >
+              <Text style={styles.ideaName} numberOfLines={2}>
+                {idea.name}
+              </Text>
+              <Text style={styles.ideaMeta} numberOfLines={1}>
+                {idea.meta}
+              </Text>
+            </LinearGradient>
           </Pressable>
         ))}
       </View>
@@ -376,32 +381,14 @@ const styles = StyleSheet.create({
   idea: {
     flexBasis: '47%',
     flexGrow: 1,
-    backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 8,
-    paddingBottom: 12,
-  },
-  ideaPhoto: {
-    width: '100%',
-    aspectRatio: 1.15,
-    borderRadius: 10,
+    aspectRatio: 0.82,
+    borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: colors.card,
+    backgroundColor: colors.chip,
+    justifyContent: 'flex-end',
   },
-  ideaImg: { width: '100%', height: '100%' },
-  ideaName: {
-    fontFamily: fonts.semibold,
-    fontSize: 15,
-    lineHeight: 19,
-    color: colors.ink,
-    marginTop: 8,
-    marginHorizontal: 4,
-  },
-  ideaMeta: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.muted,
-    marginTop: 2,
-    marginHorizontal: 4,
-  },
+  ideaImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  ideaScrim: { paddingTop: 40, paddingHorizontal: 12, paddingBottom: 10 },
+  ideaName: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 20, color: colors.card },
+  ideaMeta: { fontFamily: fonts.medium, fontSize: 12, color: 'rgba(255,255,255,0.9)', marginTop: 3 },
 });

@@ -218,6 +218,26 @@ export const DISH_PHOTOS: Record<string, number> = {
   'Merluza al horno': require('../assets/dishes/merluza-al-horno.jpg'),
 };
 
+/** Las mismas fotos recortadas sobre la comida, para las tarjetas de "Ideas para hoy". */
+export const DISH_CLOSEUPS: Record<string, number> = {
+  'Tarta de pollo': require('../assets/dishes/close/tarta-de-pollo.jpg'),
+  'Wok de verduras': require('../assets/dishes/close/wok-de-verduras.jpg'),
+  'Milanesas de pollo al horno': require('../assets/dishes/close/milanesas-al-horno.jpg'),
+  'Guiso de lentejas': require('../assets/dishes/close/guiso-de-lentejas.jpg'),
+  'Omelette de verduras': require('../assets/dishes/close/omelette-de-verduras.jpg'),
+  'Wraps de pollo': require('../assets/dishes/close/wraps-de-pollo.jpg'),
+  'Fideos con brócoli': require('../assets/dishes/close/fideos-con-brocoli.jpg'),
+  'Pollo al horno con verduras': require('../assets/dishes/close/pollo-al-horno-con-verduras.jpg'),
+  'Bowl de pollo y quinoa': require('../assets/dishes/close/bowl-de-pollo-y-quinoa.jpg'),
+  'Sopa de calabaza': require('../assets/dishes/close/sopa-de-calabaza.jpg'),
+  Locro: require('../assets/dishes/close/locro.jpg'),
+  Carbonada: require('../assets/dishes/close/carbonada.jpg'),
+  'Ensalada César': require('../assets/dishes/close/ensalada-cesar.jpg'),
+  'Ensalada de quinoa': require('../assets/dishes/close/ensalada-de-quinoa.jpg'),
+  'Budín de zapallitos': require('../assets/dishes/close/budin-de-zapallitos.jpg'),
+  'Merluza al horno': require('../assets/dishes/close/merluza-al-horno.jpg'),
+};
+
 /** Ideas de la pantalla de inicio, por ganas. */
 export const IDEA_GROUPS: { label: string; ideas: { name: string; meta: string }[] }[] = [
   {
