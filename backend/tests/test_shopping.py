@@ -46,7 +46,9 @@ def ing(name, qty, unit, pantry=False):
 
 RECIPE = Recipe(
     title="Tarta de pollo",
-    servings=2,
+    people=2,
+    servings=4,
+    makes="1 tarta de 26 cm",
     prep_minutes=40,
     ingredients=[
         ing("pechuga de pollo", 420, Unit.g),

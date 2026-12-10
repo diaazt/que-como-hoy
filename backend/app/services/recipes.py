@@ -7,8 +7,9 @@ from typing import Any
 
 import psycopg
 
+from app.cooking.reference import fix_ingredients, fix_recipe, guidance
 from app.llm.base import LLMProvider, StreamingLLMProvider
-from app.schemas import Recipe, RecipeRequest
+from app.schemas import Ingredient, Recipe, RecipeRequest
 
 log = logging.getLogger(__name__)
 
@@ -31,20 +32,28 @@ Reglas:
   el plato lo pidió o si es la única forma en que se vende.
 - Más sano significa: más verduras y proteína magra, menos fritura, menos azúcar y
   harinas refinadas, porciones razonables. No sacrifiques el sabor.
-- quantity y grams son para las porciones pedidas, no para el molde entero: 1 porción de
-  tarta es 1/4 de tarta (unos 50 g de masa, 0.25 de paquete de tapas); 1 porción de pizza
-  son 2 porciones. Lo que sobra del paquete va en buy_quantity, no en lo que se come.
+- Te dicen cuántas personas comen. Las cantidades son de comida casera argentina real,
+  para adultos con hambre, no porciones de dieta: un bife de chorizo es de 300 g por
+  persona, 1 suprema o 1 milanesa por persona, 100 a 120 g de fideos secos por persona.
+- Los platos de molde o de olla se cocinan enteros: una tarta, una tortilla, un budín, una
+  pizza, una docena de empanadas, un pastel de papas. Si come una sola persona igual se
+  hace la tarta entera (y sobra): quantity y grams son del plato completo, nunca de una
+  porción. servings son las porciones que rinde lo que se cocina y makes dice qué sale
+  ("1 tarta de 26 cm", "1 tortilla grande", "2 bifes de chorizo").
+- Si te paso "Referencias para este plato", respetá esas cantidades: salen de recetas y
+  tablas reales. Podés hacerlo más sano cambiando el relleno o la cocción, no achicando.
 - Cantidades en g, ml o unidad. Nada de "a gusto" salvo en
   sal y especias, que van como pantry_staple.
 - Verduras y frutas que se compran por pieza (cebolla, morrón, tomate, zapallito, papa,
-  zanahoria, limón, lechuga, palta) y los huevos van en unidad, aunque se use una parte
-  (0.25 de morrón). Las tapas de tarta o empanada van en unidad = 1 paquete.
+  zanahoria, limón, lechuga, palta) y los huevos van en unidad y se usan ENTEROS: nadie
+  usa un cuarto de zanahoria ni medio zapallito. Solo morrón, limón o palta pueden ir por
+  la mitad. Las tapas de tarta o empanada van en unidad = 1 paquete.
 - quantity es lo que se usa; buy_quantity es lo que hay que comprar, SIEMPRE en la misma
-  unidad que quantity (si unit es g, buy_quantity son gramos). Nadie compra 1/4 de morrón:
-  en unidades redondeá para arriba (0.25 -> 1). En g o ml poné lo mínimo que se suele
-  vender en un súper argentino: pechuga o carne 500 g, queso 200 g, ricota 250 g,
-  espinaca 300 g, legumbres 400 g, leche o caldo 1000 ml, aceite 500 ml. Si lo que se usa
-  ya es una cantidad que se vende, repetila.
+  unidad que quantity (si unit es g, buy_quantity son gramos). En unidades es un número
+  entero. En g o ml poné lo mínimo que se suele vender en un súper argentino si lo que se
+  usa es menos (queso 200 g, ricota 250 g, legumbres 400 g, leche o caldo 1000 ml, aceite
+  500 ml); la carne y la verdura se compran al peso, así que alcanza con lo que se usa
+  redondeado. Si lo que se usa ya es una cantidad que se vende, repetila.
 - Para cada ingrediente estimá su peso total en gramos (crudo, de lo que se usa) y dale un
   nombre en inglés con el estilo de la tabla del USDA: de lo general a lo particular
   separado por comas y con el estado al final (ej. "chicken, broilers or fryers, breast,
@@ -53,7 +62,7 @@ Reglas:
 """
 
 # Cambiar cuando cambie el prompt o el esquema, así no se sirven recetas viejas.
-CACHE_VERSION = 5
+CACHE_VERSION = 6
 
 
 def dish_key(dish: str) -> str:
@@ -109,21 +118,54 @@ def generate_recipe(
     key = dish_key(request.dish)
     if conn is not None:
         try:
-            hit = _cached(conn, key, request.servings)
+            hit = _cached(conn, key, request.people)
             if hit is not None:
                 return hit
         except psycopg.Error:
             log.warning("No se pudo leer el caché de recetas", exc_info=True)
             conn.rollback()
-    user = f"Plato: {request.dish}\nPorciones: {request.servings}"
-    recipe = llm.generate_structured(system=SYSTEM_PROMPT, user=user, schema=Recipe)
+    recipe = llm.generate_structured(
+        system=SYSTEM_PROMPT, user=user_message(request), schema=Recipe
+    )
+    recipe = fix_recipe(recipe, request.dish, request.people)
     if conn is not None:
         try:
-            _store(conn, key, request.servings, recipe)
+            _store(conn, key, request.people, recipe)
         except psycopg.Error:
             log.warning("No se pudo guardar la receta en el caché", exc_info=True)
             conn.rollback()
     return recipe
+
+
+def user_message(request: RecipeRequest) -> str:
+    people = f"{request.people} {'persona' if request.people == 1 else 'personas'}"
+    text = f"Plato: {request.dish}\nComen: {people}"
+    ref = guidance(request.dish, request.people)
+    return f"{text}\n\nReferencias para este plato:\n{ref}" if ref else text
+
+
+def _fixed_part(part: dict[str, Any], request: RecipeRequest, complete: bool) -> dict[str, Any]:
+    """Aplica las mismas reglas que a la receta final a lo que ya se puede mostrar.
+
+    Con la lista a medias solo se corrigen las piezas; el mínimo por persona se aplica
+    cuando la lista está completa (necesita el total).
+    """
+    items = part.get("ingredients")
+    if not items:
+        return {**part, "people": request.people}
+    try:
+        ings = [Ingredient.model_validate(i) for i in items]
+    except ValueError:
+        return part
+    if complete:
+        ings = fix_ingredients(ings, request.dish, request.people)
+    else:
+        ings = fix_ingredients(ings, "", request.people)
+    return {
+        **part,
+        "people": request.people,
+        "ingredients": [i.model_dump(mode="json") for i in ings],
+    }
 
 
 def _complete_part(partial: dict[str, Any]) -> dict[str, Any] | None:
@@ -135,7 +177,7 @@ def _complete_part(partial: dict[str, Any]) -> dict[str, Any] | None:
     keys = list(partial)
     if "servings" not in keys:
         return None
-    head = ("title", "servings", "prep_minutes")
+    head = ("title", "people", "servings", "makes", "prep_minutes")
     out: dict[str, Any] = {k: partial[k] for k in head if k in keys}
     for field, next_field in (("ingredients", "steps"), ("steps", "healthy_changes")):
         items = partial.get(field)
@@ -158,7 +200,7 @@ def stream_recipe(
     key = dish_key(request.dish)
     if conn is not None:
         try:
-            hit = _cached(conn, key, request.servings)
+            hit = _cached(conn, key, request.people)
             if hit is not None:
                 yield {"type": "done", "recipe": hit.model_dump(mode="json")}
                 return
@@ -166,14 +208,15 @@ def stream_recipe(
             log.warning("No se pudo leer el caché de recetas", exc_info=True)
             conn.rollback()
 
-    user = f"Plato: {request.dish}\nPorciones: {request.servings}"
+    user = user_message(request)
     last: dict[str, Any] | None = None
     ingredients_sent = False
     for chunk in llm.stream_structured(system=SYSTEM_PROMPT, user=user, schema=Recipe):
         if isinstance(chunk, Recipe):
+            chunk = fix_recipe(chunk, request.dish, request.people)
             if conn is not None:
                 try:
-                    _store(conn, key, request.servings, chunk)
+                    _store(conn, key, request.people, chunk)
                 except psycopg.Error:
                     log.warning("No se pudo guardar la receta en el caché", exc_info=True)
                     conn.rollback()
@@ -183,7 +226,9 @@ def stream_recipe(
         if part is None or part == last:
             continue
         last = part
-        if not ingredients_sent and "steps" in chunk and part.get("ingredients"):
+        complete = "steps" in chunk
+        part = _fixed_part(part, request, complete)
+        if not ingredients_sent and complete and part.get("ingredients"):
             ingredients_sent = True
             yield {"type": "ingredients", "recipe": part}
         else:

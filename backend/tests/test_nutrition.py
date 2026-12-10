@@ -146,7 +146,9 @@ def test_compute_nutrition(usda_zip):
         embed_foods(conn, HashEmbedder())
         recipe = Recipe(
             title="Pollo con cebolla",
+            people=2,
             servings=2,
+            makes="2 porciones",
             prep_minutes=30,
             ingredients=[
                 ing("pechuga de pollo", "chicken breast, raw", 400),

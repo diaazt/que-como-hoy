@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { DISH_PHOTOS, IDEA_GROUPS, suggestDishes } from '../dishes';
-import { portions } from '../format';
+import { persons } from '../format';
 import { colors, fonts } from '../theme';
 
 const TINTS = ['#F3DFCB', '#E9E6D2', '#EFD9C9', '#E8DCCB', '#F6E3D1'];
@@ -150,13 +150,13 @@ export function SearchScreen({
 
       <View style={styles.servingsCard}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.servingsTitle}>¿Para cuántos?</Text>
-          <Text style={styles.servingsSub}>{portions(servings)}</Text>
+          <Text style={styles.servingsTitle}>¿Cuántos comen?</Text>
+          <Text style={styles.servingsSub}>{persons(servings)}</Text>
         </View>
         <View style={styles.stepper}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Menos porciones"
+            accessibilityLabel="Menos personas"
             onPress={() => onChangeServings(Math.max(1, servings - 1))}
             disabled={servings <= 1}
             style={({ pressed }) => [
@@ -167,12 +167,12 @@ export function SearchScreen({
           >
             <Text style={styles.stepGlyph}>−</Text>
           </Pressable>
-          <Text style={styles.stepValue} accessibilityLabel={portions(servings)}>
+          <Text style={styles.stepValue} accessibilityLabel={persons(servings)}>
             {servings}
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Más porciones"
+            accessibilityLabel="Más personas"
             onPress={() => onChangeServings(Math.min(12, servings + 1))}
             style={({ pressed }) => [styles.stepBtn, pressed && { opacity: 0.75 }]}
           >

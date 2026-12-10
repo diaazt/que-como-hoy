@@ -6,7 +6,7 @@ export interface Ingredient {
   name: string;
   quantity: number;
   unit: Unit;
-  /** Lo que hay que comprar (1 morrón entero aunque se use 1/4), misma unidad. */
+  /** Lo que hay que comprar (1 morrón entero aunque se use 1/2), misma unidad. */
   buy_quantity: number;
   search_query: string;
   pantry_staple: boolean;
@@ -16,7 +16,12 @@ export interface Ingredient {
 
 export interface Recipe {
   title: string;
+  /** Cuántos comen. */
+  people: number;
+  /** Porciones que rinde lo que se cocina: una tarta entera rinde 4 aunque coma uno. */
   servings: number;
+  /** Qué sale: "1 tarta de 26 cm", "2 bifes de chorizo". */
+  makes: string;
   prep_minutes: number;
   ingredients: Ingredient[];
   steps: string[];
@@ -25,11 +30,11 @@ export interface Recipe {
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000';
 
-export async function fetchRecipe(dish: string, servings: number): Promise<Recipe> {
+export async function fetchRecipe(dish: string, people: number): Promise<Recipe> {
   const resp = await fetch(`${API_URL}/recipes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ dish, servings }),
+    body: JSON.stringify({ dish, people }),
   });
   if (!resp.ok) {
     const body = await resp.json().catch(() => null);
@@ -53,7 +58,9 @@ export type RecipeDraft = Partial<Recipe> & { title?: string };
 /** Completa lo que falte de un borrador para mandarlo al servidor. */
 export const asRecipe = (d: RecipeDraft): Recipe => ({
   title: d.title ?? '',
-  servings: d.servings ?? 1,
+  people: d.people ?? 1,
+  servings: d.servings ?? d.people ?? 1,
+  makes: d.makes ?? '',
   prep_minutes: d.prep_minutes ?? 0,
   ingredients: d.ingredients ?? [],
   steps: d.steps ?? [],
@@ -71,13 +78,13 @@ export type RecipeEvent =
  */
 export async function streamRecipe(
   dish: string,
-  servings: number,
+  people: number,
   onEvent: (e: Exclude<RecipeEvent, { type: 'error' }>) => void,
 ): Promise<void> {
   const resp = await streamingFetch(`${API_URL}/recipes/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
-    body: JSON.stringify({ dish, servings }),
+    body: JSON.stringify({ dish, people }),
   });
   if (!resp.ok) {
     const body = await resp.json().catch(() => null);
