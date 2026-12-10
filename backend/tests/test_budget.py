@@ -13,6 +13,17 @@ from app.main import app
 DB_URL = os.environ.get("TEST_DATABASE_URL")
 
 
+@pytest.fixture(autouse=True)
+def vector_extension():
+    """app.db.connect necesita pgvector instalado; en una base nueva todavía no está."""
+    if DB_URL:
+        import psycopg
+
+        with psycopg.connect(DB_URL, autocommit=True) as conn:
+            conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+            conn.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+
+
 class NoNetworkClient:
     """Cliente falso: si alguien intenta llamar a OpenAI, el test falla."""
 
