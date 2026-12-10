@@ -25,20 +25,25 @@ from app.services.recipes import dish_key
 
 log = logging.getLogger(__name__)
 
-# Cambiar si cambia el estilo, así se regeneran.
-IMAGE_VERSION = 1
+# Cambiar si cambia el estilo, así se regeneran. v2: cenital sobre blanco, estilo catálogo.
+IMAGE_VERSION = 2
 
 PROMPT = (
-    "Fotografía de comida editorial de {dish}, receta casera argentina en versión sana, "
-    "una porción servida en un plato de cerámica claro, luz natural suave, fondo crema liso, "
-    "vista a 45 grados, colores cálidos, estilo minimalista, sin texto ni manos."
+    "Fotografía cenital (desde arriba) de {dish}, receta casera argentina en versión sana, "
+    "servida en un plato blanco liso sobre fondo blanco puro sin costuras, luz de estudio "
+    "pareja y brillante, sombra mínima y suave, colores naturales y nítidos, estilo foto de "
+    "catálogo de supermercado, plato centrado ocupando dos tercios del cuadro, "
+    "sin texto, sin manos, sin cubiertos."
 )
 
 INGREDIENT_PROMPT = (
-    "Fotografía de producto de {name} tal como se compra en un supermercado argentino, "
-    "solo, centrado, sobre fondo crema liso, luz natural suave, sombra suave, "
-    "estilo minimalista, sin texto, sin marcas ni etiquetas legibles."
+    "Fotografía cenital de {name} tal como se compra en un supermercado argentino, "
+    "solo y centrado, sobre fondo blanco puro sin costuras, luz de estudio pareja, "
+    "sombra mínima, colores naturales nítidos, estilo catálogo, "
+    "sin texto, sin marcas ni etiquetas legibles."
 )
+# "low" se ve lavada; "medium" tarda casi lo mismo (~7 s) y se guarda una sola vez.
+QUALITY = "medium"
 
 SEED_DIR = Path(__file__).resolve().parent.parent / "assets" / "ingredients"
 THUMB_SIZE = 384
@@ -90,7 +95,7 @@ def _generate(client: OpenAI, model: str, dish: str, prompt: str) -> bytes:
         model=model,
         prompt=prompt.format(dish=dish, name=dish),
         size="1024x1024",
-        quality="low",
+        quality=QUALITY,
         output_format="jpeg",
         output_compression=75,
     )

@@ -4,7 +4,7 @@ import type { Recipe, ShoppingResponse } from '../api';
 import { PromosCard } from '../PromosCard';
 import { ShoppingLists } from '../ShoppingLists';
 import { colors, fonts } from '../theme';
-import { PrimaryButton, RoundButton } from '../ui';
+import { BackButton, PrimaryButton } from '../ui';
 
 export function ShoppingScreen({
   recipe,
@@ -27,27 +27,27 @@ export function ShoppingScreen({
 }) {
   const arrived = shopping?.modes.cheapest.length ?? 0;
   const pantry = recipe.ingredients.filter((i) => have.has(i.name)).map((i) => i.name);
+  const toBuy = recipe.ingredients.length - pantry.length;
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={{ flexDirection: 'row' }}>
-        <RoundButton label="Volver a la receta" glyph="‹" onPress={onBack} />
+        <BackButton label="Volver a la receta" onPress={onBack} />
       </View>
 
       <View style={{ gap: 6 }}>
         <Text style={styles.title} accessibilityRole="header">
-          Lista de compras, <Text style={styles.titleSoft}>{recipe.title.toLowerCase()}</Text>
+          Tu compra
         </Text>
-        {shopping && (
-          <Text style={styles.sub}>
-            Precios SEPA del {shopping.price_date} · sucursales cerca tuyo
-          </Text>
-        )}
+        <Text style={styles.sub}>
+          {recipe.title}
+          {toBuy > 0 ? ` · ${toBuy} ${toBuy === 1 ? 'producto' : 'productos'}` : ''}
+        </Text>
         {pantry.length > 0 && <Text style={styles.sub}>Ya tenés: {pantry.join(', ')}</Text>}
       </View>
 
       {loading && (
         <View style={styles.loading}>
-          <ActivityIndicator color={colors.orangeText} />
+          <ActivityIndicator color={colors.muted} />
           <Text style={styles.sub}>
             {arrived === 0
               ? 'Comparando precios en los súper cerca tuyo…'
@@ -71,16 +71,14 @@ export function ShoppingScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingTop: 56, paddingHorizontal: 20, paddingBottom: 48, gap: 18 },
+  content: { paddingTop: 56, paddingHorizontal: 20, paddingBottom: 48, gap: 16 },
   title: {
-    fontFamily: fonts.bold,
-    fontSize: 28,
-    lineHeight: 34,
-    letterSpacing: -0.5,
+    fontFamily: fonts.displayHeavy,
+    fontSize: 42,
+    lineHeight: 44,
     color: colors.ink,
   },
-  titleSoft: { color: colors.faint },
-  sub: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  sub: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   error: { fontFamily: fonts.regular, color: colors.error },
 });

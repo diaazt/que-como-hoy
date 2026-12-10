@@ -13,8 +13,8 @@ import {
 import { DISH_PHOTOS, IDEA_GROUPS, suggestDishes } from '../dishes';
 import { portions } from '../format';
 import { colors, fonts } from '../theme';
+import { ArrowRight } from '../ui';
 
-const TINTS = ['#F3DFCB', '#E9E6D2', '#EFD9C9', '#E8DCCB', '#F6E3D1'];
 
 /** "Tarta de pollo" con lo que coincide con lo escrito en naranja. */
 function Highlighted({ name, query }: { name: string; query: string }) {
@@ -33,18 +33,17 @@ function Highlighted({ name, query }: { name: string; query: string }) {
 
 function Thumb({ name, size }: { name: string; size: number }) {
   const photo = DISH_PHOTOS[name];
-  const radius = size / 3.2;
+  const radius = Math.round(size / 4.6);
   if (photo) {
-    return <Image source={photo} style={{ width: size, height: size, borderRadius: radius }} />;
+    return (
+      <Image
+        source={photo}
+        style={[styles.thumbPhoto, { width: size, height: size, borderRadius: radius }]}
+      />
+    );
   }
-  const tint = TINTS[name.length % TINTS.length];
   return (
-    <View
-      style={[
-        styles.thumb,
-        { width: size, height: size, borderRadius: radius, backgroundColor: tint },
-      ]}
-    >
+    <View style={[styles.thumb, { width: size, height: size, borderRadius: radius }]}>
       <Text style={[styles.thumbLetter, { fontSize: size * 0.5 }]}>{name[0]}</Text>
     </View>
   );
@@ -90,15 +89,20 @@ export function SearchScreen({
       >
         <Text style={styles.historyText}>Mi historial</Text>
       </Pressable>
-      <Text style={styles.title} accessibilityRole="header">
-        ¿Qué comés hoy? <Text style={styles.titleSoft}>Hagámosla fácil.</Text>
-      </Text>
+      <View style={{ gap: 6 }}>
+        <Text style={styles.title} accessibilityRole="header">
+          ¿Qué comés hoy?
+        </Text>
+        <Text style={styles.subtitle}>
+          Hagámosla fácil: decinos el plato y te armamos la receta y la compra.
+        </Text>
+      </View>
 
       <View style={[styles.searchBox, focused && styles.searchBoxFocused]}>
         <TextInput
           style={styles.input}
           placeholder="Ej: tarta de pollo"
-          placeholderTextColor="#8A7C71"
+          placeholderTextColor={colors.faint}
           accessibilityLabel="Plato que querés cocinar"
           value={dish}
           onChangeText={onChangeDish}
@@ -116,11 +120,7 @@ export function SearchScreen({
           disabled={loading}
           style={({ pressed }) => [styles.go, pressed && { opacity: 0.75 }]}
         >
-          {loading ? (
-            <ActivityIndicator color={colors.ink} />
-          ) : (
-            <Text style={styles.goGlyph}>→</Text>
-          )}
+          {loading ? <ActivityIndicator color={colors.card} /> : <ArrowRight />}
         </Pressable>
       </View>
 
@@ -142,7 +142,6 @@ export function SearchScreen({
               <View style={{ flex: 1 }}>
                 <Highlighted name={name} query={dish} />
               </View>
-              <Text style={styles.suggestionArrow}>↗</Text>
             </Pressable>
           ))}
         </View>
@@ -195,7 +194,6 @@ export function SearchScreen({
       >
         {IDEA_GROUPS.map((g, idx) => {
           const active = idx === group;
-          const cover = g.ideas[0].name;
           return (
             <Pressable
               key={g.label}
@@ -204,7 +202,6 @@ export function SearchScreen({
               onPress={() => setGroup(idx)}
               style={[styles.groupChip, active && styles.groupChipActive]}
             >
-              <Image source={DISH_PHOTOS[cover]} style={styles.groupPhoto} />
               <Text style={[styles.groupText, active && styles.groupTextActive]}>{g.label}</Text>
             </Pressable>
           );
@@ -221,9 +218,18 @@ export function SearchScreen({
             disabled={loading}
             style={({ pressed }) => [styles.idea, pressed && { opacity: 0.7 }]}
           >
-            <Image source={DISH_PHOTOS[idea.name]} style={styles.ideaPhoto} />
+            <View style={styles.ideaPhoto}>
+              <Image
+                source={DISH_PHOTOS[idea.name]}
+                style={styles.ideaImg}
+                resizeMode="cover"
+              />
+            </View>
             <Text style={styles.ideaName} numberOfLines={2}>
               {idea.name}
+            </Text>
+            <Text style={styles.ideaMeta} numberOfLines={2}>
+              {idea.meta}
             </Text>
           </Pressable>
         ))}
@@ -237,64 +243,67 @@ const styles = StyleSheet.create({
   historyBtn: {
     alignSelf: 'flex-end',
     marginTop: -40,
-    marginBottom: -6,
+    marginBottom: -8,
     backgroundColor: colors.card,
     borderRadius: 999,
     paddingHorizontal: 14,
     minHeight: 36,
     justifyContent: 'center',
   },
-  historyText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.ink },
-  content: { paddingTop: 72, paddingHorizontal: 24, paddingBottom: 48, gap: 18 },
+  historyText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  content: { paddingTop: 72, paddingHorizontal: 20, paddingBottom: 48, gap: 14 },
   title: {
-    fontFamily: fonts.bold,
-    fontSize: 34,
-    lineHeight: 40,
-    letterSpacing: -1,
+    fontFamily: fonts.displayHeavy,
+    fontSize: 46,
+    lineHeight: 48,
+    letterSpacing: -0.5,
     color: colors.ink,
   },
-  titleSoft: { color: colors.orangeText },
+  subtitle: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: colors.muted },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    marginTop: 6,
     backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 18,
-    paddingLeft: 18,
-    paddingRight: 6,
+    borderColor: colors.card,
+    borderWidth: 2,
+    borderRadius: 14,
+    paddingLeft: 16,
+    paddingRight: 4,
     height: 60,
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
-  searchBoxFocused: { borderColor: colors.orange, borderWidth: 1.5 },
+  searchBoxFocused: { borderColor: colors.ink },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 17, color: colors.ink },
   go: {
     width: 48,
     height: 48,
-    borderRadius: 14,
-    backgroundColor: colors.orange,
+    borderRadius: 11,
+    backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  goGlyph: { fontSize: 22, color: colors.ink, fontFamily: fonts.semibold },
   suggestions: {
     backgroundColor: colors.card,
-    borderRadius: 22,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    marginTop: -6,
-    shadowColor: '#7A4A1E',
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
+    borderRadius: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    marginTop: -4,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
     elevation: 6,
   },
   suggestionsLabel: {
     fontFamily: fonts.semibold,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: colors.orangeText,
+    fontSize: 13,
+    color: colors.muted,
     paddingHorizontal: 10,
     paddingBottom: 4,
   },
@@ -304,71 +313,95 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 8,
     paddingVertical: 6,
-    borderRadius: 14,
+    borderRadius: 10,
     minHeight: 52,
   },
   suggestionPressed: { backgroundColor: colors.bg },
   suggestionText: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
-  suggestionMatch: { color: colors.orangeText },
-  suggestionArrow: { fontSize: 16, color: colors.orangeText, fontFamily: fonts.semibold },
-  thumb: { alignItems: 'center', justifyContent: 'center' },
-  thumbLetter: { fontFamily: fonts.bold, color: colors.orangeText },
+  suggestionMatch: { fontFamily: fonts.bold },
+  thumbPhoto: { borderWidth: 1, borderColor: colors.line },
+  thumb: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.chip },
+  thumbLetter: { fontFamily: fonts.displayHeavy, color: colors.muted },
   servingsCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.card,
-    borderRadius: 22,
-    paddingVertical: 10,
-    paddingLeft: 18,
-    paddingRight: 10,
+    borderRadius: 14,
+    paddingVertical: 8,
+    paddingLeft: 16,
+    paddingRight: 8,
     gap: 12,
   },
   servingsTitle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
   servingsSub: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginTop: 2 },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   stepBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.orange,
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepBtnSoft: { backgroundColor: colors.chip },
-  stepGlyph: { fontSize: 18, lineHeight: 22, color: colors.ink, fontFamily: fonts.semibold },
+  stepBtnSoft: {},
+  stepGlyph: { fontSize: 20, lineHeight: 24, color: colors.ink, fontFamily: fonts.semibold },
   stepValue: {
-    minWidth: 28,
+    minWidth: 32,
     textAlign: 'center',
-    fontFamily: fonts.bold,
-    fontSize: 20,
+    fontFamily: fonts.displayHeavy,
+    fontSize: 26,
     color: colors.ink,
   },
   error: { fontFamily: fonts.regular, color: colors.error },
   h2: {
-    fontFamily: fonts.bold,
-    fontSize: 20,
-    letterSpacing: -0.3,
+    fontFamily: fonts.displayHeavy,
+    fontSize: 30,
+    lineHeight: 34,
     color: colors.ink,
-    marginTop: 6,
+    marginTop: 14,
   },
-  groupsRow: { marginHorizontal: -24, marginTop: -6 },
-  groups: { paddingHorizontal: 24, gap: 8 },
+  groupsRow: { marginHorizontal: -20, marginTop: -4 },
+  groups: { paddingHorizontal: 20, gap: 6 },
   groupChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
     backgroundColor: colors.card,
-    borderRadius: 999,
-    paddingLeft: 5,
-    paddingRight: 14,
-    height: 44,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    height: 40,
+    justifyContent: 'center',
   },
   groupChipActive: { backgroundColor: colors.ink },
-  groupPhoto: { width: 34, height: 34, borderRadius: 17 },
   groupText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
-  groupTextActive: { color: colors.bg },
-  ideas: { flexDirection: 'row', gap: 10 },
-  idea: { flex: 1, gap: 6 },
-  ideaPhoto: { width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: colors.tile },
-  ideaName: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 15, color: colors.ink },
+  groupTextActive: { color: colors.card },
+  ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  idea: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    padding: 8,
+    paddingBottom: 12,
+  },
+  ideaPhoto: {
+    width: '100%',
+    aspectRatio: 1.15,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: colors.card,
+  },
+  ideaImg: { width: '100%', height: '100%' },
+  ideaName: {
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    lineHeight: 19,
+    color: colors.ink,
+    marginTop: 8,
+    marginHorizontal: 4,
+  },
+  ideaMeta: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.muted,
+    marginTop: 2,
+    marginHorizontal: 4,
+  },
 });

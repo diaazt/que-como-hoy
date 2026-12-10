@@ -1,28 +1,28 @@
-// Estilo de la app: crema + naranja cálido, Inter en todo y verde suave para la salud.
+// Estilo "góndola": gris claro de súper, tarjetas blancas, tinta casi negra y la etiqueta
+// amarilla de precio. El amarillo es solo para precios y para lo elegido/lo más barato.
 export const colors = {
-  bg: '#FBF5EE',
+  bg: '#F4F3EF',
   card: '#FFFFFF',
-  ink: '#1F1A17',
-  muted: '#6E6259',
-  faint: '#9A8B7F',
-  line: '#F1E7DD',
-  border: '#EADBCD',
-  chip: '#F6EEE6',
-  tile: '#F3DFCB',
-  orange: '#F09A4E',
-  orangeText: '#B4531A',
-  orangeSoft: '#FFF6EE',
-  orangeBorder: '#F0C29A',
-  segment: '#F1E4D6',
-  green: '#2E6B39',
-  greenSoft: '#E4F1E1',
-  greenDot: '#4E9A5B',
-  dotOff: '#E3DCD3',
-  online: '#3D4F7A',
-  onlineSoft: '#F3F6FC',
-  onlineBorder: '#C9D3EA',
-  warn: '#8A3B12',
-  warnSoft: '#FBE6D6',
+  ink: '#121212',
+  /** Texto secundario: 6.3:1 sobre el fondo. */
+  muted: '#5C5B55',
+  /** Texto terciario y tachados (solo tamaños grandes o datos de apoyo). */
+  faint: '#7D7C75',
+  line: '#E8E6DF',
+  border: '#D9D7CF',
+  chip: '#EDEBE5',
+  /** Etiqueta de precio de góndola. */
+  tag: '#FFD93B',
+  tagSoft: '#FFF4C2',
+  green: '#1F7A3A',
+  greenSoft: '#E3F1E6',
+  greenDot: '#2F9150',
+  dotOff: '#DCDAD2',
+  online: '#34466F',
+  onlineSoft: '#EEF1F8',
+  onlineBorder: '#CDD5E6',
+  warn: '#9A3412',
+  warnSoft: '#FDE8DC',
   error: '#B00020',
 };
 
@@ -31,6 +31,9 @@ export const fonts = {
   medium: 'Inter_500Medium',
   semibold: 'Inter_600SemiBold',
   bold: 'Inter_700Bold',
+  /** Títulos y todos los precios, como en la etiqueta del súper. */
+  display: 'BarlowCondensed_700Bold',
+  displayHeavy: 'BarlowCondensed_800ExtraBold',
 };
 
 export const money = (n: number) =>

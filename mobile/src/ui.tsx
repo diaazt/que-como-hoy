@@ -9,16 +9,32 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, fonts } from './theme';
+import { colors, fonts, money } from './theme';
 
-export function RoundButton({
-  label,
-  glyph,
+/** Flecha "volver" dibujada (no un carácter de texto, que cambia según la fuente). */
+function Chevron({ color = colors.ink }: { color?: string }) {
+  return <View style={[styles.chevron, { borderColor: color }]} />;
+}
+
+/** Flecha "ir" dibujada: una línea y una punta. */
+export function ArrowRight({ color = colors.card }: { color?: string }) {
+  return (
+    <View style={styles.arrow} accessible={false}>
+      <View style={[styles.arrowLine, { backgroundColor: color }]} />
+      <View style={[styles.arrowHead, { borderColor: color }]} />
+    </View>
+  );
+}
+
+export function BackButton({
+  label = 'Volver',
   onPress,
+  floating,
 }: {
-  label: string;
-  glyph: string;
+  label?: string;
   onPress: () => void;
+  /** Sobre una foto: círculo blanco con sombra. */
+  floating?: boolean;
 }) {
   return (
     <Pressable
@@ -26,10 +42,45 @@ export function RoundButton({
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.round, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [
+        styles.round,
+        floating && styles.roundFloating,
+        pressed && { opacity: 0.7 },
+      ]}
     >
-      <Text style={styles.roundGlyph}>{glyph}</Text>
+      <Chevron />
     </Pressable>
+  );
+}
+
+/**
+ * Precio como la etiqueta de la góndola: número condensado grande y "$" chiquito arriba.
+ * `highlight` la pinta amarilla (lo más barato, lo elegido).
+ */
+export function PriceTag({
+  value,
+  label,
+  highlight,
+  size = 'md',
+}: {
+  value: number;
+  label?: string;
+  highlight?: boolean;
+  size?: 'sm' | 'md';
+}) {
+  const big = size === 'md';
+  return (
+    <View
+      style={[styles.tag, highlight ? styles.tagOn : styles.tagOff, !big && styles.tagSm]}
+      accessible
+      accessibilityLabel={`${label ? `${label}, ` : ''}${money(value)}`}
+    >
+      {label != null && <Text style={styles.tagLabel}>{label}</Text>}
+      <Text style={[styles.tagValue, !big && styles.tagValueSm]}>
+        <Text style={[styles.tagSign, !big && styles.tagSignSm]}>$ </Text>
+        {value.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
+      </Text>
+    </View>
   );
 }
 
@@ -56,14 +107,15 @@ export function PrimaryButton({
   );
 }
 
-type ChipTone = 'neutral' | 'green' | 'orange' | 'online' | 'promo' | 'warn';
+type ChipTone = 'neutral' | 'white' | 'green' | 'orange' | 'online' | 'promo' | 'warn';
 
 const CHIP_TONES: Record<ChipTone, { bg: string; fg: string; border?: string }> = {
   neutral: { bg: colors.chip, fg: colors.muted },
+  white: { bg: colors.card, fg: colors.ink },
   green: { bg: colors.greenSoft, fg: colors.green },
-  orange: { bg: colors.orangeSoft, fg: colors.orangeText, border: colors.orangeBorder },
+  orange: { bg: colors.tagSoft, fg: colors.ink },
   online: { bg: colors.onlineSoft, fg: colors.online, border: colors.onlineBorder },
-  promo: { bg: '#F9D9B8', fg: colors.ink },
+  promo: { bg: colors.tag, fg: colors.ink },
   warn: { bg: colors.warnSoft, fg: colors.warn },
 };
 
@@ -82,12 +134,12 @@ export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone
   );
 }
 
-/** Foto cuadrada con fondo crema mientras carga (o si falla). */
+/** Foto cuadrada sobre blanco (las fotos son de catálogo, fondo blanco) con borde suave. */
 export function Photo({ uri, size, label }: { uri: string; size: number; label: string }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <View
-      style={[styles.photo, { width: size, height: size, borderRadius: size / 3.6 }]}
+      style={[styles.photo, { width: size, height: size, borderRadius: Math.round(size / 4.6) }]}
       accessible
       accessibilityLabel={label}
       accessibilityRole="image"
@@ -124,23 +176,85 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roundGlyph: { fontSize: 22, lineHeight: 26, color: colors.ink, fontFamily: fonts.medium },
+  roundFloating: {
+    shadowColor: '#000',
+    shadowOpacity: 0.14,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  chevron: {
+    width: 11,
+    height: 11,
+    borderLeftWidth: 2.5,
+    borderBottomWidth: 2.5,
+    borderRadius: 1,
+    marginLeft: 4,
+    transform: [{ rotate: '45deg' }],
+  },
+  arrow: { width: 18, height: 14, justifyContent: 'center' },
+  arrowLine: { height: 2.5, borderRadius: 2, width: 16 },
+  arrowHead: {
+    position: 'absolute',
+    right: 1,
+    width: 10,
+    height: 10,
+    borderTopWidth: 2.5,
+    borderRightWidth: 2.5,
+    borderRadius: 1,
+    transform: [{ rotate: '45deg' }],
+  },
   primary: {
     height: 56,
-    borderRadius: 16,
-    backgroundColor: colors.orange,
+    borderRadius: 14,
+    backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 16,
   },
-  primaryText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
+  primaryText: { fontFamily: fonts.semibold, fontSize: 17, color: colors.card },
   chip: {
-    borderRadius: 999,
+    borderRadius: 8,
     paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingVertical: 5,
     alignSelf: 'flex-start',
   },
-  chipText: { fontFamily: fonts.medium, fontSize: 11 },
-  photo: { backgroundColor: colors.tile, overflow: 'hidden' },
+  chipText: { fontFamily: fonts.semibold, fontSize: 12 },
+  photo: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: 'hidden',
+  },
+  tag: {
+    borderRadius: 7,
+    paddingHorizontal: 10,
+    paddingTop: 4,
+    paddingBottom: 2,
+    alignItems: 'flex-end',
+    minWidth: 104,
+  },
+  tagSm: { minWidth: 0, paddingHorizontal: 8, paddingTop: 2, paddingBottom: 1, borderRadius: 6 },
+  tagOn: { backgroundColor: colors.tag },
+  tagOff: { backgroundColor: colors.bg },
+  tagLabel: {
+    alignSelf: 'stretch',
+    fontFamily: fonts.semibold,
+    fontSize: 10,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    color: colors.ink,
+  },
+  tagValue: {
+    fontFamily: fonts.displayHeavy,
+    fontSize: 32,
+    lineHeight: 36,
+    color: colors.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  tagValueSm: { fontSize: 20, lineHeight: 24 },
+  tagSign: { fontFamily: fonts.display, fontSize: 18 },
+  tagSignSm: { fontSize: 14 },
   dots: { flexDirection: 'row', gap: 3, alignItems: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });
