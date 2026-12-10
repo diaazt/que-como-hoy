@@ -202,15 +202,31 @@ def test_stream_sends_each_chain_as_it_finishes(conn):
 
 
 def test_same_question_comes_from_the_cache(conn):
-    conn.execute("DROP TABLE IF EXISTS llm_cache")
+    conn.execute("DROP TABLE IF EXISTS match_memory")
     conn.commit()
     llm = KeywordChooserLLM(HEALTH)
     request = ShoppingRequest(recipe=RECIPE)
     first = build_shopping_lists(conn, llm, HashEmbedder(), request, cache=True)
-    assert llm.calls == 2
+    assert llm.calls == 1  # una sola consulta para las dos cadenas
     again = build_shopping_lists(conn, llm, HashEmbedder(), request, cache=True)
-    assert llm.calls == 2  # no volvió a preguntar
+    assert llm.calls == 1  # no volvió a preguntar
     assert again == first
+
+
+def test_product_memory_survives_price_changes(conn):
+    """Lo que el modelo dijo de un producto vale aunque cambie el precio o el día."""
+    conn.execute("DROP TABLE IF EXISTS match_memory")
+    conn.commit()
+    request = ShoppingRequest(recipe=RECIPE)
+    build_shopping_lists(conn, KeywordChooserLLM(HEALTH), HashEmbedder(), request, cache=True)
+    conn.execute("UPDATE prices SET list_price = list_price * 1.1")
+    conn.commit()
+    llm = KeywordChooserLLM(HEALTH)
+    later = build_shopping_lists(conn, llm, HashEmbedder(), request, cache=True)
+    assert llm.calls == 0
+    assert any(
+        item.product_id for lists in later.modes.values() for sl in lists for item in sl.items
+    )
 
 
 class FailsForLLM(KeywordChooserLLM):

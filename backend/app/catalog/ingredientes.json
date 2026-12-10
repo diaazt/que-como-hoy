@@ -1,0 +1,1999 @@
+{
+ "pechuga de pollo": {
+  "busqueda": "pechuga de pollo",
+  "usda": "chicken, broilers or fryers, breast, skinless, boneless, meat only, raw",
+  "fdc_id": 171509,
+  "despensa": false,
+  "si": [
+   "pechuga de pollo",
+   "pechugas de pollo",
+   "pechuga pollo",
+   "pechuga deshuesada",
+   "suprema"
+  ],
+  "no": [
+   "rebozad",
+   "empanad",
+   "nugget",
+   "hamburg",
+   "medallon",
+   "bocadit",
+   "patita",
+   "sopa",
+   "caldo",
+   "relleno",
+   "rellena",
+   "milanesa",
+   "salchicha",
+   "al verdeo",
+   "cocido",
+   "cocida",
+   "precocid",
+   "pate",
+   "snack",
+   "pavo",
+   "horneada",
+   "grillad",
+   "crocante",
+   "supremita",
+   "asad"
+  ],
+  "salud": 5
+ },
+ "muslo de pollo": {
+  "busqueda": "muslo de pollo",
+  "usda": "chicken, broilers or fryers, leg, meat only, raw",
+  "fdc_id": 173619,
+  "despensa": false,
+  "si": [
+   "muslo",
+   "pata muslo",
+   "pata y muslo",
+   "patamuslo",
+   "pata-muslo",
+   "cuarto trasero"
+  ],
+  "no": [
+   "rebozad",
+   "empanad",
+   "nugget",
+   "hamburg",
+   "medallon",
+   "bocadit",
+   "patita",
+   "sopa",
+   "caldo",
+   "relleno",
+   "rellena",
+   "milanesa",
+   "salchicha",
+   "al verdeo",
+   "cocido",
+   "cocida",
+   "precocid",
+   "pate",
+   "snack",
+   "asad"
+  ],
+  "salud": 4
+ },
+ "pollo entero": {
+  "busqueda": "pollo entero",
+  "usda": "chicken, broilers or fryers, meat and skin, raw",
+  "fdc_id": 171447,
+  "despensa": false,
+  "si": [
+   "pollo entero",
+   "pollo fresco",
+   "pollo x kg",
+   "pollo granja"
+  ],
+  "no": [
+   "rebozad",
+   "empanad",
+   "nugget",
+   "hamburg",
+   "medallon",
+   "bocadit",
+   "patita",
+   "sopa",
+   "caldo",
+   "relleno",
+   "rellena",
+   "milanesa",
+   "salchicha",
+   "al verdeo",
+   "cocido",
+   "cocida",
+   "precocid",
+   "pate",
+   "snack",
+   "pechuga",
+   "muslo",
+   "ala",
+   "suprema"
+  ],
+  "salud": 4
+ },
+ "carne picada": {
+  "busqueda": "carne picada",
+  "usda": "beef, ground, 90% lean meat / 10% fat, raw",
+  "fdc_id": 174030,
+  "despensa": false,
+  "si": [
+   "picada",
+   "carne picada",
+   "carne molida"
+  ],
+  "no": [
+   "fiam",
+   "hamburg",
+   "albondig",
+   "empanad",
+   "rebozad",
+   "medallon",
+   "pollo",
+   "cerdo",
+   "congelad"
+  ],
+  "salud": 4,
+  "mas_sano": [
+   "especial",
+   "magra",
+   "extra magra",
+   "nalga",
+   "cuadrada",
+   "peceto",
+   "lomo"
+  ],
+  "menos_sano": [
+   "comun"
+  ]
+ },
+ "nalga": {
+  "busqueda": "nalga",
+  "usda": "beef, round, eye of round roast, boneless, lean, raw",
+  "fdc_id": 171745,
+  "despensa": false,
+  "si": [
+   "nalga",
+   "tapa de nalga",
+   "cuadrada",
+   "peceto",
+   "bola de lomo"
+  ],
+  "no": [
+   "rebozad",
+   "milanesa",
+   "empanad",
+   "hamburg",
+   "fiambre",
+   "jamon",
+   "cerdo"
+  ],
+  "salud": 5
+ },
+ "carne para guiso": {
+  "busqueda": "paleta",
+  "usda": "beef, shoulder top blade steak, boneless, lean, raw",
+  "fdc_id": 168655,
+  "despensa": false,
+  "si": [
+   "paleta",
+   "roast beef",
+   "aguja",
+   "carnaza",
+   "cuadril"
+  ],
+  "no": [
+   "rebozad",
+   "fiambre",
+   "jamon",
+   "cerdo",
+   "pollo",
+   "hamburg",
+   "cocid"
+  ],
+  "salud": 4
+ },
+ "merluza": {
+  "busqueda": "filet de merluza",
+  "usda": "fish, whiting, mixed species, raw",
+  "fdc_id": 173713,
+  "despensa": false,
+  "si": [
+   "merluza",
+   "filet de merluza",
+   "filete de merluza",
+   "abadejo",
+   "filet de abadejo"
+  ],
+  "no": [
+   "romana",
+   "en aceite",
+   "al agua",
+   "al natural",
+   "lata",
+   "formita",
+   "rebozad",
+   "empanad",
+   "hamburg",
+   "bastonc",
+   "medallon",
+   "kani",
+   "salsa"
+  ],
+  "salud": 5
+ },
+ "atún al natural": {
+  "busqueda": "atun al natural",
+  "usda": "fish, tuna, light, canned in water, drained solids",
+  "fdc_id": 173709,
+  "despensa": false,
+  "si": [
+   "atun",
+   "lomitos de atun",
+   "lomito de atun"
+  ],
+  "no": [
+   "salsa",
+   "ensalada",
+   "pate",
+   "untable",
+   "en aceite",
+   "con vegetales",
+   "tarta",
+   "empanad"
+  ],
+  "salud": 4
+ },
+ "huevo": {
+  "busqueda": "huevos",
+  "usda": "egg, whole, raw, fresh",
+  "fdc_id": 171287,
+  "despensa": false,
+  "si": [
+   "huevo"
+  ],
+  "no": [
+   "pascua",
+   "chocolat",
+   "kinder",
+   "fideo",
+   "pasta",
+   "tallarin",
+   "codorniz",
+   "polvo",
+   "liquido",
+   "con huevo",
+   "al huevo",
+   "sorpresa",
+   "jugueton",
+   "relleno"
+  ],
+  "salud": 5
+ },
+ "cebolla": {
+  "busqueda": "cebolla",
+  "usda": "onions, raw",
+  "fdc_id": 170000,
+  "despensa": false,
+  "si": [
+   "cebolla"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema",
+   "verdeo",
+   "en vinagre",
+   "aros",
+   "frita",
+   "caramelizad",
+   "papas",
+   "queso"
+  ],
+  "salud": 5
+ },
+ "cebolla de verdeo": {
+  "busqueda": "cebolla de verdeo",
+  "usda": "onions, spring or scallions (includes tops and bulb), raw",
+  "fdc_id": 170005,
+  "despensa": false,
+  "si": [
+   "cebolla de verdeo",
+   "verdeo"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema",
+   "queso",
+   "papas",
+   "pollo",
+   "salsa"
+  ],
+  "salud": 5
+ },
+ "morrón": {
+  "busqueda": "morron rojo",
+  "usda": "peppers, sweet, red, raw",
+  "fdc_id": 170108,
+  "despensa": false,
+  "si": [
+   "morron",
+   "pimiento"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema",
+   "pimenton",
+   "aji molido",
+   "en vinagre",
+   "asado",
+   "en tiras"
+  ],
+  "salud": 5
+ },
+ "zanahoria": {
+  "busqueda": "zanahoria",
+  "usda": "carrots, raw",
+  "fdc_id": 170393,
+  "despensa": false,
+  "si": [
+   "zanahoria"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema",
+   "torta",
+   "budin",
+   "galletit"
+  ],
+  "salud": 5
+ },
+ "zapallito": {
+  "busqueda": "zapallito",
+  "usda": "squash, summer, zucchini, includes skin, raw",
+  "fdc_id": 169291,
+  "despensa": false,
+  "si": [
+   "zapallito",
+   "zucchini",
+   "zuchini"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema"
+  ],
+  "salud": 5
+ },
+ "espinaca": {
+  "busqueda": "espinaca",
+  "usda": "spinach, raw",
+  "fdc_id": 168462,
+  "despensa": false,
+  "si": [
+   "espinaca"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema"
+  ],
+  "salud": 5
+ },
+ "acelga": {
+  "busqueda": "acelga",
+  "usda": "chard, swiss, raw",
+  "fdc_id": 169991,
+  "despensa": false,
+  "si": [
+   "acelga"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema"
+  ],
+  "salud": 5
+ },
+ "calabaza": {
+  "busqueda": "zapallo anco",
+  "usda": "squash, winter, butternut, raw",
+  "fdc_id": 169295,
+  "despensa": false,
+  "si": [
+   "calabaza",
+   "anco",
+   "zapallo"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema",
+   "deco",
+   "adorno",
+   "semilla",
+   "zapallito",
+   "dulce",
+   "en almibar",
+   "cocida",
+   "precocid"
+  ],
+  "salud": 5
+ },
+ "choclo en lata": {
+  "busqueda": "choclo en lata",
+  "usda": "corn, sweet, yellow, canned, whole kernel, drained solids",
+  "fdc_id": 169214,
+  "despensa": false,
+  "si": [
+   "choclo",
+   "maiz dulce",
+   "granos de maiz"
+  ],
+  "no": [
+   "cremoso",
+   "unidad",
+   "bandeja",
+   "arveja",
+   "harina",
+   "polenta",
+   "crema",
+   "pochoclo",
+   "cereal",
+   "copos",
+   "tarta",
+   "empanad",
+   "sopa",
+   "humita",
+   "snack",
+   "inflado",
+   "pisingallo",
+   "aceite",
+   "chips"
+  ],
+  "salud": 4
+ },
+ "tomate": {
+  "busqueda": "tomate",
+  "usda": "tomatoes, red, ripe, raw, year round average",
+  "fdc_id": 170457,
+  "despensa": false,
+  "si": [
+   "tomate"
+  ],
+  "no": [
+   "cubeteado",
+   "triturad",
+   "pure",
+   "salsa",
+   "ketchup",
+   "extracto",
+   "pulpa",
+   "en lata",
+   "pelado",
+   "deshidrat",
+   "seco",
+   "jugo",
+   "perita en",
+   "cubitos",
+   "concentrad",
+   "caldo",
+   "sopa",
+   "pizza",
+   "snack",
+   "galletit",
+   "albahaca",
+   "arroz"
+  ],
+  "salud": 5
+ },
+ "tomate triturado": {
+  "busqueda": "tomate triturado",
+  "usda": "tomatoes, crushed, canned",
+  "fdc_id": 170501,
+  "despensa": false,
+  "si": [
+   "tomate triturado",
+   "tomates triturados",
+   "triturado de tomate",
+   "pure de tomate",
+   "pulpa de tomate",
+   "tomate pelado",
+   "tomates pelados"
+  ],
+  "no": [
+   "salsa lista",
+   "pizza",
+   "fileto",
+   "bolognesa",
+   "ketchup",
+   "caldo"
+  ],
+  "salud": 4
+ },
+ "papa": {
+  "busqueda": "papa",
+  "usda": "potatoes, flesh and skin, raw",
+  "fdc_id": 170026,
+  "despensa": false,
+  "si": [
+   "papa"
+  ],
+  "no": [
+   "papaya",
+   "frita",
+   "fritas",
+   "pure",
+   "chips",
+   "snack",
+   "bastones",
+   "noisette",
+   "rejilla",
+   "congelad",
+   "pay",
+   "pai",
+   "rusticas",
+   "noqui",
+   "ñoqui",
+   "harina",
+   "fecula",
+   "dulce",
+   "batata",
+   "croqueta",
+   "tortilla",
+   "pastel",
+   "carita",
+   "smile"
+  ],
+  "salud": 5
+ },
+ "batata": {
+  "busqueda": "batata",
+  "usda": "sweet potato, raw, unprepared",
+  "fdc_id": 168482,
+  "despensa": false,
+  "si": [
+   "batata"
+  ],
+  "no": [
+   "dulce",
+   "frita",
+   "chips",
+   "snack",
+   "pure",
+   "congelad",
+   "bastones"
+  ],
+  "salud": 5
+ },
+ "brócoli": {
+  "busqueda": "brócoli",
+  "usda": "broccoli, raw",
+  "fdc_id": 170379,
+  "despensa": false,
+  "si": [
+   "brocoli",
+   "brocol"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema"
+  ],
+  "salud": 5
+ },
+ "lentejas": {
+  "busqueda": "lentejas",
+  "usda": "lentils, raw",
+  "fdc_id": 172420,
+  "despensa": false,
+  "si": [
+   "lenteja"
+  ],
+  "no": [
+   "remojad",
+   "lata",
+   "chocolat",
+   "confitad",
+   "lentejon",
+   "sopa",
+   "hamburg",
+   "medallon",
+   "harina",
+   "guiso",
+   "snack",
+   "galletit",
+   "cocid",
+   "pasta",
+   "fideo"
+  ],
+  "salud": 5
+ },
+ "arroz": {
+  "busqueda": "arroz",
+  "usda": "rice, white, long-grain, regular, raw, enriched",
+  "fdc_id": 168877,
+  "despensa": false,
+  "si": [
+   "arroz"
+  ],
+  "no": [
+   "galleta",
+   "harina",
+   "leche de",
+   "bebida",
+   "con pollo",
+   "preparado",
+   "risotto",
+   "snack",
+   "oblea",
+   "inflado",
+   "crocante",
+   "vinagre",
+   "papel",
+   "fideo",
+   "budin",
+   "chaufa",
+   "listo",
+   "sabor"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "integral",
+   "yamani"
+  ]
+ },
+ "fideos": {
+  "busqueda": "fideos secos",
+  "usda": "pasta, dry, enriched",
+  "fdc_id": 169736,
+  "despensa": false,
+  "si": [
+   "fideo",
+   "spaghetti",
+   "espagueti",
+   "tirabuzon",
+   "mostachol",
+   "penne",
+   "codito",
+   "tallarin",
+   "moño",
+   "monito",
+   "fusilli",
+   "fusil",
+   "rigati",
+   "spaghettini"
+  ],
+  "no": [
+   "sabor",
+   "nissin",
+   "arroz",
+   "instant",
+   "sopa",
+   "cabello de angel",
+   "relleno",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "sorrentin",
+   "lasag",
+   "canelon",
+   "salsa",
+   "vaso",
+   "maruchan",
+   "listo"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "integral"
+  ]
+ },
+ "quinoa": {
+  "busqueda": "quinoa",
+  "usda": "quinoa, uncooked",
+  "fdc_id": 168874,
+  "despensa": false,
+  "si": [
+   "quinoa",
+   "quinua",
+   "semillas de quinoa"
+  ],
+  "no": [
+   "facil",
+   "con champi",
+   "lista",
+   "barra",
+   "galleta",
+   "snack",
+   "hamburg",
+   "medallon",
+   "inflad",
+   "pop",
+   "harina",
+   "cereal",
+   "bebida",
+   "milanesa"
+  ],
+  "salud": 5
+ },
+ "queso cremoso": {
+  "busqueda": "queso cremoso",
+  "usda": "cheese, mozzarella, whole milk",
+  "fdc_id": 170845,
+  "despensa": false,
+  "si": [
+   "queso cremoso",
+   "cremoso",
+   "queso port salut",
+   "port salut",
+   "queso por salut",
+   "queso fresco"
+  ],
+  "no": [
+   "untable",
+   "dulce",
+   "pizza",
+   "salsa",
+   "relleno",
+   "chocolat",
+   "helado",
+   "crema de"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "light",
+   "magro",
+   "descremad",
+   "reducido"
+  ]
+ },
+ "mozzarella": {
+  "busqueda": "mozzarella",
+  "usda": "cheese, mozzarella, part skim milk",
+  "fdc_id": 170847,
+  "despensa": false,
+  "si": [
+   "mozzarella",
+   "muzzarella",
+   "muzarella",
+   "mozarella",
+   "queso mozzarella",
+   "queso muzzarella",
+   "queso muzarella"
+  ],
+  "no": [
+   "palito",
+   "rebozad",
+   "bastones",
+   "pizza",
+   "bocadit",
+   "empanad",
+   "snack",
+   "tarta"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "light",
+   "magra",
+   "descremad"
+  ]
+ },
+ "ricota": {
+  "busqueda": "ricota",
+  "usda": "cheese, ricotta, part skim milk",
+  "fdc_id": 171248,
+  "despensa": false,
+  "si": [
+   "ricota",
+   "ricotta",
+   "queso ricota"
+  ],
+  "no": [
+   "raviol",
+   "sorrentin",
+   "canelon",
+   "tarta",
+   "torta",
+   "pasta",
+   "relleno",
+   "budin"
+  ],
+  "salud": 4,
+  "mas_sano": [
+   "descremad",
+   "magra",
+   "light"
+  ]
+ },
+ "queso rallado": {
+  "busqueda": "queso rallado",
+  "usda": "cheese, parmesan, grated",
+  "fdc_id": 171247,
+  "despensa": false,
+  "si": [
+   "queso rallado",
+   "queso reggianito rallado",
+   "queso sardo rallado",
+   "rallado"
+  ],
+  "no": [
+   "pan rallado",
+   "rebozador",
+   "coco",
+   "zanahoria",
+   "chocolate",
+   "rallador"
+  ],
+  "salud": 3
+ },
+ "jamón cocido": {
+  "busqueda": "jamón cocido",
+  "usda": "ham, sliced, regular (approximately 11% fat)",
+  "fdc_id": 173864,
+  "despensa": false,
+  "si": [
+   "jamon cocido"
+  ],
+  "no": [
+   "crudo",
+   "sandwich",
+   "tarta",
+   "empanad",
+   "pizza",
+   "relleno",
+   "pate",
+   "untable",
+   "arrollado",
+   "medallon"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "natural",
+   "bajo en sodio",
+   "reducido"
+  ]
+ },
+ "aceite de oliva": {
+  "busqueda": "aceite de oliva",
+  "usda": "oil, olive, salad or cooking",
+  "fdc_id": 171413,
+  "despensa": true,
+  "si": [
+   "aceite de oliva",
+   "aceite oliva"
+  ],
+  "no": [
+   "spray",
+   "atun",
+   "sardina",
+   "en aceite"
+  ],
+  "salud": 4
+ },
+ "aceite": {
+  "busqueda": "aceite de girasol",
+  "usda": "oil, sunflower, linoleic (less than 60%)",
+  "fdc_id": 171017,
+  "despensa": true,
+  "si": [
+   "aceite de girasol",
+   "aceite girasol",
+   "aceite mezcla"
+  ],
+  "no": [
+   "spray",
+   "atun",
+   "sardina",
+   "en aceite"
+  ],
+  "salud": 3
+ },
+ "ajo": {
+  "busqueda": "ajo",
+  "usda": "garlic, raw",
+  "fdc_id": 169230,
+  "despensa": false,
+  "si": [
+   "ajo"
+  ],
+  "no": [
+   "triturad",
+   "ajonjoli",
+   "salsa",
+   "polvo",
+   "deshidrat",
+   "pan de ajo",
+   "sal de ajo",
+   "mayonesa",
+   "aderezo",
+   "pure",
+   "pasta de ajo",
+   "ajo y perejil",
+   "papas"
+  ],
+  "salud": 5
+ },
+ "puerro": {
+  "busqueda": "puerro",
+  "usda": "leeks, (bulb and lower leaf-portion), raw",
+  "fdc_id": 169246,
+  "despensa": false,
+  "si": [
+   "puerro"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema"
+  ],
+  "salud": 5
+ },
+ "apio": {
+  "busqueda": "apio",
+  "usda": "celery, raw",
+  "fdc_id": 169988,
+  "despensa": false,
+  "si": [
+   "apio"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema",
+   "sal de apio",
+   "semilla"
+  ],
+  "salud": 5
+ },
+ "lechuga": {
+  "busqueda": "lechuga",
+  "usda": "lettuce, cos or romaine, raw",
+  "fdc_id": 169247,
+  "despensa": false,
+  "si": [
+   "lechuga"
+  ],
+  "no": [
+   "sandwich",
+   "ensalada lista",
+   "snack"
+  ],
+  "salud": 5
+ },
+ "pepino": {
+  "busqueda": "pepino",
+  "usda": "cucumber, with peel, raw",
+  "fdc_id": 168409,
+  "despensa": false,
+  "si": [
+   "pepino"
+  ],
+  "no": [
+   "agridulce",
+   "pepinillo",
+   "en vinagre",
+   "encurtid",
+   "salsa",
+   "agua",
+   "jabon",
+   "crema"
+  ],
+  "salud": 5
+ },
+ "palta": {
+  "busqueda": "palta",
+  "usda": "avocados, raw, all commercial varieties",
+  "fdc_id": 171705,
+  "despensa": false,
+  "si": [
+   "palta",
+   "aguacate"
+  ],
+  "no": [
+   "guacamole",
+   "salsa",
+   "aderezo",
+   "aceite",
+   "crema"
+  ],
+  "salud": 5
+ },
+ "limón": {
+  "busqueda": "limón",
+  "usda": "lemons, raw, without peel",
+  "fdc_id": 167746,
+  "despensa": false,
+  "si": [
+   "limon"
+  ],
+  "no": [
+   "jugo",
+   "gaseosa",
+   "agua",
+   "limonada",
+   "saboriz",
+   "te ",
+   "galletit",
+   "alfajor",
+   "helado",
+   "jabon",
+   "detergente",
+   "lavavajilla",
+   "limpiador",
+   "caramelo",
+   "bebida",
+   "pastilla",
+   "yogur",
+   "torta",
+   "pimienta",
+   "aderezo",
+   "cerveza",
+   "vinagre",
+   "esencia",
+   "lima"
+  ],
+  "salud": 5
+ },
+ "pan rallado": {
+  "busqueda": "pan rallado",
+  "usda": "bread, crumbs, dry, grated, seasoned",
+  "fdc_id": 172806,
+  "despensa": false,
+  "si": [
+   "pan rallado",
+   "rebozador"
+  ],
+  "no": [
+   "queso"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "integral",
+   "avena"
+  ]
+ },
+ "harina": {
+  "busqueda": "harina 000",
+  "usda": "wheat flour, white, all-purpose, enriched, bleached",
+  "fdc_id": 168894,
+  "despensa": true,
+  "si": [
+   "harina 000",
+   "harina 0000",
+   "harina de trigo",
+   "harina"
+  ],
+  "no": [
+   "maiz",
+   "mandioca",
+   "arroz",
+   "leudante",
+   "premezcla",
+   "almendra",
+   "garbanzo",
+   "avena",
+   "coco",
+   "pizza",
+   "polenta",
+   "bizcochuelo",
+   "torta",
+   "panqueque",
+   "galletit",
+   "fecula",
+   "soja",
+   "quinoa",
+   "lino",
+   "centeno",
+   "integral"
+  ],
+  "salud": 3
+ },
+ "leche descremada": {
+  "busqueda": "leche descremada",
+  "usda": "milk, nonfat, fluid, with added vitamin a and vitamin d",
+  "fdc_id": 171269,
+  "despensa": false,
+  "si": [
+   "leche"
+  ],
+  "no": [
+   "dulce de leche",
+   "polvo",
+   "chocolat",
+   "condensad",
+   "cafe",
+   "almendra",
+   "coco",
+   "avena",
+   "fermentad",
+   "soja",
+   "arroz",
+   "chocolatada",
+   "vainilla",
+   "frutilla",
+   "banana",
+   "infantil",
+   "bebe",
+   "crema",
+   "maternizad",
+   "flan",
+   "postre",
+   "helado",
+   "galletit",
+   "alfajor",
+   "bebida",
+   "cabra"
+  ],
+  "salud": 4,
+  "mas_sano": [
+   "descremad"
+  ]
+ },
+ "yogur natural": {
+  "busqueda": "yogur natural",
+  "usda": "yogurt, plain, low fat",
+  "fdc_id": 170886,
+  "despensa": false,
+  "si": [
+   "yogur",
+   "yoghurt",
+   "yogurt"
+  ],
+  "no": [
+   "frutilla",
+   "vainilla",
+   "durazno",
+   "cereal",
+   "chocolat",
+   "banana",
+   "frutos",
+   "mango",
+   "anana",
+   "maracuya",
+   "dulce de leche",
+   "colchon",
+   "con granola",
+   "helado",
+   "infantil",
+   "bebida",
+   "saborizad",
+   "limon",
+   "manzana",
+   "pera",
+   "cereza",
+   "arandano",
+   "coco",
+   "frambuesa",
+   "bebible"
+  ],
+  "salud": 4,
+  "mas_sano": [
+   "sin azucar",
+   "descremad",
+   "griego"
+  ],
+  "menos_sano": [
+   "endulzad",
+   "azucarad"
+  ]
+ },
+ "champiñones": {
+  "busqueda": "champiñones",
+  "usda": "mushrooms, white, raw",
+  "fdc_id": 169251,
+  "despensa": false,
+  "si": [
+   "champi",
+   "hongo",
+   "hongos"
+  ],
+  "no": [
+   "sopa",
+   "salsa",
+   "seco",
+   "deshidrat",
+   "conserva",
+   "en lata",
+   "pizza",
+   "raviol",
+   "risotto",
+   "crema",
+   "caldo"
+  ],
+  "salud": 5
+ },
+ "berenjena": {
+  "busqueda": "berenjena",
+  "usda": "eggplant, raw",
+  "fdc_id": 169228,
+  "despensa": false,
+  "si": [
+   "berenjena"
+  ],
+  "no": [
+   "tarta",
+   "empanad",
+   "tapa",
+   "raviol",
+   "ñoqui",
+   "noqui",
+   "canelon",
+   "sorrentin",
+   "bocadit",
+   "medallon",
+   "pasta",
+   "sopa",
+   "hamburg",
+   "croqueta",
+   "budin",
+   "souffle",
+   "pizza",
+   "snack",
+   "chips",
+   "jugo",
+   "bebe",
+   "papilla",
+   "salsa",
+   "deshidrat",
+   "polvo",
+   "congelad",
+   "conserva",
+   "pure",
+   "crema",
+   "condimentad",
+   "escabeche",
+   "en vinagre",
+   "milanesa"
+  ],
+  "salud": 5
+ },
+ "porotos": {
+  "busqueda": "porotos",
+  "usda": "beans, kidney, red, mature seeds, canned, drained solids",
+  "fdc_id": 174285,
+  "despensa": false,
+  "si": [
+   "poroto"
+  ],
+  "no": [
+   "soja",
+   "chaucha",
+   "harina",
+   "sopa",
+   "guiso",
+   "hamburg",
+   "snack",
+   "pasta"
+  ],
+  "salud": 5
+ },
+ "garbanzos": {
+  "busqueda": "garbanzos",
+  "usda": "chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+  "fdc_id": 173757,
+  "despensa": false,
+  "si": [
+   "garbanzo"
+  ],
+  "no": [
+   "harina",
+   "hummus",
+   "snack",
+   "hamburg",
+   "medallon",
+   "pasta",
+   "sopa",
+   "guiso"
+  ],
+  "salud": 5
+ },
+ "arvejas": {
+  "busqueda": "arvejas",
+  "usda": "peas, green, canned, drained solids, rinsed in tap water",
+  "fdc_id": 170015,
+  "despensa": false,
+  "si": [
+   "arveja"
+  ],
+  "no": [
+   "sopa",
+   "harina",
+   "snack",
+   "partida",
+   "congelad"
+  ],
+  "salud": 4
+ },
+ "caldo de verduras": {
+  "busqueda": "caldo de verduras",
+  "usda": "soup, vegetable broth, ready to serve",
+  "fdc_id": 171583,
+  "despensa": true,
+  "si": [
+   "caldo de verdura",
+   "caldo verdura",
+   "caldo de vegetal"
+  ],
+  "no": [
+   "pollo",
+   "carne",
+   "gallina"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "bajo en sodio",
+   "reducido"
+  ]
+ },
+ "tapas para tarta": {
+  "busqueda": "tapas para tarta",
+  "usda": "pie crust, deep dish, frozen, unbaked, made with enriched flour",
+  "fdc_id": 167523,
+  "despensa": false,
+  "si": [
+   "tapa para tarta",
+   "tapas para tarta",
+   "pascualina",
+   "tapas pascualina",
+   "tapa pascualina",
+   "masa para tarta",
+   "tapas de tarta",
+   "tapa de tarta",
+   "tapa tarta",
+   "tapas tarta"
+  ],
+  "no": [
+   "empanada",
+   "relleno",
+   "lista",
+   "torta",
+   "pascualina de",
+   "tarta de"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "integral"
+  ],
+  "menos_sano": [
+   "hojaldre"
+  ]
+ },
+ "tapas para empanadas": {
+  "busqueda": "tapas para empanadas",
+  "usda": "pie crust, deep dish, frozen, unbaked, made with enriched flour",
+  "fdc_id": 167523,
+  "despensa": false,
+  "si": [
+   "tapas para empanada",
+   "tapa para empanada",
+   "masa para empanada",
+   "tapas empanada",
+   "tapa empanada",
+   "tapas de empanada",
+   "tapa de empanada",
+   "discos de empanada",
+   "discos para empanada"
+  ],
+  "no": [
+   "tarta",
+   "relleno"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "integral",
+   "horno"
+  ],
+  "menos_sano": [
+   "copetin",
+   "freir",
+   "hojaldre"
+  ]
+ },
+ "tortillas de trigo": {
+  "busqueda": "rapiditas",
+  "usda": "tortillas, ready-to-bake or -fry, flour, shelf stable",
+  "fdc_id": 167535,
+  "despensa": false,
+  "si": [
+   "rapidita",
+   "tortilla de trigo",
+   "tortillas de trigo",
+   "wrap",
+   "tortillas"
+  ],
+  "no": [
+   "papa",
+   "chips",
+   "maiz",
+   "nacho",
+   "snack",
+   "huevo",
+   "espanola",
+   "omelet"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "integral",
+   "salvado"
+  ]
+ },
+ "pan integral": {
+  "busqueda": "pan lactal integral",
+  "usda": "bread, whole-wheat, commercially prepared",
+  "fdc_id": 172688,
+  "despensa": false,
+  "si": [
+   "pan integral",
+   "pan lactal integral",
+   "pan de molde integral",
+   "pan salvado",
+   "pan lactal salvado"
+  ],
+  "no": [
+   "galletit",
+   "tostada",
+   "grisin",
+   "budin",
+   "salvado de",
+   "arroz",
+   "fideo",
+   "harina",
+   "pan dulce",
+   "magdalena",
+   "bizcocho",
+   "avena",
+   "tapa",
+   "cereal",
+   "barra"
+  ],
+  "salud": 4
+ },
+ "pan de hamburguesa": {
+  "busqueda": "pan de hamburguesa",
+  "usda": "bread, white, commercially prepared (includes soft bread crumbs)",
+  "fdc_id": 174924,
+  "despensa": false,
+  "si": [
+   "pan de hamburguesa",
+   "pan hamburguesa",
+   "pan para hamburguesa",
+   "pan de pancho"
+  ],
+  "no": [
+   "salchicha",
+   "hamburguesa de"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "integral",
+   "salvado"
+  ]
+ },
+ "prepizza": {
+  "busqueda": "prepizza",
+  "usda": "bread, white, commercially prepared (includes soft bread crumbs)",
+  "fdc_id": 174924,
+  "despensa": false,
+  "si": [
+   "prepizza",
+   "pre pizza",
+   "pre-pizza",
+   "base para pizza",
+   "masa para pizza",
+   "pizza lista para hornear"
+  ],
+  "no": [
+   "muzzarella",
+   "mozzarella",
+   "jamon",
+   "napolitana",
+   "fugazzeta",
+   "congelad",
+   "calabresa"
+  ],
+  "salud": 3,
+  "mas_sano": [
+   "integral"
+  ]
+ },
+ "avena": {
+  "busqueda": "avena",
+  "usda": "oats",
+  "fdc_id": 169705,
+  "despensa": false,
+  "si": [
+   "avena",
+   "copos de avena"
+  ],
+  "no": [
+   "menu box",
+   "arandano",
+   "galleta",
+   "galletit",
+   "barra",
+   "bebida",
+   "leche",
+   "cereal",
+   "granola",
+   "alfajor",
+   "jabon",
+   "shampoo",
+   "crema",
+   "snack"
+  ],
+  "salud": 5
+ },
+ "maíz blanco partido": {
+  "busqueda": "maiz blanco partido",
+  "usda": "hominy, canned, white",
+  "fdc_id": 169701,
+  "despensa": false,
+  "si": [
+   "maiz blanco",
+   "maiz partido",
+   "maiz pisado"
+  ],
+  "no": [
+   "harina",
+   "polenta",
+   "cereal",
+   "choclo",
+   "inflad",
+   "pochoclo",
+   "mazamorra lista"
+  ],
+  "salud": 4
+ },
+ "porotos blancos": {
+  "busqueda": "porotos alubia",
+  "usda": "beans, white, mature seeds, raw",
+  "fdc_id": 175202,
+  "despensa": false,
+  "si": [
+   "poroto alubia",
+   "porotos alubia",
+   "alubia",
+   "poroto blanco",
+   "porotos blancos"
+  ],
+  "no": [
+   "harina",
+   "sopa",
+   "en lata con"
+  ],
+  "salud": 5
+ },
+ "salsa de soja": {
+  "busqueda": "salsa de soja",
+  "usda": "soy sauce made from soy and wheat (shoyu), low sodium",
+  "fdc_id": 172473,
+  "despensa": false,
+  "si": [
+   "salsa de soja",
+   "salsa soja",
+   "salsa de soya",
+   "shoyu"
+  ],
+  "no": [
+   "porotos",
+   "leche",
+   "bebida",
+   "milanesa",
+   "harina"
+  ],
+  "salud": 2,
+  "mas_sano": [
+   "reducid",
+   "bajo en sodio",
+   "light"
+  ]
+ },
+ "mostaza": {
+  "busqueda": "mostaza",
+  "usda": "mustard, prepared, yellow",
+  "fdc_id": 172234,
+  "despensa": false,
+  "si": [
+   "mostaza"
+  ],
+  "no": [
+   "mayonesa",
+   "aderezo con",
+   "papas",
+   "snack",
+   "semilla",
+   "miel y mostaza"
+  ],
+  "salud": 3
+ },
+ "perejil": {
+  "busqueda": "perejil",
+  "usda": "parsley, fresh",
+  "fdc_id": 170416,
+  "despensa": false,
+  "si": [
+   "perejil"
+  ],
+  "no": [
+   "deshidrat",
+   "seco",
+   "sal",
+   "ajo y perejil",
+   "salsa",
+   "hamburg",
+   "en polvo"
+  ],
+  "salud": 5
+ },
+ "albahaca": {
+  "busqueda": "albahaca",
+  "usda": "basil, fresh",
+  "fdc_id": 172232,
+  "despensa": false,
+  "si": [
+   "albahaca"
+  ],
+  "no": [
+   "salsa",
+   "pesto",
+   "deshidrat",
+   "seca",
+   "tomate y albahaca",
+   "aceite"
+  ],
+  "salud": 5
+ },
+ "sal": {
+  "busqueda": "sal fina",
+  "usda": "salt, table",
+  "fdc_id": 173468,
+  "despensa": true,
+  "si": [
+   "sal fina",
+   "sal gruesa",
+   "sal entrefina",
+   "sal marina"
+  ],
+  "no": [],
+  "salud": 3
+ },
+ "pimienta": {
+  "busqueda": "pimienta",
+  "usda": "spices, pepper, black",
+  "fdc_id": 170931,
+  "despensa": true,
+  "si": [
+   "pimienta"
+  ],
+  "no": [
+   "limon",
+   "salsa"
+  ],
+  "salud": 3
+ },
+ "pimentón": {
+  "busqueda": "pimentón",
+  "usda": "spices, paprika",
+  "fdc_id": 171329,
+  "despensa": true,
+  "si": [
+   "pimenton"
+  ],
+  "no": [],
+  "salud": 3
+ },
+ "orégano": {
+  "busqueda": "orégano",
+  "usda": "spices, oregano, dried",
+  "fdc_id": 171328,
+  "despensa": true,
+  "si": [
+   "oregano"
+  ],
+  "no": [],
+  "salud": 3
+ },
+ "comino": {
+  "busqueda": "comino",
+  "usda": "spices, cumin seed",
+  "fdc_id": 170923,
+  "despensa": true,
+  "si": [
+   "comino"
+  ],
+  "no": [],
+  "salud": 3
+ }
+}

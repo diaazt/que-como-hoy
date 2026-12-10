@@ -1,0 +1,2897 @@
+[
+ {
+  "plato": "Tarta de pollo",
+  "otros_nombres": [
+   "tarta de pollo y verduras"
+  ],
+  "titulo": "Tarta de pollo",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 tarta de 26 cm",
+  "minutos": 50,
+  "ingredientes": [
+   {
+    "nombre": "tapas para tarta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "pechuga de pollo",
+    "cantidad": 500,
+    "unidad": "g",
+    "gramos": 500
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "queso cremoso",
+    "cantidad": 100,
+    "unidad": "g",
+    "gramos": 100,
+    "comprar": 200
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Cortá el pollo en cubos y la cebolla y el morrón en tiras finas.",
+   "Rehogá la cebolla y el morrón en una sartén con un poco de aceite hasta que estén tiernos.",
+   "Sumá el pollo, salpimentá y cociná hasta que no quede rosado. Dejá entibiar.",
+   "Mezclá el relleno con los huevos batidos y el queso en cubitos.",
+   "Forrá una tartera con una tapa, poné el relleno y tapá con la otra. Pinchá la superficie.",
+   "Horneá a 200 °C unos 35 minutos, hasta que esté dorada."
+  ],
+  "mas_sano": [
+   "Pechuga sin piel en lugar de pollo con piel o crema.",
+   "Más verdura en el relleno.",
+   "Queso cremoso en cubos en vez de mucho queso rallado."
+  ],
+  "foto": "tarta-de-pollo.jpg"
+ },
+ {
+  "plato": "Tarta de jamón y queso",
+  "otros_nombres": [
+   "tarta de jamon y queso",
+   "tarta de jamón y huevo"
+  ],
+  "titulo": "Tarta de jamón y queso",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 tarta de 26 cm",
+  "minutos": 45,
+  "ingredientes": [
+   {
+    "nombre": "tapas para tarta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "jamón cocido",
+    "cantidad": 200,
+    "unidad": "g",
+    "gramos": 200
+   },
+   {
+    "nombre": "queso cremoso",
+    "cantidad": 200,
+    "unidad": "g",
+    "gramos": 200
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 3,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "leche descremada",
+    "cantidad": 100,
+    "unidad": "ml",
+    "gramos": 100,
+    "comprar": 1000
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Rehogá la cebolla picada con un poco de aceite.",
+   "Batí los huevos con la leche, sal y pimienta.",
+   "Forrá la tartera con una tapa y repartí el jamón, el queso en cubos y la cebolla.",
+   "Volcá el batido de huevos y tapá con la otra tapa. Pinchá la superficie.",
+   "Horneá a 200 °C unos 35 minutos."
+  ],
+  "mas_sano": [
+   "Leche descremada en lugar de crema.",
+   "Cebolla rehogada para sumar volumen y sabor con menos fiambre."
+  ]
+ },
+ {
+  "plato": "Tarta de verduras",
+  "otros_nombres": [
+   "tarta de acelga"
+  ],
+  "titulo": "Tarta de verduras",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 tarta de 26 cm",
+  "minutos": 50,
+  "ingredientes": [
+   {
+    "nombre": "tapas para tarta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "acelga",
+    "cantidad": 500,
+    "unidad": "g",
+    "gramos": 500
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "zanahoria",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 3,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 40,
+    "unidad": "g",
+    "gramos": 40,
+    "comprar": 120
+   },
+   {
+    "nombre": "ricota",
+    "cantidad": 250,
+    "unidad": "g",
+    "gramos": 250
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Lavá la acelga, cortala fina y cocinala unos minutos en una olla tapada hasta que se achique. Escurrila bien.",
+   "Rehogá la cebolla picada y la zanahoria rallada.",
+   "Mezclá las verduras con la ricota, los huevos y el queso rallado. Salpimentá.",
+   "Armá la tarta con las dos tapas y horneá a 200 °C unos 35 minutos."
+  ],
+  "mas_sano": [
+   "Ricota en lugar de crema o mucho queso.",
+   "Mucha verdura de hoja."
+  ]
+ },
+ {
+  "plato": "Tarta de espinaca",
+  "otros_nombres": [],
+  "titulo": "Tarta de espinaca",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 tarta de 26 cm",
+  "minutos": 45,
+  "ingredientes": [
+   {
+    "nombre": "tapas para tarta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "espinaca",
+    "cantidad": 500,
+    "unidad": "g",
+    "gramos": 500
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 3,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "ricota",
+    "cantidad": 250,
+    "unidad": "g",
+    "gramos": 250
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 40,
+    "unidad": "g",
+    "gramos": 40,
+    "comprar": 120
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Cociná la espinaca en una olla tapada unos minutos, escurrila y picala.",
+   "Rehogá la cebolla picada con un poco de aceite.",
+   "Mezclá la espinaca, la cebolla, la ricota, los huevos y el queso. Salpimentá.",
+   "Armá la tarta con las dos tapas y horneá a 200 °C unos 35 minutos."
+  ],
+  "mas_sano": [
+   "Ricota en lugar de crema.",
+   "Espinaca fresca en vez de relleno comprado."
+  ]
+ },
+ {
+  "plato": "Tarta pascualina",
+  "otros_nombres": [
+   "pascualina",
+   "torta pascualina"
+  ],
+  "titulo": "Tarta pascualina",
+  "personas": 6,
+  "porciones": 6,
+  "rinde": "1 tarta pascualina",
+  "minutos": 60,
+  "ingredientes": [
+   {
+    "nombre": "tapas para tarta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "acelga",
+    "cantidad": 800,
+    "unidad": "g",
+    "gramos": 800
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "ricota",
+    "cantidad": 250,
+    "unidad": "g",
+    "gramos": 250
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 6,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 40,
+    "unidad": "g",
+    "gramos": 40,
+    "comprar": 120
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Cociná la acelga picada en una olla tapada hasta que se achique y escurrila bien.",
+   "Rehogá la cebolla picada.",
+   "Mezclá la acelga con la cebolla, la ricota, dos de los huevos batidos y el queso.",
+   "Forrá la tartera, poné el relleno y hacé cuatro huecos. Rompé un huevo en cada uno.",
+   "Tapá con la otra tapa, pinchá y horneá a 200 °C unos 40 minutos."
+  ],
+  "mas_sano": [
+   "Ricota en lugar de crema.",
+   "Mucha acelga y huevo como proteína."
+  ]
+ },
+ {
+  "plato": "Tarta de zapallito",
+  "otros_nombres": [
+   "tarta de zapallitos"
+  ],
+  "titulo": "Tarta de zapallitos",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 tarta de 26 cm",
+  "minutos": 50,
+  "ingredientes": [
+   {
+    "nombre": "tapas para tarta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "zapallito",
+    "cantidad": 4,
+    "unidad": "unidad",
+    "gramos": 720
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 3,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "queso cremoso",
+    "cantidad": 100,
+    "unidad": "g",
+    "gramos": 100,
+    "comprar": 200
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 30,
+    "unidad": "g",
+    "gramos": 30,
+    "comprar": 120
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Rallá o cortá los zapallitos en cubos chicos y la cebolla en pluma.",
+   "Rehogalos con un poco de aceite hasta que se evapore el agua.",
+   "Mezclá con los huevos, el queso cremoso en cubos y el rallado. Salpimentá.",
+   "Armá la tarta y horneá a 200 °C unos 35 minutos."
+  ],
+  "mas_sano": [
+   "Zapallitos como base del relleno, livianos y con fibra.",
+   "Poco queso, bien repartido."
+  ]
+ },
+ {
+  "plato": "Tarta de calabaza",
+  "otros_nombres": [
+   "tarta de calabaza y queso",
+   "tarta de zapallo"
+  ],
+  "titulo": "Tarta de calabaza y queso",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 tarta de 26 cm",
+  "minutos": 60,
+  "ingredientes": [
+   {
+    "nombre": "tapas para tarta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "calabaza",
+    "cantidad": 1000,
+    "unidad": "g",
+    "gramos": 1000
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "queso cremoso",
+    "cantidad": 100,
+    "unidad": "g",
+    "gramos": 100,
+    "comprar": 200
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 30,
+    "unidad": "g",
+    "gramos": 30,
+    "comprar": 120
+   },
+   {
+    "nombre": "orégano",
+    "cantidad": 2,
+    "unidad": "g",
+    "gramos": 2,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Pelá la calabaza, cortala en cubos y cocinala al vapor o hervida hasta que esté tierna. Pisala.",
+   "Rehogá la cebolla picada y sumala al puré.",
+   "Agregá los huevos, el queso rallado, orégano, sal y pimienta.",
+   "Armá la tarta, poné cubos de queso cremoso arriba del relleno y tapá. Horneá a 200 °C unos 35 minutos."
+  ],
+  "mas_sano": [
+   "Calabaza en lugar de salsa blanca.",
+   "Queso en cubos en vez de mucho rallado."
+  ]
+ },
+ {
+  "plato": "Tarta de choclo",
+  "otros_nombres": [
+   "tarta de humita"
+  ],
+  "titulo": "Tarta de choclo",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 tarta de 26 cm",
+  "minutos": 50,
+  "ingredientes": [
+   {
+    "nombre": "tapas para tarta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "choclo en lata",
+    "cantidad": 600,
+    "unidad": "g",
+    "gramos": 600
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 3,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "leche descremada",
+    "cantidad": 200,
+    "unidad": "ml",
+    "gramos": 200,
+    "comprar": 1000
+   },
+   {
+    "nombre": "queso cremoso",
+    "cantidad": 100,
+    "unidad": "g",
+    "gramos": 100,
+    "comprar": 200
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Rehogá la cebolla y el morrón picados.",
+   "Procesá la mitad del choclo con la leche para hacer una crema; dejá el resto en granos.",
+   "Mezclá todo con los huevos y el queso en cubos. Salpimentá.",
+   "Armá la tarta y horneá a 200 °C unos 35 minutos."
+  ],
+  "mas_sano": [
+   "Crema de choclo hecha con leche descremada en lugar de salsa blanca.",
+   "Verduras rehogadas con poco aceite."
+  ]
+ },
+ {
+  "plato": "Tarta de atún",
+  "otros_nombres": [],
+  "titulo": "Tarta de atún",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 tarta de 26 cm",
+  "minutos": 45,
+  "ingredientes": [
+   {
+    "nombre": "tapas para tarta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "atún al natural",
+    "cantidad": 340,
+    "unidad": "g",
+    "gramos": 340
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "tomate",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 3,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Rehogá la cebolla y el morrón picados.",
+   "Sumá el tomate en cubos y cociná unos minutos.",
+   "Mezclá con el atún escurrido y los huevos batidos. Salpimentá.",
+   "Armá la tarta y horneá a 200 °C unos 35 minutos."
+  ],
+  "mas_sano": [
+   "Atún al natural en vez de en aceite.",
+   "Más tomate y morrón en el relleno."
+  ]
+ },
+ {
+  "plato": "Empanadas de carne",
+  "otros_nombres": [],
+  "titulo": "Empanadas de carne al horno",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 docena de empanadas",
+  "minutos": 60,
+  "ingredientes": [
+   {
+    "nombre": "tapas para empanadas",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "carne picada",
+    "cantidad": 500,
+    "unidad": "g",
+    "gramos": 500
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "cebolla de verdeo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 40
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "comino",
+    "cantidad": 2,
+    "unidad": "g",
+    "gramos": 2,
+    "comprar": 25
+   },
+   {
+    "nombre": "pimentón",
+    "cantidad": 3,
+    "unidad": "g",
+    "gramos": 3,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Hacé duro uno de los huevos y picalo.",
+   "Rehogá la cebolla, el morrón y el verdeo picados.",
+   "Sumá la carne, cociná hasta que pierda el color y condimentá con comino, pimentón y sal. Dejá enfriar.",
+   "Armá las empanadas con el relleno y el huevo picado. Repulgá.",
+   "Pintalas con el otro huevo batido y horneá a 220 °C unos 15 minutos."
+  ],
+  "mas_sano": [
+   "Al horno en lugar de fritas.",
+   "Carne picada especial o magra.",
+   "Más cebolla y morrón en el relleno."
+  ]
+ },
+ {
+  "plato": "Empanadas de pollo",
+  "otros_nombres": [],
+  "titulo": "Empanadas de pollo al horno",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 docena de empanadas",
+  "minutos": 60,
+  "ingredientes": [
+   {
+    "nombre": "tapas para empanadas",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "pechuga de pollo",
+    "cantidad": 500,
+    "unidad": "g",
+    "gramos": 500
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "cebolla de verdeo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 40
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 50
+   },
+   {
+    "nombre": "pimentón",
+    "cantidad": 3,
+    "unidad": "g",
+    "gramos": 3,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Hervé o cociná el pollo a la plancha y desmenuzalo.",
+   "Rehogá la cebolla, el morrón y el verdeo.",
+   "Mezclá con el pollo, condimentá con pimentón y sal y dejá enfriar.",
+   "Armá las empanadas, pintalas con huevo y horneá a 220 °C unos 15 minutos."
+  ],
+  "mas_sano": [
+   "Pechuga sin piel.",
+   "Al horno en lugar de fritas."
+  ]
+ },
+ {
+  "plato": "Milanesas de pollo al horno",
+  "otros_nombres": [
+   "milanesas de pollo"
+  ],
+  "titulo": "Milanesas de pollo al horno",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 milanesas",
+  "minutos": 35,
+  "ingredientes": [
+   {
+    "nombre": "pechuga de pollo",
+    "cantidad": 800,
+    "unidad": "g",
+    "gramos": 800
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "pan rallado",
+    "cantidad": 150,
+    "unidad": "g",
+    "gramos": 150,
+    "comprar": 500
+   },
+   {
+    "nombre": "ajo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 5
+   },
+   {
+    "nombre": "perejil",
+    "cantidad": 10,
+    "unidad": "g",
+    "gramos": 10
+   },
+   {
+    "nombre": "lechuga",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "tomate",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Cortá las pechugas en filetes finos.",
+   "Batí los huevos con ajo y perejil picados y sal.",
+   "Pasá los filetes por el huevo y después por el pan rallado.",
+   "Acomodalos en una placa con un hilo de aceite y horneá a 220 °C unos 20 minutos, dándolos vuelta a la mitad.",
+   "Serví con ensalada de lechuga y tomate."
+  ],
+  "mas_sano": [
+   "Al horno en lugar de fritas.",
+   "Con ensalada en vez de papas fritas."
+  ],
+  "foto": "milanesas-al-horno.jpg"
+ },
+ {
+  "plato": "Milanesas de carne al horno",
+  "otros_nombres": [
+   "milanesas de carne",
+   "milanesas al horno"
+  ],
+  "titulo": "Milanesas de carne al horno",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 milanesas",
+  "minutos": 35,
+  "ingredientes": [
+   {
+    "nombre": "nalga",
+    "cantidad": 800,
+    "unidad": "g",
+    "gramos": 800
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "pan rallado",
+    "cantidad": 150,
+    "unidad": "g",
+    "gramos": 150,
+    "comprar": 500
+   },
+   {
+    "nombre": "ajo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 5
+   },
+   {
+    "nombre": "perejil",
+    "cantidad": 10,
+    "unidad": "g",
+    "gramos": 10
+   },
+   {
+    "nombre": "lechuga",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "tomate",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Pedí la nalga cortada para milanesas o cortala en bifes finos.",
+   "Batí los huevos con ajo, perejil y sal.",
+   "Pasá la carne por el huevo y por el pan rallado.",
+   "Horneá en una placa con un hilo de aceite a 220 °C unos 15 minutos, dándolas vuelta.",
+   "Serví con ensalada de lechuga y tomate."
+  ],
+  "mas_sano": [
+   "Corte magro (nalga).",
+   "Al horno en lugar de fritas."
+  ]
+ },
+ {
+  "plato": "Pollo al horno con verduras",
+  "otros_nombres": [
+   "pollo al horno",
+   "pollo al horno con papas"
+  ],
+  "titulo": "Pollo al horno con verduras",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 fuente para 4",
+  "minutos": 60,
+  "ingredientes": [
+   {
+    "nombre": "muslo de pollo",
+    "cantidad": 1400,
+    "unidad": "g",
+    "gramos": 1400
+   },
+   {
+    "nombre": "papa",
+    "cantidad": 4,
+    "unidad": "unidad",
+    "gramos": 800
+   },
+   {
+    "nombre": "batata",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 500
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "ajo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 10
+   },
+   {
+    "nombre": "pimentón",
+    "cantidad": 3,
+    "unidad": "g",
+    "gramos": 3,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Sacale la piel al pollo y condimentalo con ajo, pimentón, sal y pimienta.",
+   "Cortá las papas, la batata, la cebolla y el morrón en trozos.",
+   "Acomodá todo en una fuente con un hilo de aceite.",
+   "Horneá a 200 °C unos 50 minutos, moviendo a la mitad, hasta que el pollo esté dorado."
+  ],
+  "mas_sano": [
+   "Pollo sin piel.",
+   "Todo al horno con poco aceite.",
+   "Batata y verduras como guarnición."
+  ],
+  "foto": "pollo-al-horno-con-verduras.jpg"
+ },
+ {
+  "plato": "Guiso de lentejas",
+  "otros_nombres": [
+   "lentejas",
+   "guiso de lentejas con carne"
+  ],
+  "titulo": "Guiso de lentejas",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 olla de guiso",
+  "minutos": 60,
+  "ingredientes": [
+   {
+    "nombre": "lentejas",
+    "cantidad": 300,
+    "unidad": "g",
+    "gramos": 300,
+    "comprar": 400
+   },
+   {
+    "nombre": "carne para guiso",
+    "cantidad": 300,
+    "unidad": "g",
+    "gramos": 300
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "zanahoria",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "papa",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "calabaza",
+    "cantidad": 300,
+    "unidad": "g",
+    "gramos": 300
+   },
+   {
+    "nombre": "tomate triturado",
+    "cantidad": 520,
+    "unidad": "g",
+    "gramos": 520
+   },
+   {
+    "nombre": "caldo de verduras",
+    "cantidad": 1000,
+    "unidad": "ml",
+    "gramos": 1000
+   },
+   {
+    "nombre": "pimentón",
+    "cantidad": 3,
+    "unidad": "g",
+    "gramos": 3,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Dejá las lentejas en remojo un par de horas y escurrilas.",
+   "Dorá la carne en cubos en la olla con un poco de aceite.",
+   "Sumá la cebolla, el morrón y la zanahoria picados y rehogá.",
+   "Agregá el tomate, el pimentón, las lentejas, la papa y la calabaza en cubos y el caldo.",
+   "Cociná a fuego bajo unos 40 minutos, revolviendo, hasta que las lentejas estén tiernas."
+  ],
+  "mas_sano": [
+   "Carne magra en lugar de chorizo y panceta.",
+   "Mucha verdura y legumbre."
+  ],
+  "foto": "guiso-de-lentejas.jpg"
+ },
+ {
+  "plato": "Locro",
+  "otros_nombres": [],
+  "titulo": "Locro",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 olla de locro",
+  "minutos": 120,
+  "ingredientes": [
+   {
+    "nombre": "maíz blanco partido",
+    "cantidad": 300,
+    "unidad": "g",
+    "gramos": 300,
+    "comprar": 400
+   },
+   {
+    "nombre": "porotos blancos",
+    "cantidad": 200,
+    "unidad": "g",
+    "gramos": 200,
+    "comprar": 400
+   },
+   {
+    "nombre": "carne para guiso",
+    "cantidad": 500,
+    "unidad": "g",
+    "gramos": 500
+   },
+   {
+    "nombre": "calabaza",
+    "cantidad": 800,
+    "unidad": "g",
+    "gramos": 800
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "cebolla de verdeo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 40
+   },
+   {
+    "nombre": "caldo de verduras",
+    "cantidad": 1500,
+    "unidad": "ml",
+    "gramos": 1500
+   },
+   {
+    "nombre": "pimentón",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 25
+   },
+   {
+    "nombre": "comino",
+    "cantidad": 2,
+    "unidad": "g",
+    "gramos": 2,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Dejá el maíz y los porotos en remojo la noche anterior.",
+   "Hervilos en el caldo unos 40 minutos.",
+   "Sumá la carne en cubos y la calabaza y cociná a fuego bajo una hora más, revolviendo, hasta que la calabaza se deshaga.",
+   "Aparte, rehogá la cebolla, el verdeo, el pimentón y el comino en aceite y servilo por encima."
+  ],
+  "mas_sano": [
+   "Carne magra en vez de chorizo, panceta y patitas.",
+   "Más calabaza para darle cremosidad."
+  ],
+  "foto": "locro.jpg"
+ },
+ {
+  "plato": "Carbonada",
+  "otros_nombres": [],
+  "titulo": "Carbonada",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 olla de carbonada",
+  "minutos": 60,
+  "ingredientes": [
+   {
+    "nombre": "carne para guiso",
+    "cantidad": 500,
+    "unidad": "g",
+    "gramos": 500
+   },
+   {
+    "nombre": "calabaza",
+    "cantidad": 600,
+    "unidad": "g",
+    "gramos": 600
+   },
+   {
+    "nombre": "papa",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "batata",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 250
+   },
+   {
+    "nombre": "choclo en lata",
+    "cantidad": 300,
+    "unidad": "g",
+    "gramos": 300
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "tomate triturado",
+    "cantidad": 520,
+    "unidad": "g",
+    "gramos": 520
+   },
+   {
+    "nombre": "caldo de verduras",
+    "cantidad": 800,
+    "unidad": "ml",
+    "gramos": 800
+   },
+   {
+    "nombre": "pimentón",
+    "cantidad": 3,
+    "unidad": "g",
+    "gramos": 3,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Dorá la carne en cubos con un poco de aceite.",
+   "Sumá la cebolla y el morrón picados y rehogá.",
+   "Agregá el tomate, el pimentón y el caldo y cociná 20 minutos.",
+   "Sumá la calabaza, la papa, la batata y el choclo y cociná hasta que estén tiernos."
+  ],
+  "mas_sano": [
+   "Carne magra.",
+   "Mucha verdura y sin azúcar agregada."
+  ],
+  "foto": "carbonada.jpg"
+ },
+ {
+  "plato": "Sopa de calabaza",
+  "otros_nombres": [
+   "crema de calabaza",
+   "sopa crema de calabaza",
+   "sopa de zapallo"
+  ],
+  "titulo": "Sopa crema de calabaza",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 olla de sopa",
+  "minutos": 40,
+  "ingredientes": [
+   {
+    "nombre": "calabaza",
+    "cantidad": 1200,
+    "unidad": "g",
+    "gramos": 1200
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "puerro",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "zanahoria",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "caldo de verduras",
+    "cantidad": 1000,
+    "unidad": "ml",
+    "gramos": 1000
+   },
+   {
+    "nombre": "leche descremada",
+    "cantidad": 200,
+    "unidad": "ml",
+    "gramos": 200,
+    "comprar": 1000
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Rehogá la cebolla y el puerro picados.",
+   "Sumá la calabaza y la zanahoria en cubos y el caldo.",
+   "Cociná unos 25 minutos hasta que todo esté tierno.",
+   "Procesá con la leche hasta que quede cremosa y salpimentá."
+  ],
+  "mas_sano": [
+   "Leche descremada en lugar de crema.",
+   "Sin sopa en sobre: todo verdura de verdad."
+  ],
+  "foto": "sopa-de-calabaza.jpg"
+ },
+ {
+  "plato": "Merluza al horno",
+  "otros_nombres": [
+   "merluza con papas",
+   "pescado al horno",
+   "filet de merluza al horno"
+  ],
+  "titulo": "Merluza al horno con papas",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 porciones",
+  "minutos": 40,
+  "ingredientes": [
+   {
+    "nombre": "merluza",
+    "cantidad": 800,
+    "unidad": "g",
+    "gramos": 800
+   },
+   {
+    "nombre": "papa",
+    "cantidad": 4,
+    "unidad": "unidad",
+    "gramos": 800
+   },
+   {
+    "nombre": "limón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "ajo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 5
+   },
+   {
+    "nombre": "perejil",
+    "cantidad": 10,
+    "unidad": "g",
+    "gramos": 10
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Cortá las papas en rodajas finas y la cebolla en aros.",
+   "Acomodalas en una fuente con un hilo de aceite y horneá 20 minutos a 200 °C.",
+   "Poné encima los filetes con ajo, perejil, jugo de limón, sal y pimienta.",
+   "Horneá unos 15 minutos más, hasta que el pescado esté blanco."
+  ],
+  "mas_sano": [
+   "Pescado al horno en lugar de rebozado.",
+   "Papas al horno con poco aceite."
+  ],
+  "foto": "merluza-al-horno.jpg"
+ },
+ {
+  "plato": "Wok de verduras",
+  "otros_nombres": [
+   "wok de pollo y verduras",
+   "salteado de verduras"
+  ],
+  "titulo": "Wok de verduras con pollo",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 porciones",
+  "minutos": 25,
+  "ingredientes": [
+   {
+    "nombre": "pechuga de pollo",
+    "cantidad": 600,
+    "unidad": "g",
+    "gramos": 600
+   },
+   {
+    "nombre": "arroz",
+    "cantidad": 300,
+    "unidad": "g",
+    "gramos": 300,
+    "comprar": 500
+   },
+   {
+    "nombre": "zanahoria",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "zapallito",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 360
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "brócoli",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "salsa de soja",
+    "cantidad": 40,
+    "unidad": "ml",
+    "gramos": 40,
+    "comprar": 250
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Cociná el arroz.",
+   "Cortá el pollo en tiras y todas las verduras en bastones o flores.",
+   "Saltá el pollo en una sartén bien caliente con un poco de aceite y retiralo.",
+   "Saltá las verduras unos minutos para que queden crocantes.",
+   "Volvé a poner el pollo, sumá la salsa de soja y serví con el arroz."
+  ],
+  "mas_sano": [
+   "Salteado rápido con poco aceite.",
+   "Más verdura que arroz."
+  ],
+  "foto": "wok-de-verduras.jpg"
+ },
+ {
+  "plato": "Omelette de verduras",
+  "otros_nombres": [
+   "omelette",
+   "revuelto de verduras"
+  ],
+  "titulo": "Omelette de verduras",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 omelettes",
+  "minutos": 15,
+  "ingredientes": [
+   {
+    "nombre": "huevo",
+    "cantidad": 8,
+    "unidad": "unidad",
+    "gramos": 400
+   },
+   {
+    "nombre": "espinaca",
+    "cantidad": 200,
+    "unidad": "g",
+    "gramos": 200
+   },
+   {
+    "nombre": "tomate",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "queso cremoso",
+    "cantidad": 100,
+    "unidad": "g",
+    "gramos": 100,
+    "comprar": 200
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Rehogá la cebolla picada y sumá la espinaca hasta que se achique.",
+   "Batí dos huevos por omelette con sal y pimienta.",
+   "Cociná cada omelette en una sartén con unas gotas de aceite.",
+   "Rellená con las verduras, el tomate en cubos y un poco de queso. Doblá y serví."
+  ],
+  "mas_sano": [
+   "Mucha verdura y poco queso.",
+   "Apenas unas gotas de aceite."
+  ],
+  "foto": "omelette-de-verduras.jpg"
+ },
+ {
+  "plato": "Wraps de pollo",
+  "otros_nombres": [
+   "wraps",
+   "fajitas de pollo"
+  ],
+  "titulo": "Wraps de pollo",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "8 wraps",
+  "minutos": 20,
+  "ingredientes": [
+   {
+    "nombre": "tortillas de trigo",
+    "cantidad": 8,
+    "unidad": "unidad",
+    "gramos": 320
+   },
+   {
+    "nombre": "pechuga de pollo",
+    "cantidad": 600,
+    "unidad": "g",
+    "gramos": 600
+   },
+   {
+    "nombre": "lechuga",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "tomate",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "palta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "yogur natural",
+    "cantidad": 200,
+    "unidad": "g",
+    "gramos": 200
+   },
+   {
+    "nombre": "limón",
+    "cantidad": 0.5,
+    "unidad": "unidad",
+    "gramos": 50
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Cociná el pollo a la plancha y cortalo en tiras.",
+   "Mezclá el yogur con jugo de limón y sal para la salsa.",
+   "Calentá las tortillas.",
+   "Rellená con lechuga, tomate, palta, pollo y salsa. Enrollá."
+  ],
+  "mas_sano": [
+   "Salsa de yogur en lugar de mayonesa.",
+   "Pollo a la plancha.",
+   "Tortillas integrales si las conseguís."
+  ],
+  "foto": "wraps-de-pollo.jpg"
+ },
+ {
+  "plato": "Fideos con brócoli",
+  "otros_nombres": [
+   "fideos con brocoli"
+  ],
+  "titulo": "Fideos con brócoli y ajo",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 platos",
+  "minutos": 20,
+  "ingredientes": [
+   {
+    "nombre": "fideos",
+    "cantidad": 400,
+    "unidad": "g",
+    "gramos": 400,
+    "comprar": 500
+   },
+   {
+    "nombre": "brócoli",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 800
+   },
+   {
+    "nombre": "ajo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 10
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 40,
+    "unidad": "g",
+    "gramos": 40,
+    "comprar": 120
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Cortá el brócoli en flores chicas.",
+   "Hervilo junto con los fideos los últimos 4 minutos de cocción.",
+   "Dorá el ajo en láminas con aceite de oliva.",
+   "Mezclá todo, salpimentá y serví con queso rallado."
+  ],
+  "mas_sano": [
+   "Mucho brócoli por plato.",
+   "Aceite de oliva en lugar de salsas con crema."
+  ],
+  "foto": "fideos-con-brocoli.jpg"
+ },
+ {
+  "plato": "Bowl de pollo y quinoa",
+  "otros_nombres": [],
+  "titulo": "Bowl de pollo y quinoa",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 bowls",
+  "minutos": 30,
+  "ingredientes": [
+   {
+    "nombre": "quinoa",
+    "cantidad": 250,
+    "unidad": "g",
+    "gramos": 250
+   },
+   {
+    "nombre": "pechuga de pollo",
+    "cantidad": 600,
+    "unidad": "g",
+    "gramos": 600
+   },
+   {
+    "nombre": "palta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "tomate",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "zanahoria",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "lechuga",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "limón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Lavá la quinoa y cocinala en el doble de agua unos 15 minutos.",
+   "Cociná el pollo a la plancha y cortalo.",
+   "Armá los bowls con quinoa, lechuga, tomate, zanahoria rallada, palta y pollo.",
+   "Condimentá con limón, aceite de oliva y sal."
+  ],
+  "mas_sano": [
+   "Quinoa en lugar de arroz blanco.",
+   "Grasas buenas de la palta y el oliva."
+  ],
+  "foto": "bowl-de-pollo-y-quinoa.jpg"
+ },
+ {
+  "plato": "Ensalada César",
+  "otros_nombres": [
+   "ensalada cesar"
+  ],
+  "titulo": "Ensalada César liviana",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 platos",
+  "minutos": 25,
+  "ingredientes": [
+   {
+    "nombre": "pechuga de pollo",
+    "cantidad": 600,
+    "unidad": "g",
+    "gramos": 600
+   },
+   {
+    "nombre": "lechuga",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 600
+   },
+   {
+    "nombre": "pan integral",
+    "cantidad": 120,
+    "unidad": "g",
+    "gramos": 120,
+    "comprar": 400
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 40,
+    "unidad": "g",
+    "gramos": 40,
+    "comprar": 120
+   },
+   {
+    "nombre": "yogur natural",
+    "cantidad": 200,
+    "unidad": "g",
+    "gramos": 200
+   },
+   {
+    "nombre": "limón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "mostaza",
+    "cantidad": 10,
+    "unidad": "g",
+    "gramos": 10,
+    "comprar": 250
+   },
+   {
+    "nombre": "ajo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 5
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Cociná el pollo a la plancha y cortalo en tiras.",
+   "Tostá el pan integral en cubos en el horno.",
+   "Mezclá el yogur con limón, mostaza, ajo rallado y queso para el aderezo.",
+   "Armá la ensalada con la lechuga, el pollo, los crutones y el aderezo."
+  ],
+  "mas_sano": [
+   "Aderezo de yogur en lugar de mayonesa.",
+   "Crutones de pan integral al horno."
+  ],
+  "foto": "ensalada-cesar.jpg"
+ },
+ {
+  "plato": "Ensalada de quinoa",
+  "otros_nombres": [],
+  "titulo": "Ensalada de quinoa",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 platos",
+  "minutos": 25,
+  "ingredientes": [
+   {
+    "nombre": "quinoa",
+    "cantidad": 250,
+    "unidad": "g",
+    "gramos": 250
+   },
+   {
+    "nombre": "tomate",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "pepino",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "choclo en lata",
+    "cantidad": 300,
+    "unidad": "g",
+    "gramos": 300
+   },
+   {
+    "nombre": "palta",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "limón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "perejil",
+    "cantidad": 10,
+    "unidad": "g",
+    "gramos": 10
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Lavá la quinoa y cocinala unos 15 minutos. Dejala enfriar.",
+   "Cortá el tomate, el pepino, el morrón y la palta en cubos.",
+   "Mezclá todo con el choclo y el perejil picado.",
+   "Condimentá con limón, aceite de oliva y sal."
+  ],
+  "mas_sano": [
+   "Quinoa como base, con proteína y fibra.",
+   "Muchas verduras crudas."
+  ],
+  "foto": "ensalada-de-quinoa.jpg"
+ },
+ {
+  "plato": "Budín de zapallitos",
+  "otros_nombres": [
+   "budin de zapallitos"
+  ],
+  "titulo": "Budín de zapallitos",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 budín",
+  "minutos": 50,
+  "ingredientes": [
+   {
+    "nombre": "zapallito",
+    "cantidad": 5,
+    "unidad": "unidad",
+    "gramos": 900
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 4,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 50,
+    "unidad": "g",
+    "gramos": 50,
+    "comprar": 120
+   },
+   {
+    "nombre": "leche descremada",
+    "cantidad": 100,
+    "unidad": "ml",
+    "gramos": 100,
+    "comprar": 1000
+   },
+   {
+    "nombre": "avena",
+    "cantidad": 40,
+    "unidad": "g",
+    "gramos": 40,
+    "comprar": 400
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Rallá los zapallitos y rehogalos con la cebolla picada hasta que se evapore el agua.",
+   "Mezclá con los huevos, la leche, el queso y la avena. Salpimentá.",
+   "Volcá en un molde aceitado.",
+   "Horneá a 180 °C unos 35 minutos, hasta que esté firme."
+  ],
+  "mas_sano": [
+   "Avena en lugar de harina.",
+   "Leche descremada en vez de crema."
+  ],
+  "foto": "budin-de-zapallitos.jpg"
+ },
+ {
+  "plato": "Pastel de papas",
+  "otros_nombres": [
+   "pastel de papa"
+  ],
+  "titulo": "Pastel de papas",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 fuente de pastel de papas",
+  "minutos": 60,
+  "ingredientes": [
+   {
+    "nombre": "carne picada",
+    "cantidad": 500,
+    "unidad": "g",
+    "gramos": 500
+   },
+   {
+    "nombre": "papa",
+    "cantidad": 5,
+    "unidad": "unidad",
+    "gramos": 1000
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 50
+   },
+   {
+    "nombre": "leche descremada",
+    "cantidad": 150,
+    "unidad": "ml",
+    "gramos": 150,
+    "comprar": 1000
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 30,
+    "unidad": "g",
+    "gramos": 30,
+    "comprar": 120
+   },
+   {
+    "nombre": "pimentón",
+    "cantidad": 3,
+    "unidad": "g",
+    "gramos": 3,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Hervé las papas y hacé un puré con la leche y sal.",
+   "Rehogá la cebolla y el morrón picados, sumá la carne y cociná. Condimentá con pimentón y sal.",
+   "Poné la carne en una fuente y cubrí con el puré.",
+   "Pintá con huevo, espolvoreá queso rallado y gratiná a 200 °C unos 20 minutos."
+  ],
+  "mas_sano": [
+   "Carne picada especial.",
+   "Puré con leche descremada, sin manteca."
+  ]
+ },
+ {
+  "plato": "Tortilla de papas",
+  "otros_nombres": [
+   "tortilla",
+   "tortilla española"
+  ],
+  "titulo": "Tortilla de papas al horno",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 tortilla grande",
+  "minutos": 45,
+  "ingredientes": [
+   {
+    "nombre": "papa",
+    "cantidad": 5,
+    "unidad": "unidad",
+    "gramos": 1000
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 6,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Cortá las papas en cubos chicos y la cebolla en pluma.",
+   "Cocinalas en el horno o al vapor hasta que estén tiernas (sin freír).",
+   "Mezclá con los huevos batidos y salpimentá.",
+   "Cociná en una sartén antiadherente con unas gotas de aceite, dándola vuelta con un plato."
+  ],
+  "mas_sano": [
+   "Papas al horno o al vapor en lugar de fritas."
+  ]
+ },
+ {
+  "plato": "Albóndigas con puré",
+  "otros_nombres": [
+   "albondigas con pure",
+   "albóndigas"
+  ],
+  "titulo": "Albóndigas con salsa y puré",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 platos",
+  "minutos": 50,
+  "ingredientes": [
+   {
+    "nombre": "carne picada",
+    "cantidad": 600,
+    "unidad": "g",
+    "gramos": 600
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 50
+   },
+   {
+    "nombre": "pan rallado",
+    "cantidad": 50,
+    "unidad": "g",
+    "gramos": 50,
+    "comprar": 500
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "tomate triturado",
+    "cantidad": 520,
+    "unidad": "g",
+    "gramos": 520
+   },
+   {
+    "nombre": "papa",
+    "cantidad": 5,
+    "unidad": "unidad",
+    "gramos": 1000
+   },
+   {
+    "nombre": "leche descremada",
+    "cantidad": 150,
+    "unidad": "ml",
+    "gramos": 150,
+    "comprar": 1000
+   },
+   {
+    "nombre": "orégano",
+    "cantidad": 2,
+    "unidad": "g",
+    "gramos": 2,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Mezclá la carne con el huevo, el pan rallado, sal y orégano y formá albóndigas.",
+   "Dorálas en el horno 10 minutos.",
+   "Rehogá la cebolla picada, sumá el tomate y las albóndigas y cociná 20 minutos a fuego bajo.",
+   "Hacé un puré con las papas hervidas y la leche."
+  ],
+  "mas_sano": [
+   "Albóndigas al horno, no fritas.",
+   "Puré sin manteca."
+  ]
+ },
+ {
+  "plato": "Hamburguesas caseras",
+  "otros_nombres": [
+   "hamburguesas",
+   "hamburguesa casera"
+  ],
+  "titulo": "Hamburguesas caseras",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 hamburguesas",
+  "minutos": 30,
+  "ingredientes": [
+   {
+    "nombre": "carne picada",
+    "cantidad": 600,
+    "unidad": "g",
+    "gramos": 600
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 50
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "pan de hamburguesa",
+    "cantidad": 4,
+    "unidad": "unidad",
+    "gramos": 280
+   },
+   {
+    "nombre": "lechuga",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "tomate",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Mezclá la carne con la cebolla rallada, el huevo, sal y pimienta.",
+   "Formá cuatro medallones.",
+   "Cocinalos a la plancha o al horno.",
+   "Armá las hamburguesas con lechuga y tomate."
+  ],
+  "mas_sano": [
+   "Carne picada especial en lugar de hamburguesas congeladas.",
+   "Con verdura fresca."
+  ]
+ },
+ {
+  "plato": "Arroz con pollo",
+  "otros_nombres": [],
+  "titulo": "Arroz con pollo",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "1 olla de arroz con pollo",
+  "minutos": 45,
+  "ingredientes": [
+   {
+    "nombre": "muslo de pollo",
+    "cantidad": 700,
+    "unidad": "g",
+    "gramos": 700
+   },
+   {
+    "nombre": "arroz",
+    "cantidad": 320,
+    "unidad": "g",
+    "gramos": 320,
+    "comprar": 500
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "arvejas",
+    "cantidad": 300,
+    "unidad": "g",
+    "gramos": 300
+   },
+   {
+    "nombre": "zanahoria",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "caldo de verduras",
+    "cantidad": 800,
+    "unidad": "ml",
+    "gramos": 800
+   },
+   {
+    "nombre": "pimentón",
+    "cantidad": 3,
+    "unidad": "g",
+    "gramos": 3,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Sacale la piel al pollo, cortalo en trozos y dorálo.",
+   "Sumá la cebolla, el morrón y la zanahoria picados y rehogá.",
+   "Agregá el arroz, el pimentón y el caldo caliente.",
+   "Cociná tapado a fuego bajo unos 18 minutos. Sumá las arvejas al final."
+  ],
+  "mas_sano": [
+   "Pollo sin piel.",
+   "Más verdura y arvejas."
+  ]
+ },
+ {
+  "plato": "Fideos con tuco",
+  "otros_nombres": [
+   "fideos con salsa",
+   "fideos con bolognesa",
+   "spaghetti con tuco"
+  ],
+  "titulo": "Fideos con tuco",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 platos",
+  "minutos": 40,
+  "ingredientes": [
+   {
+    "nombre": "fideos",
+    "cantidad": 400,
+    "unidad": "g",
+    "gramos": 400,
+    "comprar": 500
+   },
+   {
+    "nombre": "carne picada",
+    "cantidad": 300,
+    "unidad": "g",
+    "gramos": 300
+   },
+   {
+    "nombre": "tomate triturado",
+    "cantidad": 970,
+    "unidad": "g",
+    "gramos": 970
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 150
+   },
+   {
+    "nombre": "zanahoria",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 100
+   },
+   {
+    "nombre": "morrón",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 200
+   },
+   {
+    "nombre": "orégano",
+    "cantidad": 2,
+    "unidad": "g",
+    "gramos": 2,
+    "comprar": 25
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 30,
+    "unidad": "g",
+    "gramos": 30,
+    "comprar": 120
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Rehogá la cebolla, el morrón y la zanahoria rallada.",
+   "Sumá la carne y cociná hasta que cambie de color.",
+   "Agregá el tomate y el orégano y cociná 20 minutos a fuego bajo.",
+   "Hervé los fideos y serví con el tuco y un poco de queso."
+  ],
+  "mas_sano": [
+   "Salsa con verduras escondidas.",
+   "Poca carne y bien magra."
+  ]
+ },
+ {
+  "plato": "Revuelto de zapallitos",
+  "otros_nombres": [
+   "revuelto gramajo liviano"
+  ],
+  "titulo": "Revuelto de zapallitos",
+  "personas": 4,
+  "porciones": 4,
+  "rinde": "4 platos",
+  "minutos": 20,
+  "ingredientes": [
+   {
+    "nombre": "zapallito",
+    "cantidad": 6,
+    "unidad": "unidad",
+    "gramos": 1080
+   },
+   {
+    "nombre": "cebolla",
+    "cantidad": 2,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "huevo",
+    "cantidad": 6,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "queso rallado",
+    "cantidad": 30,
+    "unidad": "g",
+    "gramos": 30,
+    "comprar": 120
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   },
+   {
+    "nombre": "sal",
+    "cantidad": 5,
+    "unidad": "g",
+    "gramos": 5,
+    "comprar": 500
+   },
+   {
+    "nombre": "pimienta",
+    "cantidad": 1,
+    "unidad": "g",
+    "gramos": 1,
+    "comprar": 25
+   }
+  ],
+  "pasos": [
+   "Cortá los zapallitos en cubos y la cebolla en pluma.",
+   "Rehogalos con un poco de aceite hasta que estén tiernos.",
+   "Sumá los huevos batidos y revolvé hasta que cuajen.",
+   "Salpimentá y serví con queso rallado."
+  ],
+  "mas_sano": [
+   "Verdura como base y huevo como proteína."
+  ]
+ },
+ {
+  "plato": "Pizza casera",
+  "otros_nombres": [
+   "pizza",
+   "pizza de muzzarella",
+   "pizza de mozzarella"
+  ],
+  "titulo": "Pizza de muzzarella casera",
+  "personas": 2,
+  "porciones": 2,
+  "rinde": "1 pizza",
+  "minutos": 25,
+  "ingredientes": [
+   {
+    "nombre": "prepizza",
+    "cantidad": 1,
+    "unidad": "unidad",
+    "gramos": 300
+   },
+   {
+    "nombre": "tomate triturado",
+    "cantidad": 200,
+    "unidad": "g",
+    "gramos": 200,
+    "comprar": 520
+   },
+   {
+    "nombre": "mozzarella",
+    "cantidad": 200,
+    "unidad": "g",
+    "gramos": 200
+   },
+   {
+    "nombre": "orégano",
+    "cantidad": 2,
+    "unidad": "g",
+    "gramos": 2,
+    "comprar": 25
+   },
+   {
+    "nombre": "aceite de oliva",
+    "cantidad": 20,
+    "unidad": "ml",
+    "gramos": 18,
+    "comprar": 500
+   }
+  ],
+  "pasos": [
+   "Calentá el horno al máximo.",
+   "Untá la prepizza con el tomate condimentado con orégano.",
+   "Horneá 8 minutos, sumá la muzzarella y volvé al horno hasta que se derrita."
+  ],
+  "mas_sano": [
+   "Muzzarella justa, sin doble queso.",
+   "Salsa de tomate casera."
+  ]
+ }
+]

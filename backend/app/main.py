@@ -13,7 +13,7 @@ from openai import OpenAI, OpenAIError
 from app.config import get_settings
 from app.db import connect, get_conn
 from app.llm.base import Embedder, LLMProvider
-from app.llm.openai_provider import LLMError, OpenAIEmbedder, OpenAIProvider
+from app.llm.openai_provider import BudgetExceeded, LLMError, OpenAIEmbedder, OpenAIProvider
 from app.nutrition.service import compute_nutrition
 from app.promos.api import router as promos_router
 from app.schemas import (
@@ -53,6 +53,7 @@ def get_llm() -> LLMProvider:
         api_key=_require_key(),
         model=get_settings().openai_model,
         reasoning_effort=get_settings().openai_reasoning_effort or None,
+        budget=True,
     )
 
 
@@ -62,6 +63,7 @@ def get_recipe_llm() -> LLMProvider:
         api_key=_require_key(),
         model=settings.openai_model,
         reasoning_effort=settings.openai_recipe_reasoning_effort or None,
+        budget=True,
     )
 
 
@@ -77,7 +79,15 @@ def get_optional_conn() -> Iterator[psycopg.Connection | None]:
 
 
 def get_embedder() -> Embedder:
-    return OpenAIEmbedder(api_key=_require_key(), model=get_settings().openai_embedding_model)
+    return OpenAIEmbedder(
+        api_key=_require_key(), model=get_settings().openai_embedding_model, budget=True
+    )
+
+
+def _llm_http_error(exc: LLMError) -> HTTPException:
+    # El tope diario no es una falla del modelo: 429 para que la app muestre el aviso tal cual.
+    status = 429 if isinstance(exc, BudgetExceeded) else 502
+    return HTTPException(status_code=status, detail=str(exc))
 
 
 @app.get("/health")
@@ -94,7 +104,7 @@ def create_recipe(
     try:
         return generate_recipe(llm, request, conn)
     except LLMError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise _llm_http_error(exc) from exc
 
 
 @app.post("/recipes/stream", dependencies=[Depends(rate_limit("recipes"))])
@@ -121,14 +131,23 @@ def get_dish_image(
     dish: Annotated[str, Query(min_length=2, max_length=DISH_MAX)],
     conn: Annotated[psycopg.Connection, Depends(get_conn)],
 ) -> Response:
-    """Foto del plato en JPEG. La primera vez se genera (~6 s); después sale de la base."""
+    """Foto del plato en JPEG. La primera vez se genera (~6 s); después sale de la base.
 
+    Con las fotos con IA apagadas o el tope del día alcanzado, un plato nuevo da 404 y la
+    app lo muestra sin foto.
+    """
+    settings = get_settings()
+    # Sin clave igual salen las fotos del catálogo y las ya guardadas.
+    use_ai = settings.ai_dish_images and settings.openai_api_key
+    client = OpenAI(api_key=settings.openai_api_key) if use_ai else None
     try:
-        image = dish_image(
-            conn, OpenAI(api_key=_require_key()), get_settings().openai_image_model, dish
-        )
+        image = dish_image(conn, client, settings.openai_image_model, dish)
+    except BudgetExceeded:
+        image = None
     except OpenAIError as exc:
         raise HTTPException(status_code=502, detail="No pudimos generar la foto") from exc
+    if image is None:
+        raise HTTPException(status_code=404, detail="Todavía no hay foto de este plato")
     return Response(
         image, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"}
     )
@@ -140,17 +159,18 @@ def get_product_image(
     conn: Annotated[psycopg.Connection, Depends(get_conn)],
     ean: Annotated[str | None, Query(max_length=14)] = None,
 ) -> Response:
-    """Foto del producto: la del envase (Open Food Facts) si existe, si no la del ingrediente."""
+    """Foto del producto: la del envase (Open Food Facts) si existe, si no la del ingrediente.
+
+    No usa IA: si no hay ninguna de las dos, 404 y la app deja el recuadro vacío.
+    """
     image = None
     if ean:
         with httpx.Client(timeout=4.0, follow_redirects=True) as http:
             image = product_photo(conn, http, ean)
     if image is None:
-        client = OpenAI(api_key=_require_key())
-        try:
-            image = ingredient_image(conn, client, get_settings().openai_image_model, ingredient)
-        except OpenAIError as exc:
-            raise HTTPException(status_code=502, detail="No pudimos generar la foto") from exc
+        image = ingredient_image(conn, ingredient)
+    if image is None:
+        raise HTTPException(status_code=404, detail="No hay foto de este producto")
     return Response(
         image, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"}
     )
@@ -180,7 +200,7 @@ def create_shopping_list(
     except NoPriceData as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except LLMError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise _llm_http_error(exc) from exc
 
 
 @app.post("/shopping-list/stream", dependencies=[Depends(rate_limit("shopping"))])
@@ -231,4 +251,4 @@ def create_nutrition(
     try:
         return compute_nutrition(conn, llm, embedder, request.recipe)
     except LLMError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise _llm_http_error(exc) from exc

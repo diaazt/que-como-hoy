@@ -139,11 +139,11 @@ def test_rate_candidates_in_parallel_batches():
         )
         for n in names
     ]
-    # "c" no tiene candidatos; igual va en su grupo y vuelve vacío.
+    # "c" no tiene candidatos: no se manda (no gasta tokens) y vuelve vacío.
     candidates = [[cand(f"{n}1"), cand(f"{n}2")] if n != "c" else [] for n in names]
     llm = EchoLLM()
     result = rate_candidates(llm, ings, candidates, batch_size=2)
-    assert sorted(llm.batches) == [["a", "b"], ["c", "d"], ["e"]]
+    assert sorted(llm.batches) == [["a", "b"], ["d", "e"]]
     assert [[r.candidate.product_id for r in opts] for opts in result] == [
         ["a1", "a2"],
         ["b1", "b2"],

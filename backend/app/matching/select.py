@@ -7,6 +7,10 @@ cambiar de modo al instante.
 
 Se manda una consulta por cada grupo de hasta BATCH_SIZE ingredientes, en paralelo.
 Los ids que el modelo invente se descartan.
+
+Los ingredientes del catálogo (app/catalog) se juzgan con sus reglas, sin modelo. Para el
+resto, con `memory` (app/matching/memory.py), lo que el modelo ya juzgó no se vuelve a
+mandar: solo van los productos nuevos, y si no hay ninguno no hay consulta.
 """
 
 from __future__ import annotations
@@ -18,7 +22,10 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from app import catalog
 from app.llm.base import LLMProvider
+from app.llm.errors import BudgetExceeded
+from app.matching.memory import MatchMemory, Verdict, ingredient_key
 from app.matching.quantity import Purchase, plan_purchase
 from app.matching.retrieve import Candidate
 from app.schemas import Ingredient
@@ -112,22 +119,61 @@ def rate_candidates(
     ingredients: list[Ingredient],
     candidates: list[list[Candidate]],
     batch_size: int = BATCH_SIZE,
+    memory: MatchMemory | None = None,
 ) -> list[list[RatedCandidate]]:
     """Por ingrediente, los candidatos que sirven con su puntaje de salud y su costo."""
     rated: list[list[RatedCandidate]] = [[] for _ in ingredients]
-    batches = [
-        list(range(start, min(start + batch_size, len(ingredients))))
-        for start in range(0, len(ingredients), batch_size)
-    ]
-    batches = [b for b in batches if any(candidates[i] for i in b)]
-    if not batches:
-        return rated
+    keys = [ingredient_key(i.name) for i in ingredients]
+    known: dict[tuple[str, str], Verdict] = {}
+    if memory is not None:
+        known = memory.lookup(
+            {
+                (keys[i], c.product_id)
+                for i, cands in enumerate(candidates)
+                if catalog.ingredient(ingredients[i].name) is None
+                for c in cands
+            }
+        )
+    # Lo ya juzgado sale de la memoria; al modelo van solo los candidatos nuevos.
+    remembered: list[list[RatedOption]] = [[] for _ in ingredients]
+    to_ask: list[list[Candidate]] = [[] for _ in ingredients]
+    for i, cands in enumerate(candidates):
+        rules = catalog.ingredient(ingredients[i].name)
+        if rules is not None:
+            for c in cands:
+                score = rules.judge(c.description, c.brand)
+                if score is not None:
+                    remembered[i].append(
+                        RatedOption(
+                            product_id=c.product_id,
+                            health_score=score,
+                            sold_by_weight=c.sold_by_weight,
+                        )
+                    )
+            continue
+        for c in cands:
+            verdict = known.get((keys[i], c.product_id))
+            if verdict is None:
+                to_ask[i].append(c)
+            elif verdict.ok:
+                remembered[i].append(
+                    RatedOption(
+                        product_id=c.product_id,
+                        health_score=verdict.health_score,
+                        sold_by_weight=verdict.sold_by_weight,
+                    )
+                )
 
-    def ask(batch: list[int]) -> Ratings:
-        user = _format([ingredients[i] for i in batch], [candidates[i] for i in batch])
+    asked = [i for i in range(len(ingredients)) if to_ask[i]]
+    batches = [asked[start : start + batch_size] for start in range(0, len(asked), batch_size)]
+
+    def ask(batch: list[int]) -> Ratings | None:
+        user = _format([ingredients[i] for i in batch], [to_ask[i] for i in batch])
         for attempt in range(2):
             try:
                 return llm.generate_structured(system=SYSTEM_PROMPT, user=user, schema=Ratings)
+            except BudgetExceeded:
+                raise
             except Exception:  # noqa: BLE001 - cualquier falla del proveedor
                 # A veces el proveedor rechaza una consulta normal o se corta: se reintenta
                 # una vez y, si vuelve a fallar, esos ingredientes quedan como "no
@@ -135,19 +181,39 @@ def rate_candidates(
                 log.warning("Falló la evaluación de %s (intento %d)", batch, attempt + 1)
                 if len(batches) == 1 and attempt == 1:
                     raise
-        return Ratings(ratings=[])
+        return None
 
     if len(batches) == 1:
         results = [ask(batches[0])]
-    else:
+    elif batches:
         with ThreadPoolExecutor(max_workers=len(batches)) as pool:
             results = list(pool.map(ask, batches))
+    else:
+        results = []
+
+    new_verdicts: dict[tuple[str, str], Verdict] = {}
     for batch, result in zip(batches, results, strict=True):
+        if result is None:  # falló: no se guarda nada, se vuelve a preguntar la próxima
+            continue
+        answered: dict[int, list[RatedOption]] = {i: [] for i in batch}
         for rating in result.ratings:
-            if not 0 <= rating.ingredient_index < len(batch):
-                continue
-            idx = batch[rating.ingredient_index]
-            _add_options(rated[idx], ingredients[idx], candidates[idx], rating.options)
+            if 0 <= rating.ingredient_index < len(batch):
+                answered[batch[rating.ingredient_index]].extend(rating.options)
+        for idx, options in answered.items():
+            remembered[idx].extend(options)
+            accepted = {o.product_id: o for o in options}
+            for c in to_ask[idx]:
+                o = accepted.get(c.product_id)
+                new_verdicts[(keys[idx], c.product_id)] = (
+                    Verdict(True, o.health_score, o.sold_by_weight)
+                    if o is not None
+                    else Verdict(False, 0, False)
+                )
+    if memory is not None:
+        memory.save(new_verdicts)
+
+    for idx, options in enumerate(remembered):
+        _add_options(rated[idx], ingredients[idx], candidates[idx], options)
     return rated
 
 
