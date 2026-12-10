@@ -31,8 +31,11 @@ ketchup no). También tiene que ser la misma presentación: si el ingrediente es
 (verdura, fruta, carne) no aceptes deshidratado, en polvo, en sopa o rebozado; si dice
 "triturado", "en lata" o "congelado", aceptá solo esa presentación. Los nombres de góndola
 argentinos cuentan como equivalentes (tapa para pascualina = tapas para tarta,
-suprema = pechuga deshuesada). Si ninguno sirve, devolvé la lista vacía. Usá solo ids de
-la lista.
+suprema = pechuga deshuesada). Las variantes del mismo producto también sirven: si la
+receta dice "magro", "light", "descremado", "integral" o una marca, aceptá igual la
+versión común o de otra marca, y que la diferencia se vea en el health_score. Es mucho
+peor dejar a alguien sin queso cremoso que darle uno que no es light. Si ninguno sirve,
+devolvé la lista vacía. Usá solo ids de la lista.
 
 A cada candidato que sirve ponele health_score de 1 a 5:
 5 = alimento sin procesar o mínimamente procesado (verdura fresca, carne magra, legumbre seca);

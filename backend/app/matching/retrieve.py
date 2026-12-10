@@ -70,7 +70,7 @@ def find_candidates(
         """
         SELECT p.product_id FROM prices pr JOIN products p USING (product_id)
         WHERE pr.store_id = %s AND pr.price_date = %s
-          AND word_similarity(%s, p.search_text) > 0.3
+          AND %s <%% p.search_text  -- word_similarity > 0.3, usa el índice (ver db.connect)
         ORDER BY word_similarity(%s, p.search_text) DESC, length(p.search_text)
         LIMIT %s
         """,

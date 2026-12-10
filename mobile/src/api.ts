@@ -1,3 +1,5 @@
+import { fetch as streamingFetch } from 'expo/fetch';
+
 export type Unit = 'g' | 'ml' | 'unidad';
 
 export interface Ingredient {
@@ -21,7 +23,7 @@ export interface Recipe {
   healthy_changes: string[];
 }
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000';
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000';
 
 export async function fetchRecipe(dish: string, servings: number): Promise<Recipe> {
   const resp = await fetch(`${API_URL}/recipes`, {
@@ -34,6 +36,66 @@ export async function fetchRecipe(dish: string, servings: number): Promise<Recip
     throw new Error(body?.detail ?? `Error ${resp.status}`);
   }
   return resp.json();
+}
+
+/** Foto del plato (la genera el servidor la primera vez, ~6 s). */
+export const dishImageUrl = (dish: string) =>
+  `${API_URL}/dish-image?dish=${encodeURIComponent(dish.trim())}`;
+
+/** Receta a medio escribir: lo que ya llegó del servidor. */
+export type RecipeDraft = Partial<Recipe> & { title?: string };
+
+/** Completa lo que falte de un borrador para mandarlo al servidor. */
+export const asRecipe = (d: RecipeDraft): Recipe => ({
+  title: d.title ?? '',
+  servings: d.servings ?? 1,
+  prep_minutes: d.prep_minutes ?? 0,
+  ingredients: d.ingredients ?? [],
+  steps: d.steps ?? [],
+  healthy_changes: d.healthy_changes ?? [],
+});
+
+export type RecipeEvent =
+  | { type: 'partial' | 'ingredients'; recipe: RecipeDraft }
+  | { type: 'done'; recipe: Recipe }
+  | { type: 'error'; detail: string };
+
+/**
+ * Pide la receta y la va recibiendo mientras el modelo la escribe (NDJSON).
+ * El título aparece en ~1 s; con el evento "ingredients" ya se pueden buscar precios.
+ */
+export async function streamRecipe(
+  dish: string,
+  servings: number,
+  onEvent: (e: Exclude<RecipeEvent, { type: 'error' }>) => void,
+): Promise<void> {
+  const resp = await streamingFetch(`${API_URL}/recipes/stream`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+    body: JSON.stringify({ dish, servings }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => null);
+    throw new Error(body?.detail ?? `Error ${resp.status}`);
+  }
+  if (!resp.body) throw new Error('El servidor no devolvió la receta');
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (value) buffer += decoder.decode(value, { stream: true });
+    let nl: number;
+    while ((nl = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, nl).trim();
+      buffer = buffer.slice(nl + 1);
+      if (!line) continue;
+      const event = JSON.parse(line) as RecipeEvent;
+      if (event.type === 'error') throw new Error(event.detail);
+      onEvent(event);
+    }
+    if (done) break;
+  }
 }
 
 export interface StoreInfo {

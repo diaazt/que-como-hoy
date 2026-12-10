@@ -2,22 +2,20 @@ import {
   InstrumentSerif_400Regular,
   InstrumentSerif_400Regular_Italic,
 } from '@expo-google-fonts/instrument-serif';
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-} from '@expo-google-fonts/inter';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 
 import {
+  asRecipe,
   fetchNutrition,
-  fetchRecipe,
   fetchShoppingLists,
+  streamRecipe,
   type NutritionResponse,
   type Recipe,
+  type RecipeDraft,
   type ShoppingResponse,
 } from './src/api';
 import { getCoords } from './src/location';
@@ -40,7 +38,11 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('search');
   const [dish, setDish] = useState('');
   const [servings, setServings] = useState(1);
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [recipe, setRecipe] = useState<RecipeDraft | null>(null);
+  const [recipeDone, setRecipeDone] = useState(false);
+  // El plato tal cual se pidió (la foto se busca con esto apenas se toca buscar).
+  const [query, setQuery] = useState('');
+  const searchRequest = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [shopping, setShopping] = useState<ShoppingResponse | null>(null);
@@ -88,32 +90,64 @@ export default function App() {
     }
   }
 
+  /** Arranca precios y macros apenas están los ingredientes, sin esperar los pasos. */
+  function startSideLoads(r: Recipe) {
+    const owned = new Set(r.ingredients.filter((i) => i.pantry_staple).map((i) => i.name));
+    setHave(owned);
+    void loadShopping(r, owned);
+    // Los macros son un extra: si fallan, la receta y la compra igual se muestran.
+    setNutritionLoading(true);
+    fetchNutrition(r)
+      .then(setNutrition)
+      .catch(() => setNutrition(null))
+      .finally(() => setNutritionLoading(false));
+  }
+
   async function search(override?: string) {
     const query = (override ?? dish).trim();
     if (query.length < 2) return;
     if (override) setDish(override);
+    const id = ++searchRequest.current;
     setLoading(true);
     setError(null);
     setShopping(null);
     setNutrition(null);
+    setHave(new Set());
+    setQuery(query);
+    setRecipe({ title: query, servings });
+    setRecipeDone(false);
+    // La pantalla de la receta aparece ya y se va llenando mientras llega.
+    setScreen('recipe');
+    let started = false;
     try {
-      const r = await fetchRecipe(query, servings);
-      const owned = new Set(r.ingredients.filter((i) => i.pantry_staple).map((i) => i.name));
-      setRecipe(r);
-      setHave(owned);
-      setScreen('recipe');
-      // La compra se busca en segundo plano mientras el usuario lee la receta.
-      void loadShopping(r, owned);
-      // Los macros son un extra: si fallan, la receta y la compra igual se muestran.
-      setNutritionLoading(true);
-      fetchNutrition(r)
-        .then(setNutrition)
-        .catch(() => setNutrition(null))
-        .finally(() => setNutritionLoading(false));
+      await streamRecipe(query, servings, (event) => {
+        if (id !== searchRequest.current) return;
+        if (event.type === 'done') {
+          setRecipe(event.recipe);
+          setRecipeDone(true);
+          if (!started) startSideLoads(event.recipe);
+          started = true;
+          return;
+        }
+        setRecipe(event.recipe);
+        if (event.type === 'ingredients' && !started && event.recipe.ingredients) {
+          started = true;
+          startSideLoads({
+            title: event.recipe.title ?? query,
+            servings: event.recipe.servings ?? servings,
+            prep_minutes: event.recipe.prep_minutes ?? 0,
+            ingredients: event.recipe.ingredients,
+            steps: [],
+            healthy_changes: [],
+          });
+        }
+      });
     } catch (e) {
+      if (id !== searchRequest.current) return;
       setError(e instanceof Error ? e.message : 'Algo salió mal');
+      setScreen('search');
     } finally {
-      setLoading(false);
+      if (id === searchRequest.current) setLoading(false);
     }
   }
 
@@ -127,11 +161,12 @@ export default function App() {
   }
 
   function goShopping() {
-    if (!recipe) return;
+    if (!recipe?.ingredients) return;
+    const full = asRecipe(recipe);
     // Si destildó algo que no se buscó (ej. "no tengo aceite"), hay que buscar de nuevo.
     // Lo que tildó como "ya tengo" se filtra en la app, sin esperar.
-    const missing = recipe.ingredients.some((i) => !have.has(i.name) && !shoppingFor.has(i.name));
-    if (missing) void loadShopping(recipe, have);
+    const missing = full.ingredients.some((i) => !have.has(i.name) && !shoppingFor.has(i.name));
+    if (missing) void loadShopping(full, have);
     setScreen('shopping');
   }
 
@@ -152,7 +187,10 @@ export default function App() {
         />
       ) : screen === 'recipe' ? (
         <RecipeScreen
+          key={query}
+          dish={query}
           recipe={recipe}
+          done={recipeDone}
           nutrition={nutrition}
           nutritionLoading={nutritionLoading}
           have={have}
@@ -162,13 +200,13 @@ export default function App() {
         />
       ) : (
         <ShoppingScreen
-          recipe={recipe}
+          recipe={asRecipe(recipe)}
           have={have}
           shopping={shopping}
           loading={shoppingLoading}
           error={shoppingError}
           onBack={() => setScreen('recipe')}
-          onRetry={() => void loadShopping(recipe, have)}
+          onRetry={() => void loadShopping(asRecipe(recipe), have)}
         />
       )}
     </View>

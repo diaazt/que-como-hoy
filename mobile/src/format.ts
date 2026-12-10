@@ -1,6 +1,7 @@
 import type { Ingredient } from './api';
 
 const FRACTIONS: [number, string][] = [
+  [0.125, '⅛'],
   [0.25, '¼'],
   [0.33, '⅓'],
   [0.5, '½'],

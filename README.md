@@ -95,11 +95,31 @@ TEST_DATABASE_URL=postgresql://qch:qch@localhost:5432/quecomohoy pytest   # + ca
 
 ## Velocidad
 
-- La receta se genera sin razonamiento (`OPENAI_RECIPE_REASONING_EFFORT=none`): baja de
-  unos 8 s a unos 5 s con la misma calidad. El matching sigue en `low`.
-- Las recetas se guardan en la tabla `recipe_cache` por plato y porciones: pedir de nuevo
-  el mismo plato es instantáneo. `CACHE_VERSION` en `app/services/recipes.py` las invalida.
-- Mientras se lee la receta, la app ya busca precios y macros en paralelo.
+Medido con datos reales (SEPA del 2026-12-09, "tarta de pollo", 6 cadenas):
+
+| paso                 | antes   | ahora |
+|----------------------|--------:|------:|
+| primer texto de la receta | 8 s | ~1 s (streaming) |
+| receta completa      |    8 s  | ~5 s  |
+| lista de compras     |   31 s  | ~6 s  |
+| macros               |       – | ~3 s  |
+| repetir un plato     |    8 s  | al instante (caché) |
+
+- La receta llega en streaming (`POST /recipes/stream`, NDJSON): el título aparece en
+  ~1 s y, apenas se cierra la lista de ingredientes, la app ya pide precios y macros.
+- Sin razonamiento (`none`) en receta y matching: en los evals dio la misma precisión que
+  `low` y cada consulta baja de ~7 s a ~4 s.
+- Cada cadena trabaja en paralelo con su propia conexión (búsqueda, LLM y otra sucursal).
+- La búsqueda por trigramas usa el índice GIN (operador `<%`): de 350 ms a 30 ms por
+  ingrediente. `hnsw.ef_search = 200` para que la búsqueda semántica no vuelva vacía al
+  filtrar por sucursal.
+- Recetas y fotos se guardan en `recipe_cache` y `dish_images`.
+
+## Fotos de los platos
+
+`GET /dish-image?dish=...` devuelve una foto generada con `gpt-image-2.6-flare` (~6 s la
+primera vez, después sale de la base). La app la pide apenas se busca un plato, en
+paralelo con la receta. Las 4 ideas de la pantalla de inicio vienen dentro de la app.
 
 ## Macros
 

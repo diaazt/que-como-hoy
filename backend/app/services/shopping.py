@@ -8,6 +8,7 @@ el LLM marca los que sirven y qué tan sanos son -> se elige según la preferenc
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 import psycopg
@@ -145,7 +146,14 @@ def build_shopping_lists(
     embedder: Embedder | None,
     request: ShoppingRequest,
     web_prices: bool = False,
+    connect: Callable[[], psycopg.Connection] | None = None,
 ) -> ShoppingResponse:
+    """Arma las listas de todas las cadenas.
+
+    Con `connect`, cada cadena trabaja en paralelo con su propia conexión: busca
+    candidatos, los evalúa con el LLM y, si le falta algo, prueba en otra sucursal, sin
+    esperar a las demás cadenas. Sin `connect` (tests) hace lo mismo en serie.
+    """
     price_date = conn.execute("SELECT max(price_date) FROM prices").fetchone()[0]
     if price_date is None:
         raise NoPriceData("Todavía no hay precios cargados (correr python -m app.ingest)")
@@ -155,11 +163,18 @@ def build_shopping_lists(
     ingredients = [i for i in request.recipe.ingredients if not i.pantry_staple]
     queries = [expand_query(i.search_query or i.name) for i in ingredients]
     embeddings = embedder.embed(queries) if embedder and queries else [None] * len(queries)
+    all_idx = list(range(len(ingredients)))
 
-    def candidates_at(store: StoreInfo, indices: list[int]):
-        return [
+    # Lo que la sucursal no tiene se busca primero en otra sucursal de la misma cadena y,
+    # si está activado, en el precio online de la cadena.
+    sources = [lambda c, st: fallback_store(c, st, request.lat, request.lon, price_date)]
+    if web_prices:
+        sources.append(lambda c, st: web_store(c, st, price_date))
+
+    def rate_at(c, store: StoreInfo, indices: list[int]):
+        candidates = [
             find_candidates(
-                conn,
+                c,
                 query=queries[i],
                 query_embedding=embeddings[i],
                 store_id=store.store_id,
@@ -167,41 +182,37 @@ def build_shopping_lists(
             )
             for i in indices
         ]
+        return rate_candidates(llm, [ingredients[i] for i in indices], candidates)
 
-    def rate_all(jobs):
-        """jobs: lista de (índices de ingredientes, candidatos). Una consulta por job."""
-        with ThreadPoolExecutor(max_workers=max(1, len(jobs))) as pool:
-            return list(
-                pool.map(lambda j: rate_candidates(llm, [ingredients[i] for i in j[0]], j[1]), jobs)
-            )
+    def one_chain(store: StoreInfo):
+        own = connect() if connect else None
+        c = own or conn
+        try:
+            rated = rate_at(c, store, all_idx)
+            backups: list[tuple[StoreInfo, dict[int, list]]] = []
+            found: set[int] = set()
+            for source in sources:
+                missing = [i for i in all_idx if not rated[i] and i not in found]
+                if not missing:
+                    break
+                backup = source(c, store)
+                if backup is None:
+                    continue
+                options = dict(zip(missing, rate_at(c, backup, missing), strict=True))
+                backups.append((backup, options))
+                found |= {i for i, o in options.items() if o}
+            return rated, backups
+        finally:
+            if own is not None:
+                own.close()
 
-    # La búsqueda usa la conexión (no es thread-safe), así que va en serie; las consultas
-    # al LLM, una por cadena, van en paralelo.
-    all_idx = list(range(len(ingredients)))
-    rated = rate_all([(all_idx, candidates_at(store, all_idx)) for store in stores])
-
-    # Lo que la sucursal no tiene se busca primero en otra sucursal de la misma cadena y,
-    # si está activado, en el precio online de la cadena.
-    sources = [lambda st: fallback_store(conn, st, request.lat, request.lon, price_date)]
-    if web_prices:
-        sources.append(lambda st: web_store(conn, st, price_date))
-    backups: dict[int, list[tuple[StoreInfo, dict[int, list]]]] = {}
-    for source in sources:
-        jobs, owners = [], []
-        for s_idx, store in enumerate(stores):
-            found = {i for _, opts in backups.get(s_idx, []) for i, o in opts.items() if o}
-            missing = [i for i in all_idx if not rated[s_idx][i] and i not in found]
-            if not missing:
-                continue
-            backup = source(store)
-            if backup is None:
-                continue
-            jobs.append((missing, candidates_at(backup, missing)))
-            owners.append((s_idx, backup, missing))
-        for (s_idx, backup, missing), result in zip(
-            owners, rate_all(jobs) if jobs else [], strict=True
-        ):
-            backups.setdefault(s_idx, []).append((backup, dict(zip(missing, result, strict=True))))
+    if connect:
+        with ThreadPoolExecutor(max_workers=max(1, len(stores))) as pool:
+            results = list(pool.map(one_chain, stores))
+    else:
+        results = [one_chain(store) for store in stores]
+    rated = [r for r, _ in results]
+    backups = {s_idx: b for s_idx, (_, b) in enumerate(results) if b}
 
     modes = {
         mode.value: _lists_for_mode(mode, stores, ingredients, rated, backups) for mode in Mode

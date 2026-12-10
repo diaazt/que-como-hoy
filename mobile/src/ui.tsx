@@ -41,11 +41,7 @@ export function PrimaryButton({
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
-        styles.primary,
-        (pressed || disabled) && { opacity: 0.75 },
-        style,
-      ]}
+      style={({ pressed }) => [styles.primary, (pressed || disabled) && { opacity: 0.75 }, style]}
     >
       <Text style={styles.primaryText}>{label}</Text>
     </Pressable>
@@ -81,11 +77,7 @@ export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone
 /** Puntaje de salud de 1 a 5 como cinco puntos verdes. */
 export function HealthDots({ score }: { score: number }) {
   return (
-    <View
-      style={styles.dots}
-      accessible
-      accessibilityLabel={`Salud ${score} de 5`}
-    >
+    <View style={styles.dots} accessible accessibilityLabel={`Salud ${score} de 5`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <View
           key={i}

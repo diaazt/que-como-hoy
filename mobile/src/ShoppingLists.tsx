@@ -225,7 +225,12 @@ const styles = StyleSheet.create({
   segText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.muted },
   segTextActive: { color: colors.ink },
   best: { backgroundColor: colors.card, borderRadius: 22, padding: 18, gap: 8 },
-  row: { backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14 },
+  row: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   tag: {
     fontFamily: fonts.semibold,

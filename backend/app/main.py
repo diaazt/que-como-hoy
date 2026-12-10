@@ -1,8 +1,11 @@
+import json
 from collections.abc import Iterator
 from typing import Annotated
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi.responses import StreamingResponse
+from openai import OpenAI, OpenAIError
 
 from app.config import get_settings
 from app.db import connect, get_conn
@@ -17,7 +20,8 @@ from app.schemas import (
     ShoppingRequest,
     ShoppingResponse,
 )
-from app.services.recipes import generate_recipe
+from app.services.images import dish_image
+from app.services.recipes import generate_recipe, stream_recipe
 from app.services.shopping import NoPriceData, build_shopping_lists
 
 app = FastAPI(title="¿Qué como hoy?", version="0.2.0")
@@ -79,6 +83,43 @@ def create_recipe(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
+@app.post("/recipes/stream")
+def create_recipe_stream(
+    request: RecipeRequest,
+    llm: Annotated[OpenAIProvider, Depends(get_recipe_llm)],
+    conn: Annotated[psycopg.Connection | None, Depends(get_optional_conn)],
+) -> StreamingResponse:
+    """La receta en NDJSON a medida que se escribe (ver stream_recipe)."""
+
+    def lines():
+        try:
+            for event in stream_recipe(llm, request, conn):
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+        except Exception as exc:  # el stream ya empezó: el error va como evento
+            detail = str(exc) if isinstance(exc, LLMError) else "No pudimos generar la receta"
+            yield json.dumps({"type": "error", "detail": detail}, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
+
+
+@app.get("/dish-image")
+def get_dish_image(
+    dish: Annotated[str, Query(min_length=2, max_length=200)],
+    conn: Annotated[psycopg.Connection, Depends(get_conn)],
+) -> Response:
+    """Foto del plato en JPEG. La primera vez se genera (~6 s); después sale de la base."""
+
+    try:
+        image = dish_image(
+            conn, OpenAI(api_key=_require_key()), get_settings().openai_image_model, dish
+        )
+    except OpenAIError as exc:
+        raise HTTPException(status_code=502, detail="No pudimos generar la foto") from exc
+    return Response(
+        image, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"}
+    )
+
+
 @app.post("/shopping-list", response_model=ShoppingResponse)
 def create_shopping_list(
     request: ShoppingRequest,
@@ -88,7 +129,12 @@ def create_shopping_list(
 ) -> ShoppingResponse:
     try:
         return build_shopping_lists(
-            conn, llm, embedder, request, web_prices=get_settings().enable_web_prices
+            conn,
+            llm,
+            embedder,
+            request,
+            web_prices=get_settings().enable_web_prices,
+            connect=connect,
         )
     except NoPriceData as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

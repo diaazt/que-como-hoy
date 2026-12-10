@@ -1,13 +1,25 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
-import type { NutritionResponse, Recipe } from '../api';
+import { dishImageUrl, type NutritionResponse, type RecipeDraft } from '../api';
+import { DISH_PHOTOS } from '../dishes';
 import { buyAmount, portions, useAmount } from '../format';
 import { MacrosCard } from '../MacrosCard';
 import { colors, fonts } from '../theme';
 import { Chip, PrimaryButton, RoundButton } from '../ui';
 
 export function RecipeScreen({
+  dish,
   recipe,
+  done,
   nutrition,
   nutritionLoading,
   have,
@@ -15,7 +27,11 @@ export function RecipeScreen({
   onBack,
   onShop,
 }: {
-  recipe: Recipe;
+  /** Lo que pidió el usuario: con eso se busca la foto, antes de que llegue la receta. */
+  dish: string;
+  recipe: RecipeDraft;
+  /** false mientras la receta se sigue escribiendo. */
+  done: boolean;
   nutrition: NutritionResponse | null;
   nutritionLoading: boolean;
   /** Ingredientes que el usuario ya tiene en casa: no van a la lista de compras. */
@@ -24,12 +40,30 @@ export function RecipeScreen({
   onBack: () => void;
   onShop: () => void;
 }) {
-  const toBuy = recipe.ingredients.filter((i) => !have.has(i.name)).length;
+  const [photoLoaded, setPhotoLoaded] = useState(false);
+  const photo = DISH_PHOTOS[dish] ?? { uri: dishImageUrl(dish) };
+  const ingredients = recipe.ingredients ?? [];
+  const steps = recipe.steps ?? [];
+  const changes = recipe.healthy_changes ?? [];
+  // La lista de ingredientes está cerrada cuando el modelo empezó con los pasos.
+  const ingredientsReady = done || recipe.steps !== undefined;
+  const toBuy = ingredients.filter((i) => !have.has(i.name)).length;
   const kcal = nutrition ? Math.round(nutrition.per_serving.kcal) : null;
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
         <View style={styles.hero}>
+          <Image
+            source={photo}
+            style={[StyleSheet.absoluteFill, { opacity: photoLoaded ? 1 : 0 }]}
+            onLoad={() => setPhotoLoaded(true)}
+            accessibilityIgnoresInvertColors
+          />
+          {!photoLoaded && (
+            <View style={styles.photoWait}>
+              <ActivityIndicator color={colors.orangeText} />
+            </View>
+          )}
           <View style={styles.heroTop}>
             <RoundButton label="Volver" glyph="‹" onPress={onBack} />
           </View>
@@ -45,13 +79,25 @@ export function RecipeScreen({
         <View style={styles.body}>
           <View style={{ gap: 10 }}>
             <Text style={styles.title} accessibilityRole="header">
-              {recipe.title}, <Text style={styles.titleSoft}>{portions(recipe.servings)}</Text>
+              {recipe.title}, <Text style={styles.titleSoft}>{portions(recipe.servings ?? 1)}</Text>
             </Text>
             <View style={styles.chips}>
-              <Chip>{recipe.prep_minutes} min</Chip>
-              <Chip>{recipe.ingredients.length} ingredientes</Chip>
+              {recipe.prep_minutes != null && <Chip>{recipe.prep_minutes} min</Chip>}
+              {ingredientsReady && <Chip>{ingredients.length} ingredientes</Chip>}
               <Chip tone="green">Versión más sana</Chip>
             </View>
+            {!done && (
+              <View style={styles.writing}>
+                <ActivityIndicator size="small" color={colors.orangeText} />
+                <Text style={styles.hint}>
+                  {ingredients.length === 0
+                    ? 'Pensando la receta…'
+                    : ingredientsReady
+                      ? 'Escribiendo el paso a paso…'
+                      : 'Eligiendo ingredientes…'}
+                </Text>
+              </View>
+            )}
           </View>
 
           {nutrition ? (
@@ -60,12 +106,12 @@ export function RecipeScreen({
             nutritionLoading && <ActivityIndicator color={colors.orangeText} />
           )}
 
-          {recipe.healthy_changes.length > 0 && (
+          {changes.length > 0 && (
             <View style={{ gap: 8 }}>
               <Text style={styles.h2} accessibilityRole="header">
                 Por qué es más sana
               </Text>
-              {recipe.healthy_changes.map((c) => (
+              {changes.map((c) => (
                 <View key={c} style={styles.bulletRow}>
                   <Text style={styles.check}>✓</Text>
                   <Text style={styles.bulletText}>{c}</Text>
@@ -74,71 +120,81 @@ export function RecipeScreen({
             </View>
           )}
 
-          <View>
-            <Text style={styles.h2} accessibilityRole="header">
-              Lo que vas a usar
-            </Text>
-            {recipe.ingredients.map((i) => (
-              <View key={i.name} style={styles.ingRow}>
-                <Text style={styles.ingName}>{i.name}</Text>
-                <Text style={styles.ingQty}>{useAmount(i)}</Text>
-              </View>
-            ))}
-          </View>
+          {ingredients.length > 0 && (
+            <View>
+              <Text style={styles.h2} accessibilityRole="header">
+                Lo que vas a usar
+              </Text>
+              {ingredients.map((i) => (
+                <View key={i.name} style={styles.ingRow}>
+                  <Text style={styles.ingName}>{i.name}</Text>
+                  <Text style={styles.ingQty}>{useAmount(i)}</Text>
+                </View>
+              ))}
+            </View>
+          )}
 
-          <View>
-            <Text style={styles.h2} accessibilityRole="header">
-              Lo que tenés que comprar
-            </Text>
-            <Text style={styles.hint}>Tocá lo que ya tenés en casa y no lo sumamos a la lista.</Text>
-            {recipe.ingredients.map((i) => {
-              const owned = have.has(i.name);
-              return (
-                <Pressable
-                  key={i.name}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: owned }}
-                  accessibilityLabel={`${i.name}, ya lo tengo`}
-                  onPress={() => onToggleHave(i.name)}
-                  style={styles.ingRow}
-                >
-                  <View style={[styles.box, owned && styles.boxOn]}>
-                    {owned && <Text style={styles.boxCheck}>✓</Text>}
-                  </View>
-                  <Text style={[styles.ingName, owned && styles.owned]}>{i.name}</Text>
-                  {owned ? (
-                    <Chip>ya tengo</Chip>
-                  ) : (
-                    <Text style={styles.buyQty}>{buyAmount(i)}</Text>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
+          {ingredientsReady && (
+            <View>
+              <Text style={styles.h2} accessibilityRole="header">
+                Lo que tenés que comprar
+              </Text>
+              <Text style={styles.hint}>
+                Tocá lo que ya tenés en casa y no lo sumamos a la lista.
+              </Text>
+              {ingredients.map((i) => {
+                const owned = have.has(i.name);
+                return (
+                  <Pressable
+                    key={i.name}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: owned }}
+                    accessibilityLabel={`${i.name}, ya lo tengo`}
+                    onPress={() => onToggleHave(i.name)}
+                    style={styles.ingRow}
+                  >
+                    <View style={[styles.box, owned && styles.boxOn]}>
+                      {owned && <Text style={styles.boxCheck}>✓</Text>}
+                    </View>
+                    <Text style={[styles.ingName, owned && styles.owned]}>{i.name}</Text>
+                    {owned ? (
+                      <Chip>ya tengo</Chip>
+                    ) : (
+                      <Text style={styles.buyQty}>{buyAmount(i)}</Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
 
-          <View style={{ gap: 10 }}>
-            <Text style={styles.h2} accessibilityRole="header">
-              Paso a paso
-            </Text>
-            {recipe.steps.map((s, idx) => (
-              <View key={idx} style={styles.stepRow}>
-                <Text style={styles.stepNum}>{idx + 1}</Text>
-                <Text style={styles.bulletText}>{s}</Text>
-              </View>
-            ))}
-          </View>
+          {steps.length > 0 && (
+            <View style={{ gap: 10 }}>
+              <Text style={styles.h2} accessibilityRole="header">
+                Paso a paso
+              </Text>
+              {steps.map((s, idx) => (
+                <View key={idx} style={styles.stepRow}>
+                  <Text style={styles.stepNum}>{idx + 1}</Text>
+                  <Text style={styles.bulletText}>{s}</Text>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
         <PrimaryButton
           label={
-            toBuy === 0
-              ? 'Ya tenés todo'
-              : `Armar lista de compras (${toBuy} ${toBuy === 1 ? 'producto' : 'productos'})`
+            !ingredientsReady
+              ? 'Armando la lista…'
+              : toBuy === 0
+                ? 'Ya tenés todo'
+                : `Armar lista de compras (${toBuy} ${toBuy === 1 ? 'producto' : 'productos'})`
           }
           onPress={onShop}
-          disabled={toBuy === 0}
+          disabled={!ingredientsReady || toBuy === 0}
         />
       </View>
     </View>
@@ -147,7 +203,21 @@ export function RecipeScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.card },
-  hero: { height: 240, backgroundColor: colors.tile, justifyContent: 'space-between' },
+  hero: {
+    height: 320,
+    backgroundColor: colors.tile,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
+  photoWait: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   heroTop: { paddingTop: 56, paddingHorizontal: 16, flexDirection: 'row' },
   kcalPill: {
     alignSelf: 'flex-end',
@@ -166,7 +236,13 @@ const styles = StyleSheet.create({
   h2: { fontFamily: fonts.serif, fontSize: 24, color: colors.ink, marginBottom: 4 },
   bulletRow: { flexDirection: 'row', gap: 10 },
   check: { fontFamily: fonts.semibold, fontSize: 14, color: '#3F8A4C', lineHeight: 20 },
-  bulletText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: '#3A322C' },
+  bulletText: {
+    flex: 1,
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#3A322C',
+  },
   ingRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -181,6 +257,7 @@ const styles = StyleSheet.create({
   ingQty: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted },
   buyQty: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
   owned: { color: colors.faint, textDecorationLine: 'line-through' },
+  writing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hint: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginBottom: 4 },
   box: {
     width: 22,
