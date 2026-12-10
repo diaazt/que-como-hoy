@@ -133,3 +133,25 @@ def test_off_photo_too_big_is_skipped(monkeypatch):
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as http:
         assert images.fetch_off_photo(http, "7790742034502") is None
+
+
+def test_cors_preflight_allows_web_app_without_key(settings):
+    # El navegador no manda la clave en el preflight: tiene que pasar igual.
+    resp = TestClient(app).options(
+        "/recipes/stream",
+        headers={
+            "Origin": "http://localhost:8081",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-app-key",
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.headers["access-control-allow-origin"] == "http://localhost:8081"
+
+
+def test_cors_rejects_other_origins(settings):
+    resp = TestClient(app).options(
+        "/recipes/stream",
+        headers={"Origin": "https://otro-sitio.com", "Access-Control-Request-Method": "POST"},
+    )
+    assert "access-control-allow-origin" not in resp.headers

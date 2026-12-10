@@ -1,209 +1,380 @@
 # ¿Qué como hoy?
 
-Le decís un plato ("tarta de pollo") y la app te devuelve una versión sana de la receta
-y la lista de compras con productos reales de supermercados argentinos, con precio y
-macros por porción.
+Le decís a la app qué plato tenés ganas de comer ("tarta de pollo", "guiso de lentejas") y
+en unos segundos te da una versión más sana de la receta, los macros por porción y la lista
+de compras armada con productos y precios reales de seis supermercados de Buenos Aires.
 
-> Estado: la app genera la receta con IA, busca cada ingrediente entre los productos reales de
-> la sucursal más cercana de cada cadena, arma la lista con el total y calcula los macros por
-> porción.
+![Inicio, receta y lista de compras](docs/img/hero.jpg)
 
-## Cómo funciona
+> English summary: mobile app (Expo + FastAPI + Postgres/pgvector + OpenAI) that turns a
+> dish name into a healthier recipe and a shopping list priced with real products from six
+> Argentine supermarket chains, using the government's open price dataset (SEPA). The
+> interesting parts are the LLM pipeline (streamed structured output, hybrid retrieval with
+> pgvector + trigrams and an LLM that can only pick ids from the candidate list), the evals
+> that drive every prompt change (recipe quantities went from 6 % to 95 % of recipes passing),
+> and the latency work (shopping list from 31 s to ~3 s for the first store). Runs locally
+> with one `docker compose up`.
 
+## Qué resuelve
+
+Comer sano en casa tiene tres pasos que nadie quiere hacer: buscar una receta que no sea de
+dieta, traducirla a lo que se vende en el súper (nadie compra 120 g de queso ni un cuarto de
+morrón) y comparar precios entre cadenas. La app hace los tres a partir del nombre del plato.
+
+- La receta respeta el plato que pediste y lo hace más sano con la cocción y el relleno, con
+  cantidades de cocina casera argentina: un bife de 300 g por persona, la tarta entera
+  aunque coma uno, verduras sin fracciones.
+- Cada ingrediente se busca entre los productos que vende hoy la sucursal más cercana de
+  Carrefour, Día, Coto, ChangoMás, Vea y Disco, con el precio del día.
+- La lista dice cuánto usás y cuánto comprás, suma el total por súper y te deja ordenar por
+  precio, por salud o por un equilibrio entre las dos.
+- Con los bancos y billeteras que tenés, calcula qué día y en qué súper te conviene comprar.
+
+<p align="center"><img src="docs/img/demo.gif" width="300" alt="La receta llega en streaming y después cada súper aparece apenas termina"></p>
+
+## Probalo en 5 minutos
+
+Necesitás [Docker](https://docs.docker.com/get-docker/) y una clave de la API de OpenAI.
+
+```bash
+git clone https://github.com/diaazt/que-como-hoy.git
+cd que-como-hoy
+cp .env.example .env        # poné tu OPENAI_API_KEY
+docker compose up --build
 ```
-App móvil (Expo)  ──►  Backend (FastAPI)
-                          ├─ LLM (OpenAI, intercambiable): receta en JSON estructurado
-                          ├─ Matching: búsqueda híbrida (pgvector + pg_trgm) + elección con LLM
-                          ├─ Postgres + pgvector: sucursales, productos, precios
-                          └─ Carga diaria de SEPA (Precios Claros, datos abiertos)
+
+Abrí <http://localhost:8081> (se ve mejor con el navegador en modo celular). La API y su
+documentación interactiva quedan en <http://localhost:8000/docs>.
+
+La primera vez tarda unos 5 minutos: carga los datos de ejemplo y calcula los embeddings de
+49 mil textos (menos de USD 0,05). Las siguientes veces arranca en segundos. No hace falta
+Wi-Fi compartida ni celular: la app web corre en tu compu y busca precios alrededor del
+Obelisco, que es donde están las sucursales de los datos de ejemplo.
+
+Qué levanta `docker compose up`:
+
+| servicio | qué es | puerto |
+|---|---|---|
+| `db` | Postgres 17 con pgvector | 5432, solo desde tu compu |
+| `api` | FastAPI. Al arrancar corre `python -m app.seed`, que carga los datos de ejemplo si la base está vacía | 8000, solo desde tu compu |
+| `web` | la app de Expo exportada para web, servida con nginx | 8081 |
+
+### Las claves
+
+`OPENAI_API_KEY` es obligatoria. La usan la receta, la elección de productos, los macros, los
+embeddings y las fotos de los platos. Sin ella la API arranca igual y avisa en el log, pero
+no puede responder nada útil.
+
+`APP_API_KEY` es opcional. Si la ponés, la API rechaza los pedidos que no la traigan en el
+header `X-App-Key`, y la app web se arma con esa clave adentro. Sirve cuando abrís la API a
+tu red: sin ella, cualquiera en tu Wi-Fi podría generar recetas con tus créditos. La clave
+viaja dentro de la app, así que frena a quien escanea la red y no a quien desarma la app;
+el reemplazo real es un login, cuando haya cuentas.
+
+### Desde el celular
+
+1. En `.env` poné `API_BIND=0.0.0.0` y una `APP_API_KEY`, y volvé a correr
+   `docker compose up`.
+2. En `mobile/.env` (copiá `mobile/.env.example`) poné la IP de tu compu en
+   `EXPO_PUBLIC_API_URL` y la misma clave en `EXPO_PUBLIC_APP_KEY`.
+3. `cd mobile && npm install && npx expo start` y escaneá el QR con Expo Go.
+
+Con los datos de ejemplo, si estás lejos del Obelisco vas a ver sucursales lejanas. Para tu
+zona, cargá el SEPA completo (ver [Datos completos](#datos-completos)).
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph app["App (Expo, iOS / Android / web)"]
+        UI[Pantallas: inicio, receta, compras, historial]
+    end
+
+    subgraph api["API (FastAPI)"]
+        R["/recipes/stream"]
+        S["/shopping-list/stream"]
+        N["/nutrition"]
+        I["/dish-image, /product-image"]
+        P["/promos/apply"]
+    end
+
+    subgraph db["Postgres 17 + pgvector + pg_trgm"]
+        T1[(sucursales, productos, precios del día)]
+        T2[(alimentos USDA)]
+        T3[(cachés: recetas, evaluaciones del LLM, fotos)]
+    end
+
+    OAI["OpenAI: gpt-6-luna, text-embedding-3-small, gpt-image-2.6-flare"]
+    OFF[Open Food Facts]
+    SEPA[SEPA: precios diarios, datos abiertos]
+    USDA[USDA FoodData Central]
+    PROMOS[promos curadas por mes, JSON en el repo]
+
+    UI -- NDJSON en streaming --> R & S
+    UI --> N & I & P
+    R --> OAI
+    S --> T1
+    S --> OAI
+    N --> T2
+    N --> OAI
+    I --> OFF
+    I --> OAI
+    P --> PROMOS
+    R & S & I --> T3
+    SEPA -. carga diaria .-> T1
+    USDA -. una vez .-> T2
 ```
 
-### Datos de precios: SEPA
+Un pedido completo, desde que escribís el plato hasta que ves los precios:
 
-El gobierno publica todos los días los precios de unos 70 mil productos en miles de
-sucursales ([dataset](https://datos.produccion.gob.ar/dataset/sepa-precios), licencia
-CC BY 4.0). Usamos esos datos en lugar de scrapear los sitios de los súper.
+```mermaid
+sequenceDiagram
+    participant App
+    participant API
+    participant LLM as OpenAI
+    participant DB as Postgres
 
-Cadenas incluidas (CABA y Provincia de Buenos Aires): Carrefour, Día, Coto, ChangoMás,
-Vea y Disco. Se reconocen por CUIT en `backend/app/ingest/chains.py`.
+    App->>API: POST /recipes/stream {dish, people}
+    API->>LLM: receta con esquema estricto (streaming)
+    LLM-->>API: JSON a medio escribir
+    API-->>App: partial: título (~1 s)
+    API-->>App: ingredients: lista completa
+    par apenas llegan los ingredientes
+        App->>API: POST /shopping-list/stream
+        API->>DB: sucursal más cercana por cadena + candidatos (pgvector y trigramas)
+        API->>LLM: ¿qué candidatos sirven? (de a 3 ingredientes, en paralelo)
+        API-->>App: una línea por súper apenas termina (primero en ~3 s)
+    and
+        App->>API: POST /nutrition
+        API->>DB: alimento del USDA para cada ingrediente
+        API-->>App: macros por porción
+    end
+    API-->>App: done: receta completa con los pasos (~5 s)
+```
 
-Rarezas del formato que maneja el parser (`backend/app/ingest/sepa.py`):
-- Es un zip con un zip por empresa adentro, CSV separados por `|`, con pie de página.
-- `id_producto` es el código de barras; `productos_ean` es solo un flag.
-- Unidades escritas de mil formas (`grm`, `GR`, `kgm`, `lt.`, `EA`, `UD`...).
-- Algunos precios de prueba (0,01) que se descartan.
+El detalle de cada pieza, las tablas y los endpoints está en
+[`docs/arquitectura.md`](docs/arquitectura.md).
 
-## Correrlo local
+## Stack y por qué
 
-Backend:
+| pieza | uso | por qué |
+|---|---|---|
+| Expo (React Native 0.88, TypeScript) | app para iOS, Android y web | un solo código para los dos celulares; se prueba con Expo Go sin pagar la cuenta de Apple |
+| FastAPI + Pydantic | API | los modelos de Pydantic son a la vez la validación de la API y el esquema que se le pasa al LLM |
+| Postgres 17 + pgvector + pg_trgm | precios, embeddings y búsqueda por texto en una sola base | la búsqueda híbrida se resuelve en SQL, sin otro servicio de vectores |
+| OpenAI `gpt-6-luna` | receta, elección de productos, alimento del USDA | salida estructurada con esquema estricto; detrás de una interfaz (`app/llm/base.py`) para poder cambiar de proveedor |
+| `text-embedding-3-small` | embeddings de productos y alimentos | 49 mil textos cuestan centavos |
+| `gpt-image-2.6-flare` | fotos de platos e ingredientes | ~6 s por foto en calidad baja; se genera una vez y queda en la base |
+| SEPA (Precios Claros) | precios diarios de ~65 mil productos en miles de sucursales | datos abiertos del gobierno (CC BY 4.0), en vez de scrapear los sitios de los súper |
+| USDA FoodData Central (SR Legacy) | composición de ~6.800 alimentos | dominio público; las cuentas de macros las hace el código |
+| Open Food Facts | foto del envase por código de barras | base abierta; las fotos de los sitios de los súper no se pueden usar |
+| pytest, ruff, `node --test`, GitHub Actions | 118 tests del backend, 5 de la app, lint y typecheck en cada PR | los tests de base corren contra un Postgres real en CI |
+| Docker Compose | todo con un comando | base, API y app web, con datos de ejemplo |
+
+## Cómo funciona la parte de IA
+
+### Receta en streaming
+
+El modelo escribe la receta en JSON con esquema estricto (título, personas, porciones que
+rinde, ingredientes con cantidad a usar y a comprar, pasos). La API parsea el JSON a medio
+escribir con `jiter` y le manda a la app solo lo que ya está cerrado: el título aparece en
+~1 s y, cuando termina la lista de ingredientes, la app ya pide precios y macros sin esperar
+los pasos. Ver `stream_recipe` en `backend/app/services/recipes.py`.
+
+### Cantidades que se pueden cocinar
+
+La primera versión del prompt pedía "1 porción" y salían cosas como una tortilla de una
+papa o 2 bifes de 150 g. Ahora la receta es para N personas y se apoya en tres cosas:
+
+1. Una tabla de referencia con fuentes (`backend/app/cooking/cocina_ar.json`): pesos de
+   piezas de la Facultad de Medicina de la UBA, el Atlas fotográfico de alimentos
+   argentinos y recetarios. Al prompt entran solo las referencias del plato pedido.
+2. Reglas fijas después del LLM (`app/cooking/reference.py`): papa, zapallito o huevo
+   enteros, platos de molde completos, comprar nunca menos de lo que se usa.
+3. Un eval de 32 platos argentinos para 1 a 4 personas que mide todo lo anterior.
+
+### De ingrediente a producto del súper
+
+Para cada cadena:
+
+1. Elige la sucursal: la más cercana entre las que tienen un catálogo completo (las chicas no
+   suelen informar verdulería ni carnicería).
+2. Busca candidatos con dos búsquedas dentro de lo que vende esa sucursal hoy: una semántica con
+   embeddings en pgvector y otra por trigramas con índice GIN, unidas con Reciprocal Rank
+   Fusion. La búsqueda por texto agrega sinónimos de góndola (tapas para tarta = pascualina,
+   pechuga = suprema).
+3. El LLM recibe los candidatos con un id cada uno, descarta los que no
+   sirven (nuggets no son pechuga, cebolla deshidratada no es cebolla) y a los válidos les
+   pone un puntaje de salud de 1 a 5. Solo puede responder ids de la lista, así que no puede
+   inventar productos ni precios.
+4. El código calcula cuántos paquetes hacen falta, o los kilos si se
+   vende al peso, y el total. El modelo nunca hace cuentas.
+5. Con esos puntajes salen tres listas sin volver a llamar al modelo: más barata,
+   más sana y equilibrada (cada punto de salud vale como pagar un 25 % más). La app cambia
+   entre ellas al instante.
+
+Si a la sucursal le falta algo, se busca en otra de la misma cadena a menos de 10 km.
+
+### Macros
+
+La receta trae el peso de cada ingrediente y su nombre en inglés con el estilo de la tabla
+del USDA. Con eso se hace la misma búsqueda híbrida sobre los alimentos, el LLM elige el
+correcto (crudo si se cocina en la receta) y el código suma calorías, proteínas, carbohidratos,
+grasas y fibra por porción.
+
+### Fotos
+
+La foto del plato se genera la primera vez que alguien lo busca (~6 s) y después sale de la
+base. Para los productos, primero se prueba la foto del envase en Open Food Facts por código
+de barras; si no hay (verdura suelta, carne al peso), una foto del ingrediente con el mismo
+estilo. Las de 55 ingredientes comunes vienen hechas en `backend/app/assets/ingredients`.
+
+### Promos bancarias
+
+No hay una API pública de promos, así que se curan una vez por mes en
+`backend/app/promos/data/<cadena>-<AAAA-MM>.json`, cada una con su link oficial. Un comando
+(`python -m app.promos.extract`) arma el borrador a partir del texto o las imágenes de la
+página del súper y una persona lo revisa antes de usarlo. El cálculo respeta topes, compra
+mínima y rubros excluidos.
+
+## Resultados
+
+Los cambios de prompt, de búsqueda y de modelo se midieron con evals sobre datos reales.
+El detalle de cada corrida está en [`docs/evals.md`](docs/evals.md).
+
+| qué se mide | antes | ahora |
+|---|---:|---:|
+| recetas con cantidades correctas (64 recetas, 32 platos) | 6 % | 95 % |
+| productos aceptados por el LLM que son correctos (25 ingredientes, 6 cadenas) | 85 a 97 % | 97 a 100 % |
+| primer súper con precios | 31 s | ~3 s |
+| los 6 súper | 31 s | ~4,5 s |
+| primer texto de la receta | 8 s | ~1 s |
+| repetir un plato ya buscado | 14 s | ~1 s |
+
+Lo que más movió los números:
+
+- Pasar de "porciones" a "personas", con referencias reales y reglas fijas después del
+  modelo (cantidades: 6 % a 95 %).
+- Una regla de "misma presentación" en el prompt de matching y sinónimos de góndola en la
+  búsqueda (cebolla fresca no es deshidratada; "tapas para tarta" se vende como
+  "pascualina").
+- Streaming de la receta y de cada súper, un hilo por cadena, el LLM evaluando de a 3
+  ingredientes en paralelo y forzar el índice GIN de trigramas, que con palabras cortas
+  como "huevo" Postgres ignoraba (350 ms a 30 ms por ingrediente).
+- Razonamiento `none` en receta y matching: en los evals dio la misma precisión que `low`
+  y cada consulta bajó de ~7 s a ~4 s.
+
+## Seguridad
+
+La API gasta créditos de OpenAI, así que no queda abierta por accidente:
+
+- Compose publica la base y la API solo en `127.0.0.1`. Abrirlas a la red es una decisión
+  explícita (`API_BIND`).
+- `APP_API_KEY` opcional, comparada en tiempo constante, y un aviso al arrancar si falta.
+- Límite de pedidos por IP y por grupo de endpoints (20 recetas por minuto, 300 fotos).
+- Topes de tamaño en todo lo que entra: nombre del plato, cantidad de ingredientes y largo
+  de los textos.
+- Las fotos de productos solo se bajan de hosts de Open Food Facts y con un máximo de 5 MB.
+- CORS solo para la app web local. CI con permisos de solo lectura.
+
+## Decisiones
+
+Las más importantes, con lo que se descartó, están en
+[`docs/decisiones.md`](docs/decisiones.md). En corto: precios de datos abiertos en vez de
+scraping; el LLM elige y el código calcula; tres modos de orden sin volver a llamar al
+modelo; evals antes de cambiar un prompt; velocidad como primera prioridad; cantidades por
+persona y no por porción.
+
+### Precios online de Disco y Vea
+
+Las sucursales de Disco y Vea casi no informan frescos a SEPA, así que sus listas suelen
+salir incompletas o más caras. Para uso personal se pueden completar con el precio de sus
+sitios web (`python -m app.ingest.web_catalog`), pero sus términos de uso limitan ese
+contenido a uso personal. Por eso está apagado por defecto (`ENABLE_WEB_PRICES=false`),
+`docker compose` lo deja apagado siempre, esos precios no están en los datos de ejemplo y
+no se publican en ningún lado.
+
+## Límites conocidos
+
+- Los datos de ejemplo son 8 sucursales cerca del Obelisco con los precios del 10 de
+  diciembre de 2026. Para otra zona o para precios de hoy hay que cargar el SEPA completo.
+- Como la sucursal de Disco no informa verdura fresca, para una tarta de pollo el modelo
+  termina aceptando morrón en frasco ($10.600) y supremas congeladas, y el total de Disco
+  sale el triple que el de Día. SEPA además trae algunos precios mal cargados que todavía
+  no se filtran.
+- Las promos se curan a mano y el ahorro es estimado: usa una promo por compra y toma el
+  tope entero.
+- El límite de pedidos vive en memoria: alcanza para un solo proceso de uvicorn.
+- El historial de comidas se guarda en el celular. Pasa a Postgres cuando haya cuentas.
+
+## Próximos pasos
+
+1. Detectar precios fuera de rango en SEPA antes de usarlos.
+2. Sumar la tabla argentina ARGENFOOD y los datos nutricionales de Open Food Facts para
+   productos envasados.
+3. Elegir sucursal a mano y guardar favoritas.
+4. Hacer más rápido el respaldo de Disco y Vea, que hoy necesita una segunda consulta al LLM.
+5. Cuentas de usuario, para reemplazar la clave de la app por un login y guardar el
+   historial en el servidor.
+
+## Datos completos
+
+Para tener todas las sucursales de CABA y provincia de Buenos Aires con los precios de hoy:
 
 ```bash
 docker compose up -d db
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -e '.[dev]'
-cp .env.example .env   # poné tu OPENAI_API_KEY
-python -m app.ingest         # descarga el SEPA del día (~330 MB) y lo carga
-python -m app.ingest.embed   # embeddings de productos nuevos (centavos de dólar)
-python -m app.ingest.nutrition  # tabla nutricional del USDA (~6 MB, una sola vez)
-# Opcional, solo para uso personal: precios online de Disco y Vea (ver abajo)
-# ENABLE_WEB_PRICES=true python -m app.ingest.web_catalog && python -m app.ingest.embed
+cp .env.example .env              # OPENAI_API_KEY y, si querés, APP_API_KEY
+python -m app.ingest              # SEPA del día (~330 MB), unos 4 minutos
+python -m app.ingest.embed        # embeddings de productos nuevos
+python -m app.ingest.nutrition    # tabla del USDA, una sola vez
 uvicorn app.main:app --reload --host 0.0.0.0
 ```
 
-Si la sucursal más cercana no tiene un ingrediente, se busca en otra sucursal de la misma
-cadena a menos de 10 km. Las sucursales de Disco y Vea casi no informan verdulería ni
-carnicería a SEPA; para completarlas se puede usar el precio de sus sitios web, pero sus
-términos de uso limitan ese contenido a uso personal, así que está apagado por defecto
-(`ENABLE_WEB_PRICES=true` en el `.env` lo activa, para la carga y para la API). Solo se
-guardan nombre, EAN y precio, los pedidos van espaciados y esos datos no se publican.
+Si la base ya tiene precios, `python -m app.seed` no carga los de ejemplo, así que podés
+pasar de uno a otro sin borrar nada.
 
-App:
-
-```bash
-cd mobile
-npm install
-cp .env.example .env   # poné la IP de tu compu
-npx expo start         # escaneá el QR con Expo Go (Android o iPhone)
-```
-
-Tests:
+## Desarrollo
 
 ```bash
 cd backend
-pytest                                     # unitarios
-TEST_DATABASE_URL=postgresql://qch:qch@localhost:5432/quecomohoy pytest   # + carga en Postgres
+pytest                                      # unitarios
+TEST_DATABASE_URL=postgresql://qch:qch@localhost:5432/quecomohoy pytest   # + Postgres real
+ruff check . && ruff format --check .
+python -m app.evals.recipes --repeat 2      # eval de cantidades (solo OpenAI)
+python -m app.evals.matching                # eval de productos (necesita precios cargados)
+
+cd ../mobile
+npm test && npm run typecheck
 ```
 
-## Cómo se elige cada producto
-
-1. **Sucursal**: la más cercana de cada cadena a tu ubicación (o al Obelisco si no hay permiso).
-2. **Candidatos**: dos rankings dentro de lo que vende esa sucursal ese día, uno semántico
-   (embeddings + pgvector) y otro por texto (trigramas), fusionados con Reciprocal Rank Fusion.
-3. **Evaluación**: un LLM recibe los ingredientes con sus candidatos, de a 3 por consulta y
-   en paralelo (termina antes que una consulta grande), descarta los que no sirven (nuggets no son pechuga) y a los válidos les pone un
-   puntaje de salud de 1 (ultraprocesado) a 5 (sin procesar). Solo puede usar ids de la lista.
-4. **Cantidad**: la receta trae lo que se usa y lo que hay que comprar (1 morrón entero
-   aunque se use ¼, 500 g de pechuga aunque se usen 120 g). Con lo que hay que comprar se
-   calculan los paquetes según el tamaño, o los kilos si se vende al peso.
-5. **Preferencia**: con esos puntajes el código arma tres listas sin consultar de nuevo al
-   modelo, y la app cambia entre ellas al instante:
-   - *Más barato*: el de menor costo para la cantidad de la receta.
-   - *Más sano*: el de mayor puntaje; si empatan, el más barato.
-   - *Equilibrado*: cada punto de salud vale como pagar un 25 % más
-     (`HEALTH_POINT_VALUE` en `backend/app/matching/select.py`).
-
-## Velocidad
-
-Medido con datos reales (SEPA del 2026-12-09, "tarta de pollo", 6 cadenas):
-
-| paso                 | antes   | ahora |
-|----------------------|--------:|------:|
-| primer texto de la receta | 8 s | ~1 s (streaming) |
-| receta completa      |    8 s  | ~5 s  |
-| lista de compras, primer súper | 31 s | ~3 s (streaming) |
-| lista de compras, los 6 súper  | 31 s | ~4,5 s |
-| macros               |       – | ~3 s  |
-| repetir un plato (receta + precios) | 8 s + 6 s | ~1 s (caché) |
-
-- La receta llega en streaming (`POST /recipes/stream`, NDJSON): el título aparece en
-  ~1 s y, apenas se cierra la lista de ingredientes, la app ya pide precios y macros.
-- Sin razonamiento (`none`) en receta y matching: en los evals dio la misma precisión que
-  `low` y cada consulta baja de ~7 s a ~4 s.
-- Las listas llegan en streaming (`POST /shopping-list/stream`, NDJSON): cada súper se
-  muestra apenas termina, sin esperar al más lento. Si uno falla, siguen los demás.
-- Cada cadena trabaja en paralelo con su propia conexión (búsqueda, LLM y otra sucursal), y
-  dentro de cada cadena el LLM evalúa los ingredientes de a 3, en paralelo (~4 s → ~2,5 s).
-- La búsqueda por trigramas usa el índice GIN (operador `<%`): de 350 ms a 30 ms por
-  ingrediente. Con palabras cortas y comunes (huevo, leche, sal) Postgres elegía recorrer
-  toda la tabla, así que esa consulta fuerza el índice. `hnsw.ef_search = 200` para que la
-  búsqueda semántica no vuelva vacía al filtrar por sucursal.
-- Recetas y fotos se guardan en `recipe_cache` y `dish_images`; las evaluaciones del LLM en
-  `llm_cache` (la clave incluye los precios del día, así que se renuevan solas).
-
-## Fotos de los platos
-
-`GET /dish-image?dish=...` devuelve una foto generada con `gpt-image-2.6-flare` (~6 s la
-primera vez, después sale de la base). La app la pide apenas se busca un plato, en
-paralelo con la receta. Las 4 ideas de la pantalla de inicio vienen dentro de la app.
-
-## Fotos de los productos
-
-`GET /product-image?ingredient=...&ean=...`:
-1. Si hay código de barras, la foto del envase en [Open Food Facts](https://world.openfoodfacts.org)
-   (base abierta). Se pregunta una sola vez por código y se guarda en `product_photos`,
-   también cuando no tienen foto.
-2. Si no hay (verdura suelta, carne al peso), una foto del ingrediente con el mismo estilo
-   que los platos. Las de 55 ingredientes comunes vienen hechas en
-   `backend/app/assets/ingredients`; las demás se generan una vez y se guardan en
-   `ingredient_images`. La cuenta de OpenAI permite ~20 imágenes por minuto: si se pasa,
-   se espera y se reintenta.
-
-## Macros
-
-Salen de la tabla del USDA (FoodData Central, SR Legacy, dominio público), con ~7.800
-alimentos genéricos. La receta trae el peso de cada ingrediente en gramos y su nombre en
-inglés. Con eso se hace la misma búsqueda híbrida sobre la tabla, el LLM elige el alimento
-(crudo si se cocina en la receta) y **el código hace las cuentas**, nunca el modelo.
-
-## Evals
-
-```bash
-cd backend
-python -m app.evals.matching   # necesita precios, embeddings y OPENAI_API_KEY
+```
+backend/
+  app/
+    main.py            endpoints
+    services/          receta, lista de compras, fotos
+    matching/          búsqueda híbrida, evaluación con LLM, cantidades
+    cooking/           tabla de referencia con fuentes y reglas de cantidades
+    nutrition/         macros con la tabla del USDA
+    promos/            promos bancarias: datos curados, cálculo y extractor con LLM
+    llm/               interfaz del proveedor, OpenAI y caché
+    ingest/            carga de SEPA, USDA y embeddings
+    evals/             evals de recetas y de matching
+    seed.py            datos de ejemplo para docker compose
+  sample_data/         precios reales de 8 sucursales y tabla del USDA (1,6 MB)
+mobile/                app de Expo
+evals/                 casos y resultados de los evals
+docs/                  arquitectura, evals y decisiones
 ```
 
-Resultados con datos reales en [`evals/RESULTADOS.md`](evals/RESULTADOS.md): de los productos
-que elige el modelo, entre 97 % y 100 % son correctos.
+## Fuentes de datos y licencias
 
-Usa los casos de `evals/matching_cases.json` y mide por cadena el recall@k de la búsqueda,
-la precisión de los productos aceptados, y para cada modo la precisión, el costo total y la
-salud promedio, para ver cuánto cuesta comer más sano. Así se separan errores de búsqueda de errores
-del modelo.
-
-### Cantidades de las recetas
-
-```bash
-cd backend
-python -m app.evals.recipes --repeat 2   # solo necesita OPENAI_API_KEY
-```
-
-32 platos argentinos para 1 a 4 personas, chequeados contra cantidades reales (bife de
-300 g por persona, tortilla y tarta enteras, verduras sin fracciones). Pasó de 6 % a 95 % de
-recetas sin fallas: ver [`evals/RESULTADOS_RECETAS.md`](evals/RESULTADOS_RECETAS.md). Las
-referencias y sus fuentes están en `backend/app/cooking/cocina_ar.json`.
-
-## Promos bancarias
-
-Muchas cadenas tienen descuentos por banco o billetera según el día (ej. 25 % los martes
-con MODO en Coto). `POST /promos/apply` recibe las listas por cadena y los bancos y
-billeteras del usuario, y devuelve para cada día de la semana el mejor medio de pago en
-cada súper, el súper más barato con promo, y una promo mejor que se pierde por no tener
-cierto banco ("si tuvieras Comafi, el martes ahorrabas $6.300"). `GET /promos/entities`
-lista los bancos y billeteras para que el usuario marque los suyos.
-
-- El cálculo respeta topes, compra mínima, local u online y los rubros que cada promo
-  excluye (muchas no aplican a carnicería, verdulería o huevos). Usa una sola promo por
-  compra y toma el tope entero, así que es un ahorro estimado.
-- Las promos que valen solo en algunos productos (ej. 40 % en galletitas y legumbres) se
-  aplican solo a lo de tu lista que coincide con sus palabras clave.
-- Las cuotas sin interés no bajan el precio: se devuelven aparte, primero las de tus medios
-  de pago, y solo si la compra llega al mínimo.
-- No hay API pública de promos: se curan a mano una vez por mes en
-  `backend/app/promos/data/<cadena>-<AAAA-MM>.json`, cada una con su link oficial.
-- Para curarlas, el LLM arma un borrador a partir del texto o las imágenes de la página
-  oficial y una persona lo revisa antes de publicarlo:
-
-```bash
-cd backend
-python -m app.promos.extract --chain dia \
-  --source-url https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones \
-  --image banner1.jpg --image banner2.jpg      # o --text pagina.txt
-# queda en app/promos/data/drafts/: revisarlo y moverlo a app/promos/data/
-```
-
-## Próximos pasos
-
-1. Sumar la tabla argentina ARGENFOOD y Open Food Facts por código de barras para envasados.
-2. Disco y Vea: buscar otra fuente para frescos (sus sucursales no los informan en SEPA).
-3. Elegir sucursal a mano y guardar favoritas.
+- Precios: [SEPA, Secretaría de Comercio](https://datos.produccion.gob.ar/dataset/sepa-precios),
+  licencia CC BY 4.0.
+- Composición de alimentos: [USDA FoodData Central, SR Legacy](https://fdc.nal.usda.gov/),
+  dominio público.
+- Fotos de envases: [Open Food Facts](https://world.openfoodfacts.org/) (base ODbL, fotos CC BY-SA).
+- Fotos de platos e ingredientes: generadas con `gpt-image-2.6-flare`.
+- Promos: páginas oficiales de cada cadena, con el link en cada promo.

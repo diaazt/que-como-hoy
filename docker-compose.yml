@@ -1,3 +1,7 @@
+# Todo con un comando:  docker compose up --build
+#   App web:  http://localhost:8081
+#   API:      http://localhost:8000/docs
+# Las claves van en un archivo .env al lado de este (copiá .env.example).
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -10,5 +14,47 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qch -d quecomohoy"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://qch:qch@db:5432/quecomohoy
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      APP_API_KEY: ${APP_API_KEY:-}
+      # Precios online de Disco y Vea: solo uso personal, apagados (ver README).
+      ENABLE_WEB_PRICES: "false"
+    ports:
+      # 127.0.0.1 = solo tu compu. Para probar desde el celular: API_BIND=0.0.0.0 en .env
+      # (y poné APP_API_KEY, así nadie más en la Wi-Fi usa tus créditos de OpenAI).
+      - "${API_BIND:-127.0.0.1}:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+      start_period: 10s
+
+  web:
+    build:
+      context: ./mobile
+      dockerfile: Dockerfile.web
+      args:
+        EXPO_PUBLIC_API_URL: http://localhost:8000
+        EXPO_PUBLIC_APP_KEY: ${APP_API_KEY:-}
+        EXPO_PUBLIC_USE_DEVICE_LOCATION: "false"
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8081:80"
+
 volumes:
   pgdata:

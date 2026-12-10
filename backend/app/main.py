@@ -6,6 +6,7 @@ import httpx
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.encoders import jsonable_encoder
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from openai import OpenAI, OpenAIError
 
@@ -30,6 +31,12 @@ from app.services.recipes import generate_recipe, stream_recipe
 from app.services.shopping import NoPriceData, build_shopping_lists, iter_shopping_lists
 
 app = FastAPI(title="¿Qué como hoy?", version="0.2.0", dependencies=[Depends(require_app_key)])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().cors_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-App-Key"],
+)
 app.include_router(promos_router, dependencies=[Depends(rate_limit("promos"))])
 warn_if_open()
 

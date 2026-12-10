@@ -1,0 +1,19 @@
+# Versión web de la app, para probarla en el navegador sin celular ni Wi-Fi.
+# Las variables EXPO_PUBLIC_* quedan fijas en el build (Expo las mete en el bundle).
+FROM node:22-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+ARG EXPO_PUBLIC_API_URL=http://localhost:8000
+ARG EXPO_PUBLIC_APP_KEY=
+ARG EXPO_PUBLIC_USE_DEVICE_LOCATION=false
+ENV EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL \
+    EXPO_PUBLIC_APP_KEY=$EXPO_PUBLIC_APP_KEY \
+    EXPO_PUBLIC_USE_DEVICE_LOCATION=$EXPO_PUBLIC_USE_DEVICE_LOCATION \
+    EXPO_OFFLINE=1 CI=1
+RUN npx expo export -p web --output-dir dist
+
+FROM nginx:1.27-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
