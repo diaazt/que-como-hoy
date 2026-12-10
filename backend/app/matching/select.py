@@ -31,8 +31,11 @@ ketchup no). También tiene que ser la misma presentación: si el ingrediente es
 (verdura, fruta, carne) no aceptes deshidratado, en polvo, en sopa o rebozado; si dice
 "triturado", "en lata" o "congelado", aceptá solo esa presentación. Los nombres de góndola
 argentinos cuentan como equivalentes (tapa para pascualina = tapas para tarta,
-suprema = pechuga deshuesada). Si ninguno sirve, devolvé la lista vacía. Usá solo ids de
-la lista.
+suprema = pechuga deshuesada). Las variantes del mismo producto también sirven: si la
+receta dice "magro", "light", "descremado", "integral" o una marca, aceptá igual la
+versión común o de otra marca, y que la diferencia se vea en el health_score. Es mucho
+peor dejar a alguien sin queso cremoso que darle uno que no es light. Si ninguno sirve,
+devolvé la lista vacía. Usá solo ids de la lista.
 
 A cada candidato que sirve ponele health_score de 1 a 5:
 5 = alimento sin procesar o mínimamente procesado (verdura fresca, carne magra, legumbre seca);
@@ -83,7 +86,7 @@ class RatedCandidate:
 def _format(ingredients: list[Ingredient], candidates: list[list[Candidate]]) -> str:
     lines = []
     for i, (ing, cands) in enumerate(zip(ingredients, candidates, strict=True)):
-        lines.append(f"[{i}] {ing.name}: {ing.quantity:g} {ing.unit.value}")
+        lines.append(f"[{i}] {ing.name}: {max(ing.buy_quantity, ing.quantity):g} {ing.unit.value}")
         for c in cands:
             size = f"{c.size:g} {c.size_unit}" if c.size else "s/d"
             lines.append(
@@ -116,12 +119,14 @@ def rate_candidates(
             if cand is None or cand.product_id in seen:
                 continue
             seen.add(cand.product_id)
+            # Se compra lo que se vende (1 morrón entero), no lo que usa la receta (1/4).
+            buy = max(ing.buy_quantity, ing.quantity)
             purchase = plan_purchase(
-                ing.quantity,
+                buy,
                 ing.unit.value,
                 cand,
                 sold_by_weight=option.sold_by_weight,
-                grams=ing.grams,
+                grams=ing.grams * buy / ing.quantity if ing.quantity > 0 else ing.grams,
             )
             rated[idx].append(RatedCandidate(cand, option.health_score, purchase))
     return rated

@@ -56,6 +56,7 @@ def run(chains: list[str], out_dir: Path | None, fallback: str = "no") -> dict:
             name=c["name"],
             quantity=c["quantity"],
             unit=Unit(c["unit"]),
+            buy_quantity=c["quantity"],
             search_query=c["name"],
             pantry_staple=False,
             grams=c["quantity"] if c["unit"] != "unidad" else c["quantity"] * 100,

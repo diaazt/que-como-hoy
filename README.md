@@ -83,13 +83,55 @@ TEST_DATABASE_URL=postgresql://qch:qch@localhost:5432/quecomohoy pytest   # + ca
 3. **Evaluación**: un LLM recibe todos los ingredientes con sus candidatos en una sola consulta
    por cadena, descarta los que no sirven (nuggets no son pechuga) y a los válidos les pone un
    puntaje de salud de 1 (ultraprocesado) a 5 (sin procesar). Solo puede usar ids de la lista.
-4. **Cantidad**: paquetes necesarios según el tamaño, o kilos si se vende al peso.
+4. **Cantidad**: la receta trae lo que se usa y lo que hay que comprar (1 morrón entero
+   aunque se use ¼, 500 g de pechuga aunque se usen 120 g). Con lo que hay que comprar se
+   calculan los paquetes según el tamaño, o los kilos si se vende al peso.
 5. **Preferencia**: con esos puntajes el código arma tres listas sin consultar de nuevo al
    modelo, y la app cambia entre ellas al instante:
    - *Más barato*: el de menor costo para la cantidad de la receta.
    - *Más sano*: el de mayor puntaje; si empatan, el más barato.
    - *Equilibrado*: cada punto de salud vale como pagar un 25 % más
      (`HEALTH_POINT_VALUE` en `backend/app/matching/select.py`).
+
+## Velocidad
+
+Medido con datos reales (SEPA del 2026-12-09, "tarta de pollo", 6 cadenas):
+
+| paso                 | antes   | ahora |
+|----------------------|--------:|------:|
+| primer texto de la receta | 8 s | ~1 s (streaming) |
+| receta completa      |    8 s  | ~5 s  |
+| lista de compras     |   31 s  | ~6 s  |
+| macros               |       – | ~3 s  |
+| repetir un plato     |    8 s  | al instante (caché) |
+
+- La receta llega en streaming (`POST /recipes/stream`, NDJSON): el título aparece en
+  ~1 s y, apenas se cierra la lista de ingredientes, la app ya pide precios y macros.
+- Sin razonamiento (`none`) en receta y matching: en los evals dio la misma precisión que
+  `low` y cada consulta baja de ~7 s a ~4 s.
+- Cada cadena trabaja en paralelo con su propia conexión (búsqueda, LLM y otra sucursal).
+- La búsqueda por trigramas usa el índice GIN (operador `<%`): de 350 ms a 30 ms por
+  ingrediente. `hnsw.ef_search = 200` para que la búsqueda semántica no vuelva vacía al
+  filtrar por sucursal.
+- Recetas y fotos se guardan en `recipe_cache` y `dish_images`.
+
+## Fotos de los platos
+
+`GET /dish-image?dish=...` devuelve una foto generada con `gpt-image-2.6-flare` (~6 s la
+primera vez, después sale de la base). La app la pide apenas se busca un plato, en
+paralelo con la receta. Las 4 ideas de la pantalla de inicio vienen dentro de la app.
+
+## Fotos de los productos
+
+`GET /product-image?ingredient=...&ean=...`:
+1. Si hay código de barras, la foto del envase en [Open Food Facts](https://world.openfoodfacts.org)
+   (base abierta). Se pregunta una sola vez por código y se guarda en `product_photos`,
+   también cuando no tienen foto.
+2. Si no hay (verdura suelta, carne al peso), una foto del ingrediente con el mismo estilo
+   que los platos. Las de 55 ingredientes comunes vienen hechas en
+   `backend/app/assets/ingredients`; las demás se generan una vez y se guardan en
+   `ingredient_images`. La cuenta de OpenAI permite ~20 imágenes por minuto: si se pasa,
+   se espera y se reintenta.
 
 ## Macros
 

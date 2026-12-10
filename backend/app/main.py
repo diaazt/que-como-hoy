@@ -1,10 +1,15 @@
+import json
+from collections.abc import Iterator
 from typing import Annotated
 
+import httpx
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi.responses import StreamingResponse
+from openai import OpenAI, OpenAIError
 
 from app.config import get_settings
-from app.db import get_conn
+from app.db import connect, get_conn
 from app.llm.base import Embedder, LLMProvider
 from app.llm.openai_provider import LLMError, OpenAIEmbedder, OpenAIProvider
 from app.nutrition.service import compute_nutrition
@@ -16,7 +21,8 @@ from app.schemas import (
     ShoppingRequest,
     ShoppingResponse,
 )
-from app.services.recipes import generate_recipe
+from app.services.images import dish_image, ingredient_image, product_photo
+from app.services.recipes import generate_recipe, stream_recipe
 from app.services.shopping import NoPriceData, build_shopping_lists
 
 app = FastAPI(title="¿Qué como hoy?", version="0.2.0")
@@ -37,6 +43,26 @@ def get_llm() -> LLMProvider:
     )
 
 
+def get_recipe_llm() -> LLMProvider:
+    settings = get_settings()
+    return OpenAIProvider(
+        api_key=_require_key(),
+        model=settings.openai_model,
+        reasoning_effort=settings.openai_recipe_reasoning_effort or None,
+    )
+
+
+def get_optional_conn() -> Iterator[psycopg.Connection | None]:
+    """Conexión para el caché de recetas; si la base no está, la receta se genera igual."""
+    try:
+        conn = connect()
+    except psycopg.Error:
+        yield None
+        return
+    with conn:
+        yield conn
+
+
 def get_embedder() -> Embedder:
     return OpenAIEmbedder(api_key=_require_key(), model=get_settings().openai_embedding_model)
 
@@ -47,11 +73,74 @@ def health() -> dict[str, str]:
 
 
 @app.post("/recipes", response_model=Recipe)
-def create_recipe(request: RecipeRequest, llm: Annotated[LLMProvider, Depends(get_llm)]) -> Recipe:
+def create_recipe(
+    request: RecipeRequest,
+    llm: Annotated[LLMProvider, Depends(get_recipe_llm)],
+    conn: Annotated[psycopg.Connection | None, Depends(get_optional_conn)],
+) -> Recipe:
     try:
-        return generate_recipe(llm, request)
+        return generate_recipe(llm, request, conn)
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/recipes/stream")
+def create_recipe_stream(
+    request: RecipeRequest,
+    llm: Annotated[OpenAIProvider, Depends(get_recipe_llm)],
+    conn: Annotated[psycopg.Connection | None, Depends(get_optional_conn)],
+) -> StreamingResponse:
+    """La receta en NDJSON a medida que se escribe (ver stream_recipe)."""
+
+    def lines():
+        try:
+            for event in stream_recipe(llm, request, conn):
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+        except Exception as exc:  # el stream ya empezó: el error va como evento
+            detail = str(exc) if isinstance(exc, LLMError) else "No pudimos generar la receta"
+            yield json.dumps({"type": "error", "detail": detail}, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
+
+
+@app.get("/dish-image")
+def get_dish_image(
+    dish: Annotated[str, Query(min_length=2, max_length=200)],
+    conn: Annotated[psycopg.Connection, Depends(get_conn)],
+) -> Response:
+    """Foto del plato en JPEG. La primera vez se genera (~6 s); después sale de la base."""
+
+    try:
+        image = dish_image(
+            conn, OpenAI(api_key=_require_key()), get_settings().openai_image_model, dish
+        )
+    except OpenAIError as exc:
+        raise HTTPException(status_code=502, detail="No pudimos generar la foto") from exc
+    return Response(
+        image, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"}
+    )
+
+
+@app.get("/product-image")
+def get_product_image(
+    ingredient: Annotated[str, Query(min_length=2, max_length=200)],
+    conn: Annotated[psycopg.Connection, Depends(get_conn)],
+    ean: Annotated[str | None, Query(max_length=14)] = None,
+) -> Response:
+    """Foto del producto: la del envase (Open Food Facts) si existe, si no la del ingrediente."""
+    image = None
+    if ean:
+        with httpx.Client(timeout=4.0, follow_redirects=True) as http:
+            image = product_photo(conn, http, ean)
+    if image is None:
+        client = OpenAI(api_key=_require_key())
+        try:
+            image = ingredient_image(conn, client, get_settings().openai_image_model, ingredient)
+        except OpenAIError as exc:
+            raise HTTPException(status_code=502, detail="No pudimos generar la foto") from exc
+    return Response(
+        image, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"}
+    )
 
 
 @app.post("/shopping-list", response_model=ShoppingResponse)
@@ -63,7 +152,12 @@ def create_shopping_list(
 ) -> ShoppingResponse:
     try:
         return build_shopping_lists(
-            conn, llm, embedder, request, web_prices=get_settings().enable_web_prices
+            conn,
+            llm,
+            embedder,
+            request,
+            web_prices=get_settings().enable_web_prices,
+            connect=connect,
         )
     except NoPriceData as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

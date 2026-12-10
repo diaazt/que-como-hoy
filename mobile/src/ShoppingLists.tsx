@@ -1,61 +1,174 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { ChainShoppingList, Mode, ShoppingResponse } from './api';
+import type { ChainShoppingList, Mode, ShoppingItem, ShoppingResponse } from './api';
+import { colors, decimal, fonts, money } from './theme';
+import { productImageUrl } from './api';
+import { Chip, HealthDots, Photo } from './ui';
 
-const MODES: { key: Mode; label: string }[] = [
-  { key: 'cheapest', label: 'Más barato' },
-  { key: 'balanced', label: 'Equilibrado' },
-  { key: 'healthiest', label: 'Más sano' },
+const MODES: { key: Mode; label: string; tag: string; hint: string }[] = [
+  { key: 'cheapest', label: 'Más barato', tag: 'el más barato', hint: 'El total más bajo' },
+  {
+    key: 'balanced',
+    label: 'Equilibrado',
+    tag: 'precio y salud',
+    hint: 'Paga un poco más si es bastante más sano',
+  },
+  { key: 'healthiest', label: 'Más sano', tag: 'el más sano', hint: 'Lo menos procesado' },
 ];
-
-const health = (n: number) => `Salud ${n.toLocaleString('es-AR')}/5`;
-
-const money = (n: number) =>
-  `$${n.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 
 function formatQty(q: number, unit: string) {
   return unit === 'kg' ? `${q.toLocaleString('es-AR')} kg` : `${q} u.`;
 }
 
-function ChainCard({ list, best }: { list: ChainShoppingList; best: boolean }) {
-  const [open, setOpen] = useState(best);
+// Igual que backend/app/matching/select.py: cada punto de salud vale como pagar un 25 % más.
+const HEALTH_POINT_VALUE = 0.25;
+
+/** Saca lo que el usuario ya tiene, recalcula totales y vuelve a ordenar las cadenas. */
+function withoutOwned(lists: ChainShoppingList[], have: Set<string>, mode: Mode) {
+  const adjusted = lists.map((l) => {
+    const items = l.items.filter((i) => !have.has(i.ingredient));
+    return {
+      ...l,
+      items,
+      missing: l.missing.filter((m) => !have.has(m)),
+      total: items.reduce((sum, i) => sum + i.cost, 0),
+      avg_health: items.length
+        ? Math.round((items.reduce((sum, i) => sum + i.health_score, 0) / items.length) * 10) / 10
+        : null,
+    };
+  });
+  const cheapest = Math.min(...adjusted.map((l) => l.total).filter((t) => t > 0)) || 1;
+  const rank = (l: ChainShoppingList): number[] => {
+    const health = l.avg_health ?? 0;
+    if (mode === 'cheapest') return [l.missing.length, l.total];
+    if (mode === 'healthiest') return [l.missing.length, -health, l.total];
+    return [l.missing.length, l.total / cheapest - HEALTH_POINT_VALUE * (health - 1), l.total];
+  };
+  return adjusted.sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    for (let k = 0; k < ra.length; k++) if (ra[k] !== rb[k]) return ra[k] - rb[k];
+    return 0;
+  });
+}
+
+const usesOtherStore = (l: ChainShoppingList) =>
+  l.items.some((i) => i.other_store && !i.other_store.online);
+const usesOnline = (l: ChainShoppingList) =>
+  l.store.online || l.items.some((i) => i.other_store?.online);
+
+function HealthPill({ value }: { value: number | null }) {
+  if (value == null) return null;
+  return <Chip tone="green">Salud {decimal(value)}/5</Chip>;
+}
+
+function ItemRow({ item }: { item: ShoppingItem }) {
+  const other = item.other_store;
   return (
-    <View style={[styles.card, best && styles.bestCard]}>
-      <Pressable onPress={() => setOpen(!open)}>
-        <View style={styles.cardHeader}>
-          <Text style={styles.chain}>
-            {list.store.chain_name}
-            {best ? '  ★ recomendado' : ''}
-          </Text>
-          <Text style={styles.total}>{money(list.total)}</Text>
+    <View style={styles.item}>
+      <Photo
+        uri={productImageUrl(item.ingredient, item.product_id)}
+        size={56}
+        label={item.product}
+      />
+      <View style={{ flex: 1, gap: 6 }}>
+        <View style={styles.itemTop}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.product}>{item.product}</Text>
+            <Text style={styles.detail}>
+              {item.brand ? `${item.brand} · ` : ''}
+              {formatQty(item.quantity, item.unit_label)} · para {item.ingredient}
+              {item.exact_quantity ? '' : ' (revisar cantidad)'}
+            </Text>
+          </View>
+          <Text style={styles.cost}>{money(item.cost)}</Text>
         </View>
-        <Text style={styles.store}>
-          {list.store.address}, {list.store.locality} · {list.store.distance_km} km
-          {list.avg_health != null ? ` · ${health(list.avg_health)}` : ''}
-        </Text>
+        <View style={styles.badges}>
+          <HealthDots score={item.health_score} />
+          {other && !other.online && (
+            <Chip tone="orange">
+              Otra sucursal · {other.address}, {decimal(other.distance_km)} km
+            </Chip>
+          )}
+          {other?.online && <Chip tone="online">Precio online</Chip>}
+          {item.promo_text && <Chip tone="promo">{item.promo_text}</Chip>}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** Cómo llegar a la sucursal en Google Maps (abre la app si está instalada). */
+function openMaps(store: ChainShoppingList['store']) {
+  const destination =
+    store.lat != null && store.lon != null
+      ? `${store.lat},${store.lon}`
+      : `${store.chain_name} ${store.address}, ${store.locality}, Argentina`;
+  void Linking.openURL(
+    `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`,
+  );
+}
+
+function ChainCard({
+  list,
+  tag,
+  open,
+  onToggle,
+}: {
+  list: ChainShoppingList;
+  /** "Recomendado" para la primera según el orden elegido. */
+  tag: string | null;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const store = list.store;
+  return (
+    <View style={[styles.card, tag != null && styles.cardBest]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityHint={open ? 'Cierra la lista' : 'Muestra los productos'}
+        onPress={onToggle}
+        style={styles.cardHeader}
+      >
+        <View style={{ flex: 1, gap: 4 }}>
+          {tag != null && <Text style={styles.tag}>{tag}</Text>}
+          <Text style={styles.chain}>{store.chain_name}</Text>
+          <View style={styles.badges}>
+            {list.missing.length > 0 && (
+              <Chip tone="warn">
+                {list.missing.length === 1 ? 'Falta 1' : `Faltan ${list.missing.length}`}
+              </Chip>
+            )}
+            {usesOtherStore(list) && <Chip tone="orange">Otra sucursal</Chip>}
+            {usesOnline(list) && <Chip tone="online">Precio online</Chip>}
+          </View>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          <Text style={styles.total}>{money(list.total)}</Text>
+          <HealthPill value={list.avg_health} />
+        </View>
+        <Text style={[styles.chevron, open && styles.chevronOpen]}>⌄</Text>
       </Pressable>
+      {!store.online && (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Cómo llegar a ${store.chain_name}, ${store.address}`}
+          onPress={() => openMaps(store)}
+          style={styles.mapLink}
+          hitSlop={6}
+        >
+          <Text style={styles.mapText}>
+            {store.address} · {decimal(store.distance_km)} km
+          </Text>
+          <Text style={styles.mapGo}>Cómo llegar ↗</Text>
+        </Pressable>
+      )}
       {open && (
-        <View style={{ marginTop: 8 }}>
+        <View style={{ marginTop: 4 }}>
           {list.items.map((item) => (
-            <View key={item.ingredient} style={styles.item}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.product}>{item.product}</Text>
-                <Text style={styles.detail}>
-                  para {item.ingredient} · {formatQty(item.quantity, item.unit_label)}
-                  {item.exact_quantity ? '' : ' (revisar cantidad)'} · {health(item.health_score)}
-                </Text>
-                {item.promo_text && <Text style={styles.promo}>{item.promo_text}</Text>}
-                {item.other_store && (
-                  <Text style={styles.otherStore}>
-                    {item.other_store.online
-                      ? 'Precio online (no está en tu sucursal)'
-                      : `En otra sucursal: ${item.other_store.name}, ${item.other_store.address} · ${item.other_store.distance_km} km`}
-                  </Text>
-                )}
-              </View>
-              <Text style={styles.cost}>{money(item.cost)}</Text>
-            </View>
+            <ItemRow key={item.ingredient} item={item} />
           ))}
           {list.missing.length > 0 && (
             <Text style={styles.missing}>No encontramos: {list.missing.join(', ')}</Text>
@@ -66,56 +179,169 @@ function ChainCard({ list, best }: { list: ChainShoppingList; best: boolean }) {
   );
 }
 
-export function ShoppingLists({ data }: { data: ShoppingResponse }) {
+export function ShoppingLists({ data, have }: { data: ShoppingResponse; have: Set<string> }) {
   const [mode, setMode] = useState<Mode>('balanced');
+  const [sortOpen, setSortOpen] = useState(false);
+  // De a una abierta; arrancan todas cerradas.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const current = MODES.find((m) => m.key === mode)!;
+  const lists = withoutOwned(data.modes[mode], have, mode);
   return (
-    <View>
-      <View style={styles.modes}>
-        {MODES.map((m) => (
-          <Pressable
-            key={m.key}
-            onPress={() => setMode(m.key)}
-            style={[styles.modeButton, mode === m.key && styles.modeActive]}
-          >
-            <Text style={[styles.modeText, mode === m.key && styles.modeTextActive]}>
-              {m.label}
-            </Text>
-          </Pressable>
-        ))}
+    <View style={{ gap: 12 }}>
+      <View style={styles.toolbar}>
+        <Text style={styles.count}>
+          {lists.length} {lists.length === 1 ? 'súper cerca' : 'súper cerca tuyo'}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: sortOpen }}
+          accessibilityLabel={`Ordenar: ${current.label}`}
+          onPress={() => setSortOpen(!sortOpen)}
+          style={styles.sortBtn}
+        >
+          <Text style={styles.sortText}>
+            Ordenar: <Text style={styles.sortValue}>{current.label}</Text> ⌄
+          </Text>
+        </Pressable>
       </View>
-      <Text style={styles.date}>Precios del {data.price_date} (datos de Precios Claros)</Text>
-      {data.modes[mode].map((list, idx) => (
-        <ChainCard key={`${mode}-${list.store.store_id}`} list={list} best={idx === 0} />
-      ))}
+      {sortOpen && (
+        <View style={styles.sortMenu} accessibilityRole="menu">
+          {MODES.map((m) => {
+            const active = m.key === mode;
+            return (
+              <Pressable
+                key={m.key}
+                accessibilityRole="menuitem"
+                accessibilityState={{ selected: active }}
+                onPress={() => {
+                  setMode(m.key);
+                  setSortOpen(false);
+                }}
+                style={({ pressed }) => [
+                  styles.sortItem,
+                  pressed && { backgroundColor: colors.bg },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.sortItemText, active && styles.sortItemActive]}>
+                    {m.label}
+                  </Text>
+                  <Text style={styles.sortItemHint}>{m.hint}</Text>
+                </View>
+                {active && <Text style={styles.sortCheck}>✓</Text>}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
+      {lists.length === 0 && (
+        <Text style={styles.store}>No encontramos productos en las cadenas cercanas.</Text>
+      )}
+      {lists.map((list, idx) => {
+        const id = list.store.store_id;
+        return (
+          <ChainCard
+            key={id}
+            list={list}
+            tag={idx === 0 ? `Recomendado · ${current.tag}` : null}
+            open={openId === id}
+            onToggle={() => setOpenId(openId === id ? null : id)}
+          />
+        );
+      })}
+
+      <Text style={styles.foot}>
+        Salud de 1 (ultraprocesado) a 5 (sin procesar). Los precios online son solo para uso
+        personal.
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  modes: { flexDirection: 'row', gap: 6, marginBottom: 10 },
-  modeButton: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#2f7d32',
-    borderRadius: 20,
-    paddingVertical: 8,
-    alignItems: 'center',
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  count: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted },
+  sortBtn: {
+    backgroundColor: colors.card,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    minHeight: 40,
+    justifyContent: 'center',
   },
-  modeActive: { backgroundColor: '#2f7d32' },
-  modeText: { color: '#2f7d32', fontWeight: '600' },
-  modeTextActive: { color: '#fff' },
-  date: { color: '#666', marginBottom: 8 },
-  card: { borderWidth: 1, borderColor: '#ddd', borderRadius: 12, padding: 12, marginBottom: 10 },
-  bestCard: { borderColor: '#2f7d32', borderWidth: 2 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between' },
-  chain: { fontSize: 17, fontWeight: '700' },
-  total: { fontSize: 17, fontWeight: '700' },
-  store: { color: '#666', marginTop: 2 },
-  item: { flexDirection: 'row', paddingVertical: 6, gap: 8 },
-  product: { fontSize: 15 },
-  detail: { color: '#666', fontSize: 13 },
-  promo: { color: '#2f7d32', fontSize: 13 },
-  otherStore: { color: '#8a5a00', fontSize: 13 },
-  cost: { fontSize: 15, fontWeight: '600' },
-  missing: { color: '#b00020', marginTop: 6 },
+  sortText: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted },
+  sortValue: { fontFamily: fonts.semibold, color: colors.ink },
+  sortMenu: { backgroundColor: colors.card, borderRadius: 18, padding: 6 },
+  sortItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 48,
+  },
+  sortItemText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
+  sortItemActive: { color: colors.orangeText },
+  sortItemHint: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: 2 },
+  sortCheck: { fontFamily: fonts.bold, fontSize: 16, color: colors.orangeText },
+  card: { backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 8 },
+  cardBest: { borderWidth: 1.5, borderColor: colors.orange },
+  chevron: { fontSize: 20, color: colors.muted, marginLeft: 4, marginTop: -4 },
+  chevronOpen: { transform: [{ rotate: '180deg' }], marginTop: 4 },
+  total: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, color: colors.ink },
+  mapLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  mapText: { flex: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+  mapGo: { fontFamily: fonts.semibold, fontSize: 12, color: colors.orangeText },
+  segment: {
+    flexDirection: 'row',
+    gap: 4,
+    backgroundColor: colors.segment,
+    borderRadius: 14,
+    padding: 4,
+  },
+  segBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segActive: { backgroundColor: colors.orange },
+  segText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.muted },
+  segTextActive: { color: colors.ink },
+  best: { backgroundColor: colors.card, borderRadius: 22, padding: 18, gap: 8 },
+  row: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  tag: {
+    fontFamily: fonts.semibold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: colors.orangeText,
+  },
+  bestChain: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 26, color: colors.ink },
+  bestTotal: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 26, color: colors.ink },
+  chain: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
+  rowTotal: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 22, color: colors.ink },
+  store: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+  item: {
+    flexDirection: 'row',
+    paddingVertical: 11,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    gap: 12,
+  },
+  itemTop: { flexDirection: 'row', gap: 10 },
+  product: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
+  detail: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+  cost: { fontFamily: fonts.semibold, fontSize: 14, color: colors.ink },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  missing: { fontFamily: fonts.regular, fontSize: 12, color: colors.warn, marginTop: 6 },
+  h2: { fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.3, color: colors.ink },
+  foot: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 16, color: colors.muted },
 });
