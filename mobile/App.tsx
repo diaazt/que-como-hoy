@@ -12,8 +12,9 @@ import { BackHandler, View } from 'react-native';
 import {
   asRecipe,
   fetchNutrition,
-  fetchShoppingLists,
+  addChain,
   streamRecipe,
+  streamShoppingLists,
   type NutritionResponse,
   type Recipe,
   type RecipeDraft,
@@ -49,6 +50,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [shopping, setShopping] = useState<ShoppingResponse | null>(null);
   const [shoppingLoading, setShoppingLoading] = useState(false);
+  // Cadenas que todavía no llegaron (las listas se muestran a medida que llegan).
+  const [shoppingPending, setShoppingPending] = useState(0);
   const [shoppingError, setShoppingError] = useState<string | null>(null);
   const [nutrition, setNutrition] = useState<NutritionResponse | null>(null);
   const [nutritionLoading, setNutritionLoading] = useState(false);
@@ -86,15 +89,34 @@ export default function App() {
     };
     setShoppingFor(new Set(r.ingredients.filter((i) => !owned.has(i.name)).map((i) => i.name)));
     const id = ++shoppingRequest.current;
+    const current = () => id === shoppingRequest.current;
+    setShopping(null);
+    setShoppingPending(0);
     try {
-      const result = await fetchShoppingLists(request, await getCoords());
-      if (id === shoppingRequest.current) setShopping(result);
+      await streamShoppingLists(request, await getCoords(), (event) => {
+        if (!current()) return;
+        if (event.type === 'start') {
+          setShopping({
+            price_date: event.price_date,
+            modes: { cheapest: [], balanced: [], healthiest: [] },
+          });
+          setShoppingPending(event.stores.length);
+        } else if (event.type === 'chain') {
+          setShopping((prev) => (prev ? addChain(prev, event.modes) : prev));
+          setShoppingPending((n) => Math.max(0, n - 1));
+        } else if (event.type === 'skipped') {
+          setShoppingPending((n) => Math.max(0, n - 1));
+        }
+      });
     } catch (e) {
-      if (id === shoppingRequest.current) {
+      if (current()) {
         setShoppingError(e instanceof Error ? e.message : 'No pudimos buscar precios');
       }
     } finally {
-      if (id === shoppingRequest.current) setShoppingLoading(false);
+      if (current()) {
+        setShoppingLoading(false);
+        setShoppingPending(0);
+      }
     }
   }
 
@@ -250,6 +272,7 @@ export default function App() {
           have={have}
           shopping={shopping}
           loading={shoppingLoading}
+          pending={shoppingPending}
           error={shoppingError}
           onBack={() => setScreen('recipe')}
           onRetry={() => void loadShopping(asRecipe(recipe), have)}

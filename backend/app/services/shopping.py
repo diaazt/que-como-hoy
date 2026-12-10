@@ -7,15 +7,19 @@ el LLM marca los que sirven y qué tan sanos son -> se elige según la preferenc
 
 from __future__ import annotations
 
+import logging
 import math
-from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+import time
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Any
 
 import psycopg
 
 from app.ingest.chains import CHAINS
 from app.ingest.web_catalog import web_store_id
 from app.llm.base import Embedder, LLMProvider
+from app.llm.cache import CachedLLM
 from app.matching.retrieve import find_candidates
 from app.matching.select import HEALTH_POINT_VALUE, Mode, pick, rate_candidates
 from app.matching.text import expand_query
@@ -26,6 +30,8 @@ from app.schemas import (
     ShoppingResponse,
     StoreInfo,
 )
+
+log = logging.getLogger(__name__)
 
 CHAIN_NAMES = {c.slug: c.display_name for c in CHAINS}
 
@@ -142,29 +148,68 @@ def web_store(conn: psycopg.Connection, primary: StoreInfo, price_date) -> Store
     )
 
 
-def build_shopping_lists(
+# Embeddings de las búsquedas ya hechas (un plato repetido no vuelve a ir a OpenAI).
+_EMBEDDINGS: dict[tuple[str, str], list[float]] = {}
+_EMBEDDINGS_MAX = 5000
+
+
+def _embed_cached(embedder: Embedder, queries: list[str]) -> list[list[float]]:
+    model = getattr(embedder, "model", type(embedder).__name__)
+    known = {q: _EMBEDDINGS.get((model, q)) for q in set(queries)}
+    new = sorted(q for q, v in known.items() if v is None)
+    if new:
+        known.update(zip(new, embedder.embed(new), strict=True))
+        if len(_EMBEDDINGS) > _EMBEDDINGS_MAX:
+            _EMBEDDINGS.clear()
+        _EMBEDDINGS.update({(model, q): known[q] for q in new})
+    return [known[q] for q in queries]
+
+
+def iter_shopping_lists(
     conn: psycopg.Connection,
     llm: LLMProvider,
     embedder: Embedder | None,
     request: ShoppingRequest,
     web_prices: bool = False,
     connect: Callable[[], psycopg.Connection] | None = None,
-) -> ShoppingResponse:
-    """Arma las listas de todas las cadenas.
+    cache: bool = False,
+) -> Iterator[dict[str, Any]]:
+    """Arma las listas de todas las cadenas y las va devolviendo a medida que salen.
+
+    Eventos, en orden:
+    - {"type": "start", "price_date", "stores"}: las sucursales que se van a consultar;
+    - {"type": "chain", "store", "modes": {modo: ChainShoppingList}}: una por cadena, en
+      el orden en que terminan (la app las muestra apenas llegan);
+    - {"type": "skipped", "store"}: una cadena que falló (se sigue con las demás);
+    - {"type": "done", "timings"}: cuánto tardó cada etapa, en segundos.
 
     Con `connect`, cada cadena trabaja en paralelo con su propia conexión: busca
     candidatos, los evalúa con el LLM y, si le falta algo, prueba en otra sucursal, sin
     esperar a las demás cadenas. Sin `connect` (tests) hace lo mismo en serie.
+    Con `cache`, las evaluaciones del LLM se guardan en la base (ver app/llm/cache.py).
     """
+    t0 = time.perf_counter()
+    timings: dict[str, float] = {}
     price_date = conn.execute("SELECT max(price_date) FROM prices").fetchone()[0]
     if price_date is None:
         raise NoPriceData("Todavía no hay precios cargados (correr python -m app.ingest)")
 
     chains = request.chains or [c.slug for c in CHAINS]
-    stores = nearest_stores(conn, chains, request.lat, request.lon, price_date)
     ingredients = [i for i in request.recipe.ingredients if not i.pantry_staple]
     queries = [expand_query(i.search_query or i.name) for i in ingredients]
-    embeddings = embedder.embed(queries) if embedder and queries else [None] * len(queries)
+
+    # Los embeddings (un viaje a OpenAI) se piden mientras se buscan las sucursales.
+    with ThreadPoolExecutor(max_workers=1) as pre:
+        embedding_job = (
+            pre.submit(_embed_cached, embedder, queries)
+            if embedder is not None and queries
+            else None
+        )
+        stores = nearest_stores(conn, chains, request.lat, request.lon, price_date)
+        timings["sucursales"] = time.perf_counter() - t0
+        embeddings = embedding_job.result() if embedding_job else [None] * len(queries)
+    timings["embeddings"] = time.perf_counter() - t0
+    yield {"type": "start", "price_date": price_date.isoformat(), "stores": stores}
     all_idx = list(range(len(ingredients)))
 
     # Lo que la sucursal no tiene se busca primero en otra sucursal de la misma cadena y,
@@ -173,7 +218,8 @@ def build_shopping_lists(
     if web_prices:
         sources.append(lambda c, st: web_store(c, st, price_date))
 
-    def rate_at(c, store: StoreInfo, indices: list[int]):
+    def rate_at(c, store: StoreInfo, indices: list[int], timing: dict[str, float]):
+        t = time.perf_counter()
         candidates = [
             find_candidates(
                 c,
@@ -184,13 +230,19 @@ def build_shopping_lists(
             )
             for i in indices
         ]
-        return rate_candidates(llm, [ingredients[i] for i in indices], candidates)
+        timing["busqueda"] = timing.get("busqueda", 0.0) + time.perf_counter() - t
+        t = time.perf_counter()
+        cached = CachedLLM(llm, c) if cache else llm
+        result = rate_candidates(cached, [ingredients[i] for i in indices], candidates)
+        timing["llm"] = timing.get("llm", 0.0) + time.perf_counter() - t
+        return result
 
     def one_chain(store: StoreInfo):
         own = connect() if connect else None
         c = own or conn
+        timing: dict[str, float] = {}
         try:
-            rated = rate_at(c, store, all_idx)
+            rated = rate_at(c, store, all_idx, timing)
             backups: list[tuple[StoreInfo, dict[int, list]]] = []
             found: set[int] = set()
             for source in sources:
@@ -200,72 +252,123 @@ def build_shopping_lists(
                 backup = source(c, store)
                 if backup is None:
                     continue
-                options = dict(zip(missing, rate_at(c, backup, missing), strict=True))
+                try:
+                    backup_rated = rate_at(c, backup, missing, timing)
+                except Exception:  # noqa: BLE001 - lo de la sucursal principal ya sirve
+                    log.warning("Falló la sucursal alternativa de %s", store.chain, exc_info=True)
+                    continue
+                options = dict(zip(missing, backup_rated, strict=True))
                 backups.append((backup, options))
                 found |= {i for i, o in options.items() if o}
-            return rated, backups
+            modes = {
+                mode.value: _chain_list(mode, store, ingredients, rated, backups) for mode in Mode
+            }
+            timing["total"] = time.perf_counter() - t0
+            return store, modes, timing
         finally:
             if own is not None:
                 own.close()
 
-    if connect:
-        with ThreadPoolExecutor(max_workers=max(1, len(stores))) as pool:
-            results = list(pool.map(one_chain, stores))
+    def chain_event(store, modes, timing):
+        timings[store.chain] = timing
+        log.info("lista de %s en %.1f s %s", store.chain, timing["total"], timing)
+        return {"type": "chain", "store": store, "modes": modes}
+
+    # Si una cadena falla (el modelo no respondió), se sigue con las demás; solo si fallan
+    # todas se corta con el error.
+    errors: list[Exception] = []
+
+    def failed(store: StoreInfo, exc: Exception):
+        log.warning("No se pudo armar la lista de %s", store.chain, exc_info=exc)
+        errors.append(exc)
+        return {"type": "skipped", "store": store}
+
+    if connect and stores:
+        with ThreadPoolExecutor(max_workers=len(stores)) as pool:
+            futures = {pool.submit(one_chain, store): store for store in stores}
+            for future in as_completed(futures):
+                try:
+                    result = future.result()
+                except Exception as exc:  # noqa: BLE001
+                    yield failed(futures[future], exc)
+                else:
+                    yield chain_event(*result)
     else:
-        results = [one_chain(store) for store in stores]
-    rated = [r for r, _ in results]
-    backups = {s_idx: b for s_idx, (_, b) in enumerate(results) if b}
+        for store in stores:
+            try:
+                result = one_chain(store)
+            except Exception as exc:  # noqa: BLE001
+                yield failed(store, exc)
+            else:
+                yield chain_event(*result)
+    if errors and len(errors) == len(stores):
+        raise errors[0]
+    timings["total"] = time.perf_counter() - t0
+    yield {"type": "done", "timings": timings}
 
-    modes = {
-        mode.value: _lists_for_mode(mode, stores, ingredients, rated, backups) for mode in Mode
-    }
-    return ShoppingResponse(price_date=price_date.isoformat(), modes=modes)
+
+def build_shopping_lists(
+    conn: psycopg.Connection,
+    llm: LLMProvider,
+    embedder: Embedder | None,
+    request: ShoppingRequest,
+    web_prices: bool = False,
+    connect: Callable[[], psycopg.Connection] | None = None,
+    cache: bool = False,
+) -> ShoppingResponse:
+    """Todas las listas juntas (ver iter_shopping_lists)."""
+    price_date = ""
+    per_mode: dict[str, list[ChainShoppingList]] = {mode.value: [] for mode in Mode}
+    for event in iter_shopping_lists(conn, llm, embedder, request, web_prices, connect, cache):
+        if event["type"] == "start":
+            price_date = event["price_date"]
+        elif event["type"] == "chain":
+            for mode, chain_list in event["modes"].items():
+                per_mode[mode].append(chain_list)
+    modes = {}
+    for mode in Mode:
+        lists = per_mode[mode.value]
+        modes[mode.value] = sorted(lists, key=lambda sl, m=mode, al=lists: _list_rank(sl, m, al))
+    return ShoppingResponse(price_date=price_date, modes=modes)
 
 
-def _lists_for_mode(mode, stores, ingredients, rated, backups) -> list[ChainShoppingList]:
-    lists = []
-    for s_idx, (store, per_ingredient) in enumerate(zip(stores, rated, strict=True)):
-        items, missing = [], []
-        for i, (ingredient, options) in enumerate(zip(ingredients, per_ingredient, strict=True)):
-            choice = pick(options, mode)
-            other_store = None
-            for backup, backup_options in backups.get(s_idx, []):
-                if choice is None and backup_options.get(i):
-                    choice = pick(backup_options[i], mode)
-                    options = backup_options[i]
-                    other_store = backup
-            if choice is None:
-                missing.append(ingredient.name)
-                continue
-            product, purchase = choice.candidate, choice.purchase
-            items.append(
-                ShoppingItem(
-                    ingredient=ingredient.name,
-                    product_id=product.product_id,
-                    product=product.description,
-                    brand=product.brand,
-                    quantity=purchase.quantity,
-                    unit_label=purchase.unit_label,
-                    cost=purchase.cost,
-                    promo_text=product.promo_text,
-                    exact_quantity=purchase.covers_recipe,
-                    health_score=choice.health_score,
-                    alternatives=len(options) - 1,
-                    other_store=other_store,
-                )
-            )
-        lists.append(
-            ChainShoppingList(
-                store=store,
-                items=items,
-                missing=missing,
-                total=round(sum(i.cost for i in items), 2),
-                avg_health=(
-                    round(sum(i.health_score for i in items) / len(items), 1) if items else None
-                ),
+def _chain_list(mode, store, ingredients, per_ingredient, backups) -> ChainShoppingList:
+    items, missing = [], []
+    for i, (ingredient, options) in enumerate(zip(ingredients, per_ingredient, strict=True)):
+        choice = pick(options, mode)
+        other_store = None
+        for backup, backup_options in backups:
+            if choice is None and backup_options.get(i):
+                choice = pick(backup_options[i], mode)
+                options = backup_options[i]
+                other_store = backup
+        if choice is None:
+            missing.append(ingredient.name)
+            continue
+        product, purchase = choice.candidate, choice.purchase
+        items.append(
+            ShoppingItem(
+                ingredient=ingredient.name,
+                product_id=product.product_id,
+                product=product.description,
+                brand=product.brand,
+                quantity=purchase.quantity,
+                unit_label=purchase.unit_label,
+                cost=purchase.cost,
+                promo_text=product.promo_text,
+                exact_quantity=purchase.covers_recipe,
+                health_score=choice.health_score,
+                alternatives=len(options) - 1,
+                other_store=other_store,
             )
         )
-    return sorted(lists, key=lambda sl: _list_rank(sl, mode, lists))
+    return ChainShoppingList(
+        store=store,
+        items=items,
+        missing=missing,
+        total=round(sum(i.cost for i in items), 2),
+        avg_health=(round(sum(i.health_score for i in items) / len(items), 1) if items else None),
+    )
 
 
 def _list_rank(sl: ChainShoppingList, mode: Mode, all_lists: list[ChainShoppingList]):

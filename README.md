@@ -80,8 +80,8 @@ TEST_DATABASE_URL=postgresql://qch:qch@localhost:5432/quecomohoy pytest   # + ca
 1. **Sucursal**: la más cercana de cada cadena a tu ubicación (o al Obelisco si no hay permiso).
 2. **Candidatos**: dos rankings dentro de lo que vende esa sucursal ese día, uno semántico
    (embeddings + pgvector) y otro por texto (trigramas), fusionados con Reciprocal Rank Fusion.
-3. **Evaluación**: un LLM recibe todos los ingredientes con sus candidatos en una sola consulta
-   por cadena, descarta los que no sirven (nuggets no son pechuga) y a los válidos les pone un
+3. **Evaluación**: un LLM recibe los ingredientes con sus candidatos, de a 3 por consulta y
+   en paralelo (termina antes que una consulta grande), descarta los que no sirven (nuggets no son pechuga) y a los válidos les pone un
    puntaje de salud de 1 (ultraprocesado) a 5 (sin procesar). Solo puede usar ids de la lista.
 4. **Cantidad**: la receta trae lo que se usa y lo que hay que comprar (1 morrón entero
    aunque se use ¼, 500 g de pechuga aunque se usen 120 g). Con lo que hay que comprar se
@@ -101,19 +101,25 @@ Medido con datos reales (SEPA del 2026-12-09, "tarta de pollo", 6 cadenas):
 |----------------------|--------:|------:|
 | primer texto de la receta | 8 s | ~1 s (streaming) |
 | receta completa      |    8 s  | ~5 s  |
-| lista de compras     |   31 s  | ~6 s  |
+| lista de compras, primer súper | 31 s | ~3 s (streaming) |
+| lista de compras, los 6 súper  | 31 s | ~4,5 s |
 | macros               |       – | ~3 s  |
-| repetir un plato     |    8 s  | al instante (caché) |
+| repetir un plato (receta + precios) | 8 s + 6 s | ~1 s (caché) |
 
 - La receta llega en streaming (`POST /recipes/stream`, NDJSON): el título aparece en
   ~1 s y, apenas se cierra la lista de ingredientes, la app ya pide precios y macros.
 - Sin razonamiento (`none`) en receta y matching: en los evals dio la misma precisión que
   `low` y cada consulta baja de ~7 s a ~4 s.
-- Cada cadena trabaja en paralelo con su propia conexión (búsqueda, LLM y otra sucursal).
+- Las listas llegan en streaming (`POST /shopping-list/stream`, NDJSON): cada súper se
+  muestra apenas termina, sin esperar al más lento. Si uno falla, siguen los demás.
+- Cada cadena trabaja en paralelo con su propia conexión (búsqueda, LLM y otra sucursal), y
+  dentro de cada cadena el LLM evalúa los ingredientes de a 3, en paralelo (~4 s → ~2,5 s).
 - La búsqueda por trigramas usa el índice GIN (operador `<%`): de 350 ms a 30 ms por
-  ingrediente. `hnsw.ef_search = 200` para que la búsqueda semántica no vuelva vacía al
-  filtrar por sucursal.
-- Recetas y fotos se guardan en `recipe_cache` y `dish_images`.
+  ingrediente. Con palabras cortas y comunes (huevo, leche, sal) Postgres elegía recorrer
+  toda la tabla, así que esa consulta fuerza el índice. `hnsw.ef_search = 200` para que la
+  búsqueda semántica no vuelva vacía al filtrar por sucursal.
+- Recetas y fotos se guardan en `recipe_cache` y `dish_images`; las evaluaciones del LLM en
+  `llm_cache` (la clave incluye los precios del día, así que se renuevan solas).
 
 ## Fotos de los platos
 

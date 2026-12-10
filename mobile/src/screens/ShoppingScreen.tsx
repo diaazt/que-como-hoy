@@ -11,6 +11,7 @@ export function ShoppingScreen({
   have,
   shopping,
   loading,
+  pending,
   error,
   onBack,
   onRetry,
@@ -19,10 +20,12 @@ export function ShoppingScreen({
   have: Set<string>;
   shopping: ShoppingResponse | null;
   loading: boolean;
+  pending: number;
   error: string | null;
   onBack: () => void;
   onRetry: () => void;
 }) {
+  const arrived = shopping?.modes.cheapest.length ?? 0;
   const pantry = recipe.ingredients.filter((i) => have.has(i.name)).map((i) => i.name);
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -45,7 +48,11 @@ export function ShoppingScreen({
       {loading && (
         <View style={styles.loading}>
           <ActivityIndicator color={colors.orangeText} />
-          <Text style={styles.sub}>Comparando precios en 6 cadenas…</Text>
+          <Text style={styles.sub}>
+            {arrived === 0
+              ? 'Comparando precios en los súper cerca tuyo…'
+              : `Faltan ${pending} ${pending === 1 ? 'súper' : 'súper más'}…`}
+          </Text>
         </View>
       )}
       {error && (
@@ -54,8 +61,10 @@ export function ShoppingScreen({
           <PrimaryButton label="Reintentar" onPress={onRetry} />
         </View>
       )}
-      {shopping && !loading && <ShoppingLists data={shopping} have={have} />}
-      {shopping && !loading && <PromosCard lists={shopping.modes.cheapest} have={have} />}
+      {shopping && arrived > 0 && (
+        <ShoppingLists data={shopping} have={have} complete={!loading} />
+      )}
+      {shopping && arrived > 0 && <PromosCard lists={shopping.modes.cheapest} have={have} />}
     </ScrollView>
   );
 }

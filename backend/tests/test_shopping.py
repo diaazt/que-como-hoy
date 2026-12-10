@@ -8,7 +8,7 @@ import pytest
 from app.ingest.embed import embed_missing
 from app.ingest.load import load_sepa_zip
 from app.schemas import Ingredient, Recipe, ShoppingRequest, Unit
-from app.services.shopping import build_shopping_lists
+from app.services.shopping import build_shopping_lists, iter_shopping_lists
 from tests.fakes import HashEmbedder, KeywordChooserLLM
 
 DB_URL = os.environ.get("TEST_DATABASE_URL")
@@ -70,7 +70,7 @@ def test_shopping_lists_per_chain(conn):
     resp = build_shopping_lists(conn, llm, HashEmbedder(), ShoppingRequest(recipe=RECIPE))
     assert resp.price_date == "2026-12-09"
     assert set(resp.modes) == {"cheapest", "balanced", "healthiest"}
-    assert llm.calls == 2  # una consulta por cadena, sirve para los tres modos
+    assert llm.calls == 2  # una consulta por cadena (2 ingredientes), sirve para los tres modos
 
     vea = lists(resp, "balanced")["vea"]
     assert vea.store.name == "Vea Caballito"
@@ -172,3 +172,67 @@ def test_online_price_is_the_last_fallback(conn):
     assert item.other_store.online is True
     assert item.other_store.store_id == "web-vea"
     assert item.cost == 2400
+
+
+def test_stream_sends_each_chain_as_it_finishes(conn):
+    from app.db import connect
+
+    llm = KeywordChooserLLM(HEALTH)
+    events = list(
+        iter_shopping_lists(
+            conn,
+            llm,
+            HashEmbedder(),
+            ShoppingRequest(recipe=RECIPE),
+            connect=lambda: connect(DB_URL),
+        )
+    )
+    assert events[0]["type"] == "start"
+    assert events[0]["price_date"] == "2026-12-09"
+    assert {st.chain for st in events[0]["stores"]} == {"vea", "disco"}
+    chains = [e for e in events if e["type"] == "chain"]
+    assert {e["store"].chain for e in chains} == {"vea", "disco"}
+    for e in chains:
+        assert set(e["modes"]) == {"cheapest", "balanced", "healthiest"}
+        assert all(sl.store == e["store"] for sl in e["modes"].values())
+    assert events[-1]["type"] == "done"
+    assert events[-1]["timings"]["total"] >= 0
+
+
+def test_same_question_comes_from_the_cache(conn):
+    conn.execute("DROP TABLE IF EXISTS llm_cache")
+    conn.commit()
+    llm = KeywordChooserLLM(HEALTH)
+    request = ShoppingRequest(recipe=RECIPE)
+    first = build_shopping_lists(conn, llm, HashEmbedder(), request, cache=True)
+    assert llm.calls == 2
+    again = build_shopping_lists(conn, llm, HashEmbedder(), request, cache=True)
+    assert llm.calls == 2  # no volvió a preguntar
+    assert again == first
+
+
+class FailsForLLM(KeywordChooserLLM):
+    """Falla siempre que la consulta mencione `word`."""
+
+    def __init__(self, word):
+        super().__init__(HEALTH)
+        self.word = word
+
+    def generate_structured(self, *, system, user, schema):
+        if self.word in user:
+            raise RuntimeError("el modelo no respondió")
+        return super().generate_structured(system=system, user=user, schema=schema)
+
+
+def test_one_chain_failing_does_not_lose_the_others(conn):
+    llm = FailsForLLM("HOJALDRE")  # solo Disco vende tapas de hojaldre
+    events = list(iter_shopping_lists(conn, llm, HashEmbedder(), ShoppingRequest(recipe=RECIPE)))
+    kinds = {(e["type"], e["store"].chain) for e in events if "store" in e}
+    assert kinds == {("chain", "vea"), ("skipped", "disco")}
+
+
+def test_all_chains_failing_raises(conn):
+    with pytest.raises(RuntimeError):
+        build_shopping_lists(
+            conn, FailsForLLM("id="), HashEmbedder(), ShoppingRequest(recipe=RECIPE)
+        )
