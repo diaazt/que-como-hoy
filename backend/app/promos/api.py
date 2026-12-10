@@ -12,10 +12,10 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from app.promos.calc import Saving, best, savings_for, to_lines
+from app.promos.calc import Saving, best, installments_for, savings_for, to_lines
 from app.promos.catalog import last_verified, load_files
 from app.promos.entities import ENTITIES, ENTITY_BY_SLUG
-from app.promos.models import WEEKDAYS, CapPeriod, Category, Channel, Day, Entity
+from app.promos.models import WEEKDAYS, CapPeriod, Category, Channel, Day, Entity, Promo
 
 router = APIRouter(prefix="/promos", tags=["promos"])
 
@@ -63,9 +63,25 @@ class PromoSaving(BaseModel):
     capped: bool
     requires: str | None
     excludes: list[Category]
+    applies_to: list[str] = Field(description="Vacío = toda la compra")
+    installments: int | None
     instant: bool
     notes: str | None
     source_url: str
+
+
+class InstallmentOption(BaseModel):
+    promo_id: str
+    entity: str
+    entity_name: str
+    mine: bool = Field(description="True si es de un banco o billetera que marcaste")
+    installments: int
+    discount_pct: float = Field(description="Descuento que viene junto con las cuotas, si hay")
+    payment: str
+    min_purchase: float | None
+    requires: str | None
+    applies_to: list[str]
+    notes: str | None
 
 
 class ChainDay(BaseModel):
@@ -74,6 +90,9 @@ class ChainDay(BaseModel):
     best: PromoSaving | None = Field(description="La mejor promo con tus medios de pago")
     missed: PromoSaving | None = Field(
         description="Una promo mejor con un banco o billetera que no marcaste"
+    )
+    installments: list[InstallmentOption] = Field(
+        description="Cuotas sin interés para esta compra: primero las tuyas, después las demás"
     )
 
 
@@ -112,9 +131,28 @@ def _saving_out(s: Saving, total: float) -> PromoSaving:
         capped=s.capped,
         requires=p.requires,
         excludes=p.excludes,
+        applies_to=p.applies_to,
+        installments=p.installments,
         instant=p.instant,
         notes=p.notes,
         source_url=p.source_url,
+    )
+
+
+def _installment_out(p: Promo, entities: set[str]) -> InstallmentOption:
+    entity = ENTITY_BY_SLUG.get(p.entity)
+    return InstallmentOption(
+        promo_id=p.id,
+        entity=p.entity,
+        entity_name=entity.name if entity else p.entity,
+        mine=p.entity in entities or p.entity == "todos",
+        installments=p.installments or 0,
+        discount_pct=p.discount_pct,
+        payment=p.payment,
+        min_purchase=p.min_purchase,
+        requires=p.requires,
+        applies_to=p.applies_to,
+        notes=p.notes,
     )
 
 
@@ -140,12 +178,18 @@ def compute(request: PromoRequest, today: date | None = None, files=None) -> Pro
                 include_conditional=False,
             )
             missed = others if others and (not mine or others.saving > mine.saving) else None
+            cuotas = [
+                _installment_out(p, entities)
+                for p in installments_for(chain, day, chain_lines, request.channel, files)
+            ]
+            cuotas.sort(key=lambda o: (not o.mine, -o.installments))
             chains.append(
                 ChainDay(
                     chain=chain,
                     total=total,
                     best=_saving_out(mine, total) if mine else None,
                     missed=_saving_out(missed, total) if missed else None,
+                    installments=cuotas,
                 )
             )
         priced = [(c.best.total_with_promo if c.best else c.total, c.chain) for c in chains]

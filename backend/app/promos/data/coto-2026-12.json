@@ -12,6 +12,8 @@
         "jueves"
       ],
       "discount_pct": 30,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -33,6 +35,8 @@
         "martes"
       ],
       "discount_pct": 30,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -54,6 +58,8 @@
         "miercoles"
       ],
       "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -75,6 +81,8 @@
         "martes"
       ],
       "discount_pct": 25,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -96,6 +104,8 @@
         "lunes"
       ],
       "discount_pct": 25,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 30000,
       "cap_period": "compra",
       "min_purchase": null,
@@ -117,6 +127,8 @@
         "lunes"
       ],
       "discount_pct": 25,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 30000,
       "cap_period": "compra",
       "min_purchase": null,
@@ -138,6 +150,8 @@
         "viernes"
       ],
       "discount_pct": 25,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -159,6 +173,8 @@
         "jueves"
       ],
       "discount_pct": 30,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -180,6 +196,8 @@
         "martes"
       ],
       "discount_pct": 30,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -201,6 +219,8 @@
         "jueves"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -222,6 +242,8 @@
         "jueves"
       ],
       "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -243,6 +265,8 @@
         "martes"
       ],
       "discount_pct": 35,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -267,6 +291,8 @@
         "jueves"
       ],
       "discount_pct": 10,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -289,6 +315,8 @@
         "jueves"
       ],
       "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -310,6 +338,8 @@
         "martes"
       ],
       "discount_pct": 30,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 12000,
       "cap_period": "semana",
       "min_purchase": null,
@@ -331,6 +361,8 @@
         "martes"
       ],
       "discount_pct": 25,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 9500,
       "cap_period": "semana",
       "min_purchase": null,
@@ -352,6 +384,8 @@
         "martes"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 3000,
       "cap_period": "semana",
       "min_purchase": null,
@@ -373,6 +407,8 @@
         "lunes"
       ],
       "discount_pct": 30,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 20000,
       "cap_period": "compra",
       "min_purchase": null,
@@ -394,6 +430,8 @@
         "lunes"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 15000,
       "cap_period": "compra",
       "min_purchase": null,
@@ -415,6 +453,8 @@
         "martes"
       ],
       "discount_pct": 25,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -436,6 +476,8 @@
         "jueves"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 25000,
       "cap_period": "compra",
       "min_purchase": null,
@@ -457,6 +499,8 @@
         "martes"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -478,6 +522,8 @@
         "martes"
       ],
       "discount_pct": 25,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -499,6 +545,8 @@
         "martes"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -520,6 +568,8 @@
         "martes"
       ],
       "discount_pct": 35,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 15000,
       "cap_period": "compra",
       "min_purchase": null,
@@ -531,6 +581,93 @@
       "valid_to": "2026-12-31",
       "source_url": "https://www.coto.com.ar/descuentos",
       "notes": "Segmento Único: tope $25.000 por compra. Aplican exclusiones (ver legales en coto.com.ar)."
+    },
+    {
+      "id": "coto-mercadopago-2cuotas",
+      "chain": "coto",
+      "entity": "mercadopago",
+      "payment": "Tarjeta de crédito Mercado Pago, pagando con QR de Mercado Pago",
+      "days": [
+        "lunes",
+        "martes",
+        "miercoles",
+        "jueves",
+        "viernes",
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 0,
+      "installments": 2,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": 50000,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.coto.com.ar/descuentos",
+      "notes": "De $50.000 a $149.999."
+    },
+    {
+      "id": "coto-mercadopago-3cuotas",
+      "chain": "coto",
+      "entity": "mercadopago",
+      "payment": "Tarjeta de crédito Mercado Pago, pagando con QR de Mercado Pago",
+      "days": [
+        "lunes",
+        "martes",
+        "miercoles",
+        "jueves",
+        "viernes",
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 0,
+      "installments": 3,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": 150000,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.coto.com.ar/descuentos",
+      "notes": "Desde $150.000."
+    },
+    {
+      "id": "coto-naranjax-3cuotas",
+      "chain": "coto",
+      "entity": "naranjax",
+      "payment": "Tarjeta de crédito Naranja X",
+      "days": [
+        "lunes",
+        "martes",
+        "miercoles",
+        "jueves",
+        "viernes",
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 0,
+      "installments": 3,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.coto.com.ar/descuentos",
+      "notes": "Aplican exclusiones."
     }
   ]
 }

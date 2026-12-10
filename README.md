@@ -125,6 +125,10 @@ lista los bancos y billeteras para que el usuario marque los suyos.
 - El cálculo respeta topes, compra mínima, local u online y los rubros que cada promo
   excluye (muchas no aplican a carnicería, verdulería o huevos). Usa una sola promo por
   compra y toma el tope entero, así que es un ahorro estimado.
+- Las promos que valen solo en algunos productos (ej. 40 % en galletitas y legumbres) se
+  aplican solo a lo de tu lista que coincide con sus palabras clave.
+- Las cuotas sin interés no bajan el precio: se devuelven aparte, primero las de tus medios
+  de pago, y solo si la compra llega al mínimo.
 - No hay API pública de promos: se curan a mano una vez por mes en
   `backend/app/promos/data/<cadena>-<AAAA-MM>.json`, cada una con su link oficial.
 - Para curarlas, el LLM arma un borrador a partir del texto o las imágenes de la página

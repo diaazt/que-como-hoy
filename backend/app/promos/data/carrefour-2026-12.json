@@ -12,6 +12,8 @@
         "jueves"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 10000,
       "cap_period": "semana",
       "min_purchase": null,
@@ -36,6 +38,8 @@
         "jueves"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 10000,
       "cap_period": "semana",
       "min_purchase": null,
@@ -59,6 +63,8 @@
         "viernes"
       ],
       "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -86,6 +92,8 @@
         "domingo"
       ],
       "discount_pct": 10,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -112,6 +120,8 @@
         "martes"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -140,6 +150,8 @@
         "domingo"
       ],
       "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -165,6 +177,8 @@
         "miercoles"
       ],
       "discount_pct": 10,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 35000,
       "cap_period": "mes",
       "min_purchase": null,
@@ -189,6 +203,8 @@
         "lunes"
       ],
       "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -212,6 +228,8 @@
         "miercoles"
       ],
       "discount_pct": 15,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 10000,
       "cap_period": "mes",
       "min_purchase": null,
@@ -233,6 +251,8 @@
         "miercoles"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 15000,
       "cap_period": "mes",
       "min_purchase": null,
@@ -254,6 +274,8 @@
         "miercoles"
       ],
       "discount_pct": 30,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 20000,
       "cap_period": "mes",
       "min_purchase": null,
@@ -275,6 +297,8 @@
         "miercoles"
       ],
       "discount_pct": 10,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": 20000,
@@ -301,6 +325,8 @@
         "jueves"
       ],
       "discount_pct": 10,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 8000,
       "cap_period": "semana",
       "min_purchase": null,
@@ -314,6 +340,88 @@
       "valid_to": "2026-12-31",
       "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
       "notes": "Solo web y app de Carrefour. Acumulable."
+    },
+    {
+      "id": "carrefour-cbanco-finde-3cuotas",
+      "chain": "carrefour",
+      "entity": "carrefourbanco",
+      "payment": "Tarjeta de crédito de Carrefour Banco",
+      "days": [
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 0,
+      "installments": 3,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "ambos",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Toda la compra. No acumulable."
+    },
+    {
+      "id": "carrefour-mercadopago-3cuotas",
+      "chain": "carrefour",
+      "entity": "mercadopago",
+      "payment": "Tarjeta de crédito Mercado Pago, pagando con QR de Mercado Pago",
+      "days": [
+        "lunes",
+        "martes",
+        "miercoles",
+        "jueves",
+        "viernes",
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 0,
+      "installments": 3,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": 150000,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": null
+    },
+    {
+      "id": "carrefour-naranjax-4cuotas",
+      "chain": "carrefour",
+      "entity": "naranjax",
+      "payment": "Tarjeta de crédito Naranja X (no Naranja Visa, Mastercard ni Amex)",
+      "days": [
+        "lunes",
+        "martes",
+        "miercoles",
+        "jueves",
+        "viernes",
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 0,
+      "installments": 4,
+      "applies_to": [],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.carrefour.com.ar/descuentos-bancarios",
+      "notes": "Tiendas de AMBA y algunas provincias."
     }
   ]
 }

@@ -56,7 +56,16 @@ class Promo(BaseModel):
         "Ej. 'Crédito Visa o Mastercard, en un pago' o 'QR de MODO desde la app del banco'"
     )
     days: list[Day] = Field(description="Días de la semana en que vale")
-    discount_pct: float = Field(gt=0, le=100, description="Porcentaje de descuento o reintegro")
+    discount_pct: float = Field(
+        ge=0, le=100, description="Porcentaje de descuento o reintegro; 0 si solo da cuotas"
+    )
+    installments: int | None = Field(
+        description="Cantidad de cuotas sin interés que ofrece; null si no ofrece cuotas"
+    )
+    applies_to: list[str] = Field(
+        description="Si vale solo en algunos productos, palabras clave en singular para "
+        "reconocerlos en la lista (ej. 'galletita', 'cerveza', 'lenteja'). Vacío = toda la compra"
+    )
     cap_amount: float | None = Field(description="Tope de reintegro en pesos; null si no tiene")
     cap_period: CapPeriod | None = Field(description="A qué período aplica el tope")
     min_purchase: float | None = Field(description="Compra mínima en pesos; null si no hay")

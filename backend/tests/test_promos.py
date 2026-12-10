@@ -23,6 +23,8 @@ def promo(**kw) -> Promo:
         payment="Crédito",
         days=["jueves"],
         discount_pct=20,
+        installments=None,
+        applies_to=[],
         cap_amount=None,
         cap_period=None,
         min_purchase=None,
@@ -160,3 +162,30 @@ def test_api_endpoints():
     assert resp.status_code == 200
     best = resp.json()["days"][0]["chains"][0]["best"]
     assert best["entity"] == "modo" and best["saving"] == 1250
+
+
+def test_product_scoped_promo_only_counts_matching_items():
+    lines = to_lines([("Galletitas de agua", 2000), ("Lentejas secas", 1000), ("Arroz", 3000)])
+    p = promo(discount_pct=40, applies_to=["galletita", "lenteja"])
+    assert evaluate(p, lines).eligible_total == 3000
+    assert evaluate(p, to_lines([("Arroz", 3000)])) is None
+
+
+def test_installments_are_listed_apart_and_mine_first():
+    fs = files(
+        promo(id="mp3", entity="mercadopago", discount_pct=0, installments=3, min_purchase=150000),
+        promo(id="nx4", entity="naranjax", discount_pct=0, installments=4),
+        promo(id="any3", entity="todos", discount_pct=0, installments=3),
+        promo(
+            id="snack", entity="cencopay", discount_pct=0, installments=6, applies_to=["galletita"]
+        ),
+    )
+    req = PromoRequest(
+        lists=[{"chain": "coto", "items": [{"name": "Fideos", "cost": 1000}]}],
+        entities=["mercadopago"],
+        start=THURSDAY,
+        days=1,
+    )
+    c = compute(req, files=fs).days[0].chains[0]
+    assert c.best is None  # las cuotas no bajan el precio
+    assert [(o.promo_id, o.mine) for o in c.installments] == [("any3", True), ("nx4", False)]

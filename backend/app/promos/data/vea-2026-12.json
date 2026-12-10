@@ -12,6 +12,8 @@
         "lunes"
       ],
       "discount_pct": 25,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 15000,
       "cap_period": "dia",
       "min_purchase": null,
@@ -33,6 +35,8 @@
         "miercoles"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": null,
       "cap_period": null,
       "min_purchase": null,
@@ -55,6 +59,8 @@
         "sabado"
       ],
       "discount_pct": 20,
+      "installments": null,
+      "applies_to": [],
       "cap_amount": 25000,
       "cap_period": "mes",
       "min_purchase": 100000,
@@ -66,6 +72,69 @@
       "valid_to": "2026-12-31",
       "source_url": "https://www.vea.com.ar/descuentos-del-dia",
       "notes": "Tope de $25.000 por banco y por mes. Acumulable con otras promos de MODO."
+    },
+    {
+      "id": "vea-cencopay-vie-dom-40-productos",
+      "chain": "vea",
+      "entity": "cencopay",
+      "payment": "QR con la cuenta digital de Cencopay",
+      "days": [
+        "viernes",
+        "sabado",
+        "domingo"
+      ],
+      "discount_pct": 40,
+      "installments": null,
+      "applies_to": [
+        "galletita",
+        "cerveza",
+        "chocolate",
+        "golosina",
+        "conserva",
+        "lenteja",
+        "garbanzo",
+        "poroto",
+        "arveja",
+        "durazno en almibar"
+      ],
+      "cap_amount": 15000,
+      "cap_period": "dia",
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-12-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.vea.com.ar/descuentos-del-dia",
+      "notes": "Productos seleccionados de galletitas, cervezas, chocolates, golosinas, conservas de verduras, legumbres y frutas: puede que no todos participen."
+    },
+    {
+      "id": "vea-cencopay-jue-25-productos",
+      "chain": "vea",
+      "entity": "cencopay",
+      "payment": "Tarjeta de crédito Cencopay",
+      "days": [
+        "jueves"
+      ],
+      "discount_pct": 25,
+      "installments": 3,
+      "applies_to": [
+        "galletita",
+        "chocolate",
+        "golosina"
+      ],
+      "cap_amount": null,
+      "cap_period": null,
+      "min_purchase": null,
+      "channel": "tienda",
+      "requires": null,
+      "excludes": [],
+      "instant": true,
+      "valid_from": "2026-10-01",
+      "valid_to": "2026-12-31",
+      "source_url": "https://www.vea.com.ar/descuentos-del-dia",
+      "notes": "Productos seleccionados de galletitas y otras secciones: puede que no todos participen."
     }
   ]
 }

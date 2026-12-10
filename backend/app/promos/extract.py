@@ -28,8 +28,13 @@ from app.promos.models import Promo, PromoFile
 SYSTEM = """Extraés promociones bancarias de supermercados argentinos para una app de compras.
 
 Reglas:
-- Solo descuentos o reintegros en la compra del súper. Ignorá cuotas sin interés y promos
-  de electrodomésticos, ferretería, bazar, etc.
+- Cargá descuentos, reintegros y cuotas sin interés de la compra del súper. Ignorá las que
+  valen solo en electrodomésticos, ferretería, bazar, textil, etc.
+- installments: cantidad de cuotas sin interés; null si no da cuotas. Si solo da cuotas,
+  discount_pct = 0. Si da "2 o 3 cuotas" según el monto, cargá una promo por cada opción.
+- applies_to: si vale solo en algunos productos o secciones, palabras clave en singular para
+  reconocerlos en una lista de compras (ej. "galletita", "cerveza", "lenteja"). Vacío si vale
+  en toda la compra. Si dice "productos seleccionados", aclaralo en notes.
 - Una promo por combinación distinta de días, porcentaje, tope, canal y condición.
 - entity: usá uno de estos slugs si corresponde: {entities}. Si no, inventá uno corto.
 - requires: solo si la promo pide algo además de tener el medio de pago (Plan Sueldo,

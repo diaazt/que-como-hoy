@@ -9,6 +9,7 @@ Supuestos (se muestran en la app como "ahorro estimado"):
 from dataclasses import dataclass
 from datetime import date
 
+from app.matching.text import normalize_description
 from app.promos.catalog import promos_for
 from app.promos.categories import classify
 from app.promos.models import Category, Channel, Promo, PromoFile
@@ -33,12 +34,29 @@ def to_lines(items: list[tuple[str, float]]) -> list[Line]:
     return [Line(name, cost, classify(name)) for name, cost in items]
 
 
+def _keyword(word: str) -> str:
+    word = normalize_description(word)
+    return word[:-1] if word.endswith("s") else word
+
+
+def in_scope(promo: Promo, line: Line) -> bool:
+    """Si el producto entra en la promo: rubro no excluido y, si la promo es solo para
+    algunos productos, que el nombre tenga alguna de sus palabras clave."""
+    if line.category in set(promo.excludes):
+        return False
+    if not promo.applies_to:
+        return True
+    name = " " + normalize_description(line.name)
+    return any(f" {_keyword(k)}" in name for k in promo.applies_to)
+
+
 def evaluate(promo: Promo, lines: list[Line]) -> Saving | None:
+    if promo.discount_pct <= 0:
+        return None
     total = sum(line.cost for line in lines)
     if promo.min_purchase and total < promo.min_purchase:
         return None
-    excluded = set(promo.excludes)
-    eligible = sum(line.cost for line in lines if line.category not in excluded)
+    eligible = sum(line.cost for line in lines if in_scope(promo, line))
     raw = eligible * promo.discount_pct / 100
     saving = min(raw, promo.cap_amount) if promo.cap_amount is not None else raw
     if saving <= 0:
@@ -78,3 +96,24 @@ def best(savings: list[Saving], entities: set[str], include_conditional: bool) -
             continue
         return s
     return None
+
+
+def installments_for(
+    chain: str,
+    day: date,
+    lines: list[Line],
+    channel: Channel = Channel.tienda,
+    files: tuple[PromoFile, ...] | None = None,
+) -> list[Promo]:
+    """Promos con cuotas sin interés que sirven para esta compra ese día."""
+    total = sum(line.cost for line in lines)
+    out = []
+    for promo in promos_for(chain, day, files):
+        if not promo.installments or not _channel_ok(promo, channel):
+            continue
+        if promo.min_purchase and total < promo.min_purchase:
+            continue
+        if promo.applies_to and not any(in_scope(promo, line) for line in lines):
+            continue
+        out.append(promo)
+    return sorted(out, key=lambda p: -(p.installments or 0))
