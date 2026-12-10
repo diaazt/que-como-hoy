@@ -30,6 +30,10 @@ IMAGE_VERSION = 2
 
 PROMPT = (
     "Fotografía cenital (desde arriba) de {dish}, receta casera argentina en versión sana, "
+    "con la forma exacta que tiene ese plato en Argentina, sin mezclarlo con otro "
+    "(por ejemplo: una tarta lleva base y borde de masa en molde redondo y bajo; una "
+    "tortilla de papas es redonda, gruesa y sin masa; un pastel de papas va en fuente con "
+    "puré gratinado arriba; un budín es alargado, de molde), "
     "servida en un plato blanco liso sobre fondo blanco puro sin costuras, luz de estudio "
     "pareja y brillante, sombra mínima y suave, colores naturales y nítidos, estilo foto de "
     "catálogo de supermercado, plato centrado ocupando dos tercios del cuadro, "
