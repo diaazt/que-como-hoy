@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -24,6 +23,7 @@ import {
   type PromoResponse,
   type PromoSaving,
 } from './promos';
+import { PromosSkeleton } from './Skeleton';
 import { colors, fonts, money } from './theme';
 import { Chip, PrimaryButton } from './ui';
 
@@ -241,7 +241,7 @@ export function PromosCard({ lists, have }: { lists: ChainShoppingList[]; have: 
       </View>
 
       {error && <Text style={styles.error}>{error}</Text>}
-      {!data && !error && <ActivityIndicator color={colors.muted} />}
+      {!data && !error && <PromosSkeleton />}
 
       {data && (
         <>

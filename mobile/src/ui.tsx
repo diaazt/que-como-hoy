@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { Bone } from './Skeleton';
 import { colors, fonts, money } from './theme';
 
 /** Flecha "volver" dibujada (no un carácter de texto, que cambia según la fuente). */
@@ -144,6 +145,7 @@ export function Photo({ uri, size, label }: { uri: string; size: number; label: 
       accessibilityLabel={label}
       accessibilityRole="image"
     >
+      {!loaded && <Bone height="100%" radius={0} style={StyleSheet.absoluteFill} />}
       <Image
         source={{ uri }}
         style={{ width: size, height: size, opacity: loaded ? 1 : 0 }}
