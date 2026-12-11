@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -13,6 +12,7 @@ import { dishImageUrl, productImageUrl, type NutritionResponse, type RecipeDraft
 import { DISH_PHOTOS } from '../dishes';
 import { buyAmount, persons, portions, useAmount } from '../format';
 import { MacrosCard } from '../MacrosCard';
+import { Bone, IngredientRowSkeleton, IngredientsSkeleton, MacrosSkeleton, StepsSkeleton } from '../Skeleton';
 import { colors, fonts } from '../theme';
 import { BackButton, Chip, Photo, PrimaryButton } from '../ui';
 
@@ -71,9 +71,7 @@ export function RecipeScreen({
             <Image source={preview} style={StyleSheet.absoluteFill} blurRadius={2} />
           )}
           {!photoLoaded && preview == null && (
-            <View style={styles.photoWait}>
-              <ActivityIndicator color={colors.muted} />
-            </View>
+            <Bone height="100%" radius={0} style={StyleSheet.absoluteFill} />
           )}
           <View style={styles.heroTop}>
             <BackButton onPress={onBack} floating />
@@ -112,7 +110,6 @@ export function RecipeScreen({
             )}
             {!done && (
               <View style={styles.writing}>
-                <ActivityIndicator size="small" color={colors.muted} />
                 <Text style={styles.hint}>
                   {ingredients.length === 0
                     ? 'Pensando la receta…'
@@ -127,7 +124,8 @@ export function RecipeScreen({
           {nutrition ? (
             <MacrosCard data={nutrition} />
           ) : (
-            nutritionLoading && <ActivityIndicator color={colors.muted} />
+            // Antes de los ingredientes todavía no se pidieron los macros, pero van a venir.
+            (nutritionLoading || !ingredientsReady) && <MacrosSkeleton />
           )}
 
           {changes.length > 0 && (
@@ -144,7 +142,7 @@ export function RecipeScreen({
             </View>
           )}
 
-          {ingredients.length > 0 && (
+          {(ingredients.length > 0 || !ingredientsReady) && (
             <View>
               <Text style={styles.h2} accessibilityRole="header">
                 Ingredientes
@@ -154,6 +152,9 @@ export function RecipeScreen({
                   ? 'Tocá lo que ya tenés en casa y no lo sumamos a la compra.'
                   : 'Llegando…'}
               </Text>
+              {ingredients.length === 0 ? (
+                <IngredientsSkeleton />
+              ) : (
               <View style={styles.list}>
               {ingredients.map((i, idx) => {
                 const owned = have.has(i.name);
@@ -189,10 +190,12 @@ export function RecipeScreen({
                   </Pressable>
                 );
               })}
+              {!ingredientsReady && <IngredientRowSkeleton divider />}
               </View>
+              )}
             </View>
           )}
-          {steps.length > 0 && (
+          {(steps.length > 0 || (ingredientsReady && !done)) && (
             <View style={{ gap: 10 }}>
               <Text style={styles.h2} accessibilityRole="header">
                 Paso a paso
@@ -205,6 +208,7 @@ export function RecipeScreen({
                   <Text style={styles.bulletText}>{s}</Text>
                 </View>
               ))}
+              {!done && <StepsSkeleton rows={steps.length === 0 ? 3 : 1} />}
             </View>
           )}
         </View>
@@ -245,15 +249,6 @@ const styles = StyleSheet.create({
     height: 320,
     backgroundColor: colors.card,
     overflow: 'hidden',
-  },
-  photoWait: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   heroTop: { paddingTop: 56, paddingHorizontal: 16, flexDirection: 'row' },
   body: {
